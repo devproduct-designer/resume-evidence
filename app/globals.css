@@ -1,26 +1,92 @@
 @import "tailwindcss";
 
+/*
+  DESIGN TOKENS (from CLAUDE.md) — light mode only.
+  Each token is a CSS variable, like a colour style in Figma.
+  Change a value here and it changes everywhere it's used.
+*/
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Backgrounds */
+  --bg-page: #fffcf9;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f9f9f9;
+  --bg-highlight: rgb(133 183 161 / 0.2); /* #85B7A1 at 20% */
+  --bg-blocker: rgb(249 112 102 / 0.1); /* #F97066 at 10% */
+  --bg-needs-input: rgb(248 169 89 / 0.1); /* #F8A959 at 10% */
+  --overlay-scrim: rgb(0 0 0 / 0.2);
+
+  /* Text */
+  --text-primary: #211f1e;
+  --text-secondary: #6b6e7d;
+  --text-success: #15803d;
+  --text-error: #dc2626;
+
+  /* Borders */
+  --border-default: #d5d6df;
+  --border-highlight: rgb(133 183 161 / 0.3); /* #85B7A1 at 30% */
+
+  /* Actions */
+  --action-primary: #211f1e; /* black: chat actions */
+  --action-confirm: #16a34a; /* green: finishing actions only */
+
+  /* Statuses */
+  --status-shown: #16a34a;
+  --status-shown-accent: #0fb96f;
+  --status-needs-input: #c0a400;
+  --status-not-shown: #6b6e7d;
+  --status-related-work: #2a5ac1;
+  --status-blocker: #dc2626;
 }
 
+/*
+  Map tokens to Tailwind classes.
+  "--color-page" lets you write bg-page, text-page, border-page, etc.
+*/
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  /* Backgrounds → bg-page, bg-surface, bg-subtle, bg-highlight ... */
+  --color-page: var(--bg-page);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-highlight: var(--bg-highlight);
+  --color-blocker-soft: var(--bg-blocker);
+  --color-needs-input-soft: var(--bg-needs-input);
+  --color-scrim: var(--overlay-scrim);
+
+  /* Text → text-primary, text-secondary, text-success, text-error */
+  --color-primary: var(--text-primary);
+  --color-secondary: var(--text-secondary);
+  --color-success: var(--text-success);
+  --color-error: var(--text-error);
+
+  /* Borders → border-default, border-highlight-line */
+  --color-default: var(--border-default);
+  --color-highlight-line: var(--border-highlight);
+
+  /* Actions → bg-action, bg-confirm */
+  --color-action: var(--action-primary);
+  --color-confirm: var(--action-confirm);
+
+  /* Statuses → bg-shown, text-related-work, etc. */
+  --color-shown: var(--status-shown);
+  --color-shown-accent: var(--status-shown-accent);
+  --color-needs-input: var(--status-needs-input);
+  --color-not-shown: var(--status-not-shown);
+  --color-related-work: var(--status-related-work);
+  --color-blocker: var(--status-blocker);
+
+  /* Font: Geist (loaded in app/layout.tsx) */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+body {
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-geist-sans), sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Focus ring from CLAUDE.md: 2px #211F1E, 2px offset. Shows only for keyboard focus. */
+:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
 }
