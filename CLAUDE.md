@@ -4,24 +4,87 @@ Read AGENTS.md first
 # Resume Evidence — project rules
 
 ## What this is
-A tool that matches a user's own resume to a job post. For each requirement it shows the exact resume line, or says "Not shown in your resume". For gaps it asks the user questions and drafts a line only from the user's own answer.
+A tool that matches a user's own resume to a job post. For each requirement it shows the exact resume line, or says "Not shown in your resume". For gaps it asks the user short questions and drafts a line only from the user's own answer.
+
+The user stays in control (human-in-the-loop). It is not an agent: it never acts on its own, never watches jobs, never stores anything.
 
 ## Never break these
-- Never add a skill, tool, number, outcome or job title the user did not write or say.
+- Never add a skill, tool, number, outcome or job title the user did not write or say. Every word in a drafted line must come from the user's answers; only small joining words ("and", "for", "in") may be added.
+- No level inflation: "led", "owned", "managed a team" only if the user used those words.
 - No match score or percentage. Use "shown", never "proven".
 - Never promise "ATS pass" or shortlisting. "ATS-friendly format" is fine.
+- Must-have tags only when the job post itself says "must have" or "required". Never guessed.
 - Do not store resumes or job posts. Track only anonymous counts.
-- Phone and email are hidden while checking and put back in the final resume.
+- Phone and email are hidden while checking and always put back in the final resume.
+- Highlights and NEW tags are preview only. Never in the downloaded PDF or copied text.
+
+## Statuses and counts
+- Each requirement is exactly one card, with one of these statuses: Shown, Needs your input, Related work added, Not shown.
+- shown + related + needs input + not shown = total. The same numbers appear in the chat, the board, the section headings, "View all (n)", the header pill and the Ready screen.
+- A card becomes Shown only after the user taps "Looks right ✓". "Similar work" answers become Related work added and are NOT counted in "x of 12 shown".
+- "I haven't done this" → No → the card stays Not shown and nothing is added.
+- If the user adds 0 lines, the resume stays exactly as it was. Never fill lines in by default.
+- A Shown card quotes the resume line word for word.
+- A newly added line is shown with a green highlight on its card (no "Added" pill). Must-have pills stay.
+- Blocker flags (location, work authorisation, level) sit above the gap cards and are never part of the count.
+
+## Flow (v1)
+S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, Stop) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.
+- Matching runs only on the text the user checked in S2.
+- Gap loop: question → quick replies (I've used it / Similar work / I haven't done this / Type something else) → 1–2 follow-ups → drafting loader → draft with the user's words underlined → "Looks right ✓" or "Change" (inline edit).
+- "I'm done, build my resume" is available during the gap loop.
+- Every error keeps the job post and resume the user already entered.
+
+## Agent-UX controls (decision D9, all in v1)
+1. S3 shows live steps that follow the real backend stages (no fake animation).
+2. Stop on S3 returns to the resume step with the text kept.
+3. "Why?" on each card shows the job-post line it matched.
+4. "This is wrong" moves a card back to Needs your input; count it anonymously (wrong-match rate).
+5. After "Looks right ✓", a toast "Line added · Undo" removes the line and returns the card.
+
+## Not in v1
+Login, stored resumes, Word export, job-suggestion emails, a proactive "job watcher" agent, an open free-chat box, match scores.
+
+## Design sources
+- Look: Figma file "Resume Builder", page "06 Screens (hi-fi)". Follow the screens, not the older components.
+- Behaviour: the HTML prototype v2 (states, counts, copy), plus the fixes listed in the Notion Build Doc.
+- If the two disagree: behaviour from v2, look from Figma. Ask Dev if still unclear.
+
+## Design tokens (use these, not raw hex)
+- bg/page #FFFCF9 · bg/surface #FFFFFF · bg/subtle #F9F9F9 · bg/highlight #85B7A1 at 20%
+- text/primary #211F1E · text/secondary #6B6E7D · text/success #15803D · text/error #DC2626
+- border/default #D5D6DF · border/highlight #85B7A1 at 30%
+- action/primary #211F1E (black: chat actions) · action/confirm #16A34A (green: finishing actions only — Build your resume, Download PDF)
+- status/shown #16A34A · status/shown-accent #0FB96F · status/needs-input #C0A400 · status/not-shown #6B6E7D · status/related-work #2A5AC1 · status/blocker #DC2626
+- bg/blocker #F97066 at 10% · bg/needs-input #F8A959 at 10% · overlay/scrim #000000 at 20%
+- Green #16A34A and #0FB96F are too light for text: use text/success for green text.
+- Font: Geist. Spacing 4/8/12/16/24/32/48. Radius 2/4/8/12/16/20/24/full.
+
+## Accessibility
+- Every interactive element is a real button, link or input, reachable by keyboard.
+- Visible focus ring: 2px #211F1E, 2px offset.
+- Icon-only buttons (like the S3 retry) need an aria-label and a tooltip ("Try again").
+- Body text contrast at least 4.5:1.
 
 ## Stack
 Next.js (App Router, TypeScript, Tailwind) on Vercel. Code on GitHub, branch `master`.
 Windows + VS Code with Command Prompt (not PowerShell).
+Work on a branch, check the Vercel preview, then merge to `master`.
 
 ## How to work with me (Dev)
-- I'm a designer learning to code. Explain each change in simple words.
+I'm a designer learning to code. I want to understand the code, not just copy-paste it.
+1. Before any code, explain in 2–3 simple lines what it does and why.
+2. Say exactly which file it goes in (full path) and where in the file.
+3. Put short, simple comments inside longer code.
+4. For every terminal command, add one line saying what it does.
+5. End with one question to check I understood.
+6. When a new concept comes up, explain it in 2 lines with a simple example.
+- Keep jargon low. One command or one step at a time.
 - Ask before big changes (new library, new folder, deleting files).
 - Small commits with clear messages.
 - Never put API keys in code or chat. Keys go in `.env.local` (never committed) and Vercel env vars.
+- Escape all user text before showing it (no raw HTML from user input).
 
 ## Copy rules
 Plain, human, confident. No "leverage", "seamless", "unlock". No "please" or "successfully".
+Fixed strings: "Not shown in your resume" · "Looks right ✓" · "I'm done, build my resume" · "Using only what you told me…" · "Every new line uses only what you told me." · "Download PDF" · toast "PDF downloaded" / "Copied" · "Okay, I won't add it. It stays as Not shown."
