@@ -105,7 +105,8 @@ export default function StartFlow() {
 
   return (
     // flex-1 + flex-col: this area fills all the height between header and footer.
-    <div className="mx-auto flex w-full max-w-[500px] flex-1 flex-col px-4 pt-12 sm:pt-[84px]">
+    // max-w 532px = 500px content (Figma) + 16px side padding on each side.
+    <div className="mx-auto flex w-full max-w-[532px] flex-1 flex-col px-4 pt-12 sm:pt-[84px]">
       <ProgressBar step={step} totalSteps={2} />
 
       {step === 1 ? (

@@ -47,7 +47,7 @@ export default function JobPostStep({
         placeholder="Paste the job post here..."
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "job-post-error" : undefined}
-        className={`mt-4 block h-[100px] w-full resize-y rounded-lg border bg-surface px-3 py-3 text-sm text-primary placeholder:text-secondary ${
+        className={`mt-4 block h-[100px] w-full resize-none rounded-lg border bg-surface px-3 py-3 text-sm text-primary placeholder:text-secondary ${
           error ? "border-error" : "border-default"
         }`}
       />

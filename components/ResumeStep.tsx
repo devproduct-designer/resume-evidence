@@ -89,7 +89,7 @@ export default function ResumeStep({
           placeholder="Paste your resume text here, or drop a PDF..."
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "resume-error" : undefined}
-          className={`block h-[100px] w-full resize-y rounded-lg border bg-surface py-3 pl-3 pr-12 text-sm text-primary placeholder:text-secondary ${borderColour}`}
+          className={`block h-[100px] w-full resize-none rounded-lg border bg-surface py-3 pl-3 pr-12 text-sm text-primary placeholder:text-secondary ${borderColour}`}
         />
 
         {/* Upload PDF: icon button in the top-right corner of the box */}

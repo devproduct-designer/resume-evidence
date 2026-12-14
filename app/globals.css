@@ -90,3 +90,12 @@ body {
   outline: 2px solid var(--text-primary);
   outline-offset: 2px;
 }
+
+/*
+  Field with an error + focus: red ring drawn on top of the red border,
+  so there's one red border (slightly thicker), not red + black.
+*/
+[aria-invalid="true"]:focus-visible {
+  outline-color: var(--text-error);
+  outline-offset: -1px;
+}
