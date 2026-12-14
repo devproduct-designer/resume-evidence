@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import AppHeader from "@/components/AppHeader";
 import AppFooter from "@/components/AppFooter";
 
 const geistSans = Geist({
@@ -27,9 +26,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-page text-primary" suppressHydrationWarning>
-        <AppHeader />
-        {/* flex-1 makes the page area grow, so the footer stays at the bottom */}
-        <main className="flex flex-1 flex-col">{children}</main>
+        {/*
+          The page brings its own header + <main> (StartFlow), because the
+          header's Start over button depends on which screen is showing.
+          <main> uses flex-1 to grow, so the footer stays at the bottom.
+        */}
+        {children}
         <AppFooter />
       </body>
     </html>

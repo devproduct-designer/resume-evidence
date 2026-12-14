@@ -1,10 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import ProgressBar from "./ProgressBar";
-import JobPostStep from "./JobPostStep";
+import AppHeader from "./AppHeader";
+import BotLine from "./BotLine";
+import CheckingStep, { type ContactChoice } from "./CheckingStep";
+import FlowChip from "./FlowChip";
 import JobPostChip from "./JobPostChip";
+import JobPostStep from "./JobPostStep";
+import ProgressBar from "./ProgressBar";
 import ResumeStep from "./ResumeStep";
+import ReviewTextStep from "./ReviewTextStep";
+import StartOverDialog from "./StartOverDialog";
+import UnreadablePdfStep from "./UnreadablePdfStep";
+import { readPdfText } from "./pdfText";
 import {
   ERRORS,
   SAMPLE_JOB_POST,
@@ -13,24 +21,46 @@ import {
   checkPdfFile,
   jobPostTitle,
 } from "./s1Copy";
+import { S2_ERRORS } from "./s2s3Copy";
 
-// S1: step 1 (job post) → step 2 (resume).
-// This component remembers everything ("state") and passes it down to the cards.
-// Nothing is sent or saved anywhere: it all stays in the browser tab.
+// Which screen is showing.
+type Screen =
+  | "s1-job" // S1 step 1: paste the job post
+  | "s1-resume" // S1 step 2: paste resume or upload a PDF
+  | "s2-reading" // reading the PDF (a moment)
+  | "s2-review" // S2a: check the text read from the PDF
+  | "s2-unreadable" // S2c: no text could be read
+  | "s3"; // checking
+
+// The whole flow S1 → S2 → S3.
+// This component remembers everything ("state") and passes it down to each screen.
+// Nothing is sent or saved anywhere: it all stays in this browser tab.
 export default function StartFlow() {
-  const [step, setStep] = useState<1 | 2>(1);
+  const [screen, setScreen] = useState<Screen>("s1-job");
 
-  // Step 1
+  // S1
   const [jobPost, setJobPost] = useState("");
   const [jobPostError, setJobPostError] = useState<string | null>(null);
-
-  // Step 2
   const [resumeText, setResumeText] = useState("");
-  const [resumeFile, setResumeFile] = useState<File | null>(null);
   const [resumeError, setResumeError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
 
-  // Keyboard users: when the step changes, move focus to the new card's heading.
+  // S2 (PDF only)
+  const [pdfName, setPdfName] = useState<string | null>(null);
+  const [pdfText, setPdfText] = useState(""); // text read from the PDF, editable
+  const [pastedText, setPastedText] = useState(""); // S2c paste box
+  const [s2Error, setS2Error] = useState<string | null>(null);
+  const readToken = useRef(0); // ignores a PDF read that finishes after the user left
+
+  // S3
+  const [checkedText, setCheckedText] = useState(""); // the exact text being checked
+  const [resumeLabel, setResumeLabel] = useState("");
+  const [contactChoice, setContactChoice] = useState<ContactChoice>(null);
+  const [checkRun, setCheckRun] = useState(0); // new number = fresh check
+  const [previewTooLong, setPreviewTooLong] = useState(false);
+
+  const [startOverOpen, setStartOverOpen] = useState(false);
+
+  // Keyboard users: when the screen changes, move focus to the new heading.
   const headingRef = useRef<HTMLHeadingElement>(null);
   const focusHeadingNext = useRef(false);
   useEffect(() => {
@@ -38,21 +68,21 @@ export default function StartFlow() {
       headingRef.current?.focus();
       focusHeadingNext.current = false;
     }
-  }, [step]);
+  }, [screen]);
 
-  function goToStep(next: 1 | 2) {
+  function goTo(next: Screen) {
     focusHeadingNext.current = true;
-    setStep(next);
+    setScreen(next);
   }
 
-  // ---------- Step 1 actions ----------
+  // ---------- S1 step 1 ----------
 
   function handleJobPostNext() {
     const error = checkJobPost(jobPost);
     setJobPostError(error);
     if (error) return false;
     setJobPost(jobPost.trim());
-    goToStep(2);
+    goTo("s1-resume");
     return true;
   }
 
@@ -63,92 +93,236 @@ export default function StartFlow() {
 
   function handleChangeJobPost() {
     setJobPostError(null);
-    setNotice(null);
-    goToStep(1);
+    goTo("s1-job");
   }
 
-  // ---------- Step 2 actions ----------
-
-  function handleResumeChange(value: string) {
-    setResumeText(value);
-    setNotice(null);
-  }
-
-  function handleFile(file: File) {
-    const error = checkPdfFile(file);
-    setResumeError(error);
-    setNotice(null);
-    setResumeFile(error ? null : file);
-  }
-
-  function handleRemoveFile() {
-    setResumeFile(null);
-    setNotice(null);
-  }
+  // ---------- S1 step 2 ----------
 
   function handleResumeSample() {
     setResumeText(SAMPLE_RESUME);
     setResumeError(null);
-    setNotice(null);
   }
 
+  // A PDF was picked or dropped: check it, then read its text (S2).
+  function handleFile(file: File) {
+    const error = checkPdfFile(file);
+    setResumeError(error);
+    if (error) return;
+
+    setPdfName(file.name);
+    setS2Error(null);
+    goTo("s2-reading");
+
+    const token = ++readToken.current;
+    readPdfText(file).then((result) => {
+      if (token !== readToken.current) return; // user moved on meanwhile
+      if (result.ok) {
+        setPdfText(result.text);
+        goTo("s2-review");
+      } else {
+        setPastedText(""); // never fill in sample text here
+        goTo("s2-unreadable");
+      }
+    });
+  }
+
+  // Pasted resume: skip S2, go straight to checking.
   function handleCheckResume() {
-    if (!resumeText.trim() && !resumeFile) {
+    if (!resumeText.trim()) {
       setResumeError(ERRORS.resumeEmpty);
-      setNotice(null);
       return false;
     }
     setResumeError(null);
-    setNotice("Next screen coming soon");
+    startChecking(resumeText.trim(), "Resume text");
     return true;
   }
 
-  return (
-    // flex-1 + flex-col: this area fills all the height between header and footer.
-    // max-w 532px = 500px content (Figma) + 16px side padding on each side.
-    <div className="mx-auto flex w-full max-w-[532px] flex-1 flex-col px-4 pt-12 sm:pt-[84px]">
-      <ProgressBar step={step} totalSteps={2} />
+  // ---------- S2 ----------
 
-      {step === 1 ? (
-        <>
-          {/*
-            Two flexible spacers share the free space around the card
-            in the same ratio as Figma 1a (123px above : 303px below).
-            So the card sits at the same "optical centre" on any screen height.
-            min-h-12 (48px) stops the card touching the footer on short screens;
-            then the page scrolls instead.
-          */}
-          <div aria-hidden="true" className="min-h-12 grow-123" />
-          <JobPostStep
-            value={jobPost}
-            error={jobPostError}
-            headingRef={headingRef}
-            onChange={setJobPost}
-            onTrySample={handleJobPostSample}
-            onNext={handleJobPostNext}
-          />
-          <div aria-hidden="true" className="min-h-12 grow-303" />
-        </>
-      ) : (
-        <div className="mt-10 flex flex-col gap-4 pb-16 sm:mt-[42px]">
-          <JobPostChip
-            title={jobPostTitle(jobPost)}
-            onChange={handleChangeJobPost}
-          />
-          <ResumeStep
-            value={resumeText}
-            fileName={resumeFile?.name ?? null}
-            error={resumeError}
-            notice={notice}
-            headingRef={headingRef}
-            onChange={handleResumeChange}
-            onFile={handleFile}
-            onRemoveFile={handleRemoveFile}
-            onTrySample={handleResumeSample}
-            onSubmit={handleCheckResume}
-          />
-        </div>
-      )}
-    </div>
+  function handleConfirmPdfText() {
+    if (!pdfText.trim()) {
+      setS2Error(S2_ERRORS.pasteEmpty);
+      return false;
+    }
+    startChecking(pdfText.trim(), pdfName ?? "Resume PDF");
+    return true;
+  }
+
+  function handleUsePastedText() {
+    if (!pastedText.trim()) {
+      setS2Error(S2_ERRORS.pasteEmpty);
+      return false;
+    }
+    startChecking(pastedText.trim(), pdfName ?? "Resume text");
+    return true;
+  }
+
+  // "Upload a different PDF", "Try another PDF", or the pencil in S2:
+  // back to the resume step (S1 step 2). Their pasted text there is kept.
+  function backToResumeStep() {
+    readToken.current++; // cancel a PDF read still running
+    setPdfName(null);
+    setS2Error(null);
+    goTo("s1-resume");
+  }
+
+  // ---------- S3 ----------
+
+  function startChecking(text: string, label: string) {
+    setCheckedText(text);
+    setResumeLabel(label);
+    setContactChoice(null);
+    setCheckRun((n) => n + 1);
+    // For testing: add ?preview=too-long to the address to see "That took too long".
+    setPreviewTooLong(new URLSearchParams(window.location.search).get("preview") === "too-long");
+    goTo("s3");
+  }
+
+  // Stop (or the pencil) during checking: back to the resume step, text kept.
+  function handleStop() {
+    setResumeText(checkedText);
+    setResumeError(null);
+    setPdfName(null);
+    goTo("s1-resume");
+  }
+
+  // ---------- Start over ----------
+
+  function handleConfirmStartOver() {
+    readToken.current++;
+    setJobPost("");
+    setJobPostError(null);
+    setResumeText("");
+    setResumeError(null);
+    setPdfName(null);
+    setPdfText("");
+    setPastedText("");
+    setS2Error(null);
+    setCheckedText("");
+    setResumeLabel("");
+    setContactChoice(null);
+    setStartOverOpen(false);
+    goTo("s1-job");
+  }
+
+  // ---------- Screens ----------
+
+  const isS1 = screen === "s1-job" || screen === "s1-resume";
+
+  return (
+    <>
+      <AppHeader onStartOver={isS1 ? undefined : () => setStartOverOpen(true)} />
+
+      <main className="flex flex-1 flex-col">
+        {isS1 ? (
+          // flex-1 + flex-col: this area fills all the height between header and footer.
+          // max-w 532px = 500px content (Figma) + 16px side padding on each side.
+          <div className="mx-auto flex w-full max-w-[532px] flex-1 flex-col px-4 pt-12 sm:pt-[84px]">
+            <ProgressBar step={screen === "s1-job" ? 1 : 2} totalSteps={2} />
+
+            {screen === "s1-job" ? (
+              <>
+                {/*
+                  Two flexible spacers share the free space around the card
+                  in the same ratio as Figma 1a (123px above : 303px below).
+                  So the card sits at the same "optical centre" on any screen height.
+                  min-h-12 (48px) stops the card touching the footer on short screens;
+                  then the page scrolls instead.
+                */}
+                <div aria-hidden="true" className="min-h-12 grow-123" />
+                <JobPostStep
+                  value={jobPost}
+                  error={jobPostError}
+                  headingRef={headingRef}
+                  onChange={setJobPost}
+                  onTrySample={handleJobPostSample}
+                  onNext={handleJobPostNext}
+                />
+                <div aria-hidden="true" className="min-h-12 grow-303" />
+              </>
+            ) : (
+              <div className="mt-10 flex flex-col gap-4 pb-16 sm:mt-[42px]">
+                <JobPostChip title={jobPostTitle(jobPost)} onChange={handleChangeJobPost} />
+                <ResumeStep
+                  value={resumeText}
+                  error={resumeError}
+                  headingRef={headingRef}
+                  onChange={setResumeText}
+                  onFile={handleFile}
+                  onTrySample={handleResumeSample}
+                  onSubmit={handleCheckResume}
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+          // S2 and S3: chip on the right, conversation column on the left (Figma 2a–3c).
+          <div className="mx-auto w-full max-w-[820px] px-4 pb-16 pt-[35px]">
+            <FlowChip
+              resumeLabel={screen === "s3" ? resumeLabel : (pdfName ?? "Resume PDF")}
+              onEdit={screen === "s3" ? handleStop : backToResumeStep}
+            />
+
+            <div className="mt-20">
+              {screen === "s2-reading" && (
+                <section>
+                  <h1
+                    ref={headingRef}
+                    tabIndex={-1}
+                    className="text-base text-primary focus:outline-none"
+                  >
+                    Check your resume text
+                  </h1>
+                  <div role="status">
+                    <BotLine className="mt-4">Reading your PDF...</BotLine>
+                  </div>
+                </section>
+              )}
+
+              {screen === "s2-review" && (
+                <ReviewTextStep
+                  value={pdfText}
+                  error={s2Error}
+                  headingRef={headingRef}
+                  onChange={setPdfText}
+                  onUploadDifferent={backToResumeStep}
+                  onConfirm={handleConfirmPdfText}
+                />
+              )}
+
+              {screen === "s2-unreadable" && (
+                <UnreadablePdfStep
+                  value={pastedText}
+                  error={s2Error}
+                  headingRef={headingRef}
+                  onChange={setPastedText}
+                  onTryAnother={backToResumeStep}
+                  onUseText={handleUsePastedText}
+                />
+              )}
+
+              {screen === "s3" && (
+                <CheckingStep
+                  key={checkRun} // a new key starts a fresh check
+                  jobPost={jobPost}
+                  resumeText={checkedText}
+                  contactChoice={contactChoice}
+                  previewTooLong={previewTooLong}
+                  headingRef={headingRef}
+                  onContactChoice={setContactChoice}
+                  onStop={handleStop}
+                />
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+
+      <StartOverDialog
+        open={startOverOpen}
+        onCancel={() => setStartOverOpen(false)}
+        onConfirm={handleConfirmStartOver}
+      />
+    </>
   );
 }
