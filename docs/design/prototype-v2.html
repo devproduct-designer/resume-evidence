@@ -1,0 +1,2705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resume Evidence (v2) — Hi-Fi Interactive Product</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-page: #FFFCF9;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #F7F4F0;
+      --text-primary: #211F1E;
+      --text-secondary: #6B6E7D;
+      --border-color: #D5D6DF;
+      --shown-accent: #0FB96F;
+      --shown-text: #15803D;
+      --shown-bg: #E8F6ED;
+      --shown-highlight: rgba(133, 183, 161, 0.20);
+      --input-accent: #F8A959;
+      --input-bg: #FEF5EB;
+      --err-color: #DC2626;
+      --err-bg: #FBE9E9;
+      --btn-finish: #16A34A;
+      --btn-finish-hover: #15803D;
+      --btn-black: #211F1E;
+      --btn-black-hover: #363331;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+      --shadow-sm: 0 1px 3px rgba(33, 31, 30, 0.06);
+      --shadow-md: 0 10px 28px rgba(33, 31, 30, 0.09), 0 2px 6px rgba(33, 31, 30, 0.04);
+      --font-sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: #F1ECE6;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+      outline: 2px solid #211F1E;
+      outline-offset: 2px;
+    }
+
+    /* Designer Bar */
+    .designer-bar {
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      background: #211F1E;
+      color: #FFFCF9;
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #3A3735;
+      font-size: 13px;
+    }
+    .designer-bar-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .designer-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background: #383533;
+      color: #D5D6DF;
+    }
+    .designer-select {
+      background: #2F2C2A;
+      color: #FFFCF9;
+      border: 1px solid #524E4B;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-family: inherit;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    .designer-btn {
+      background: #2F2C2A;
+      color: #FFFCF9;
+      border: 1px solid #524E4B;
+      border-radius: 7px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .designer-btn:hover { background: #413D3A; }
+    .designer-btn.active {
+      background: #FFFCF9;
+      color: #211F1E;
+      border-color: #FFFCF9;
+      font-weight: 600;
+    }
+
+    /* Prototype-only Demo Buttons */
+    .btn-demo {
+      background: #FFFFFF;
+      color: var(--text-secondary);
+      border: 1.5px dashed var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-demo:hover {
+      border-color: var(--text-primary);
+      color: var(--text-primary);
+      background: var(--bg-subtle);
+    }
+    .demo-tag {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #EFECE7;
+      color: var(--text-secondary);
+    }
+
+    /* Stage & App Frame */
+    .stage-wrap {
+      padding: 20px 16px 48px 16px;
+      display: flex;
+      justify-content: center;
+    }
+    .app-frame {
+      width: 1440px;
+      max-width: 100%;
+      min-height: 820px;
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+      transition: width 0.2s ease;
+    }
+    .app-frame.mobile-preview {
+      width: 390px;
+      min-height: 780px;
+    }
+
+    /* Header & Footer */
+    .app-header {
+      height: 60px;
+      padding: 0 28px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 15.5px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--text-primary);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .app-footer {
+      height: 44px;
+      padding: 0 28px;
+      border-top: 1px solid var(--border-color);
+      background: var(--bg-page);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    /* Pills */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      border: 1px solid transparent;
+    }
+    .pill-sample {
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      border-color: var(--border-color);
+    }
+    .pill-shown {
+      background: var(--shown-bg);
+      color: var(--shown-text);
+      border-color: rgba(15, 185, 111, 0.35);
+    }
+    .pill-related {
+      background: #EFF4FF;
+      color: #1E40AF;
+      border-color: #BFDBFE;
+    }
+    .pill-input {
+      background: var(--input-bg);
+      color: var(--text-primary);
+      border-color: var(--input-accent);
+    }
+    .pill-not-shown {
+      background: var(--err-bg);
+      color: var(--err-color);
+      border-color: rgba(220, 38, 38, 0.3);
+    }
+    .pill-must {
+      background: var(--text-primary);
+      color: #FFFFFF;
+    }
+
+    /* Buttons (Strict Button Rule) */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .btn-black {
+      background: var(--btn-black);
+      color: #FFFFFF;
+    }
+    .btn-black:hover { background: var(--btn-black-hover); }
+    .btn-finish {
+      background: var(--btn-finish);
+      color: #FFFFFF;
+    }
+    .btn-finish:hover { background: var(--btn-finish-hover); }
+    .btn-secondary {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border-color: var(--border-color);
+    }
+    .btn-secondary:hover { background: var(--bg-subtle); }
+    .btn-danger {
+      background: var(--err-color);
+      color: #FFFFFF;
+    }
+    .btn-danger:hover { background: #B91C1C; }
+    .btn-sm { padding: 7px 12px; font-size: 12.5px; border-radius: 8px; }
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 3px 5px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+    }
+    .link-btn-muted {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* Centered Chat Layouts */
+    .center-stream {
+      flex: 1;
+      padding: 34px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      overflow-y: auto;
+    }
+    .stream-col {
+      width: 100%;
+      max-width: 740px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .msg-row {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+    .msg-row.user { flex-direction: row-reverse; }
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--text-primary);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .avatar.user-av {
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-color);
+    }
+    .card-bubble {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 20px 24px;
+      box-shadow: var(--shadow-sm);
+      flex: 1;
+      min-width: 0;
+    }
+    .card-bubble.user-bubble {
+      background: var(--bg-subtle);
+      flex: 0 1 auto;
+      max-width: 82%;
+      padding: 11px 15px;
+      border-radius: 14px;
+      box-shadow: none;
+    }
+    .eyebrow {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .h1-hero {
+      margin: 0 0 6px 0;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .subcopy {
+      margin: 0;
+      color: var(--text-secondary);
+      font-size: 14px;
+    }
+
+    /* Form Controls & Errors */
+    .input-box {
+      width: 100%;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-primary);
+      resize: vertical;
+    }
+    .input-box.mono { font-family: var(--font-mono); font-size: 12.5px; }
+    .input-box.has-error { border-color: var(--err-color); background: #FFFDFD; }
+    .inline-error {
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--err-bg);
+      border: 1px solid rgba(220, 38, 38, 0.3);
+      color: var(--err-color);
+      font-size: 13px;
+      font-weight: 500;
+    }
+    .action-row {
+      margin-top: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .saved-chip-bar {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    /* Alerts */
+    .alert-panel {
+      border-radius: var(--radius-md);
+      padding: 13px 16px;
+      border: 1px solid;
+      font-size: 13.5px;
+    }
+    .alert-blocker {
+      background: var(--input-bg);
+      border-color: var(--input-accent);
+      color: var(--text-primary);
+    }
+    .alert-err {
+      background: var(--err-bg);
+      border-color: rgba(220, 38, 38, 0.35);
+      color: #7F1D1D;
+    }
+    .alert-shown {
+      background: var(--shown-bg);
+      border-color: rgba(15, 185, 111, 0.4);
+      color: var(--shown-text);
+    }
+
+    /* Split Workspace (S4 & S5) */
+    .split-workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 560px 1fr;
+      min-height: 716px;
+    }
+    .left-chat {
+      background: var(--bg-surface);
+      border-right: 1px solid var(--border-color);
+      padding: 22px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .right-board {
+      background: var(--bg-page);
+      padding: 22px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    /* Board Components */
+    .summary-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .summary-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 0 8px 0;
+    }
+    .count-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+    .next-step-line {
+      padding-top: 10px;
+      border-top: 1px solid var(--border-color);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin-top: 6px;
+    }
+    .req-card {
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+    button.req-card { cursor: pointer; }
+    button.req-card:hover { background: var(--bg-subtle); }
+    .req-card.active-gap {
+      border: 2px solid var(--text-primary);
+      background: #FFFFFF;
+    }
+    .quote-block {
+      margin-top: 7px;
+      padding: 8px 11px;
+      border-left: 3px solid var(--shown-accent);
+      background: var(--shown-bg);
+      border-radius: 0 6px 6px 0;
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+    .collapsed-drawer {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .collapsed-trigger {
+      width: 100%;
+      background: var(--bg-subtle);
+      border: none;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      cursor: pointer;
+    }
+    .collapsed-body {
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid var(--border-color);
+    }
+
+    /* Quick Replies & Draft */
+    .quick-replies { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .qr-chip {
+      padding: 7px 13px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .qr-chip:hover { background: var(--bg-subtle); border-color: var(--text-secondary); }
+    .qr-chip.selected {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+    .draft-box {
+      background: var(--bg-page);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      margin-top: 6px;
+    }
+    .user-word {
+      background: var(--shown-highlight);
+      border-bottom: 2px solid var(--shown-accent);
+      padding: 1px 3px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+    .omission-note {
+      margin-top: 10px;
+      padding: 8px 11px;
+      background: var(--input-bg);
+      border: 1px solid var(--input-accent);
+      border-radius: var(--radius-sm);
+      font-size: 12.5px;
+      color: var(--text-primary);
+    }
+
+    /* Drafting 3-line Green Underline Loader */
+    .drafting-loader {
+      padding: 14px 16px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+    }
+    .loader-line-wrap {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .loader-bar {
+      height: 8px;
+      border-radius: 4px;
+      background: #E8E6E3;
+      position: relative;
+      overflow: hidden;
+    }
+    .loader-bar::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 0;
+      background: var(--shown-accent);
+      animation: drawGreen 0.4s ease forwards;
+    }
+    .loader-bar.l1 { width: 88%; }
+    .loader-bar.l2 { width: 74%; }
+    .loader-bar.l2::after { animation-delay: 0.35s; }
+    .loader-bar.l3 { width: 58%; }
+    .loader-bar.l3::after { animation-delay: 0.7s; }
+    @keyframes drawGreen {
+      from { width: 0; }
+      to { width: 100%; }
+    }
+
+    /* Checking Steps */
+    .check-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+    }
+    .check-step.done { background: var(--shown-bg); color: var(--shown-text); font-weight: 500; }
+    .check-step.active { background: var(--bg-subtle); color: var(--text-primary); font-weight: 600; }
+    .check-step.pending { color: var(--text-secondary); }
+
+    /* Resume Preview Sheet (S7) */
+    .resume-sheet {
+      width: 100%;
+      max-width: 780px;
+      background: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      padding: 36px 44px;
+      box-shadow: var(--shadow-md);
+    }
+    .resume-header {
+      border-bottom: 2px solid var(--text-primary);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .resume-bullet {
+      padding: 4px 8px;
+      margin: 3px -8px;
+      border-radius: 6px;
+      font-size: 13.5px;
+      line-height: 1.55;
+    }
+    .resume-bullet.is-new {
+      background: var(--shown-highlight);
+      border-left: 3px solid var(--shown-accent);
+      padding-left: 10px;
+    }
+
+    /* S8 Feedback */
+    .feedback-card {
+      width: 480px;
+      max-width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 24px 26px;
+      box-shadow: var(--shadow-md);
+    }
+    .scale-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin: 10px 0 14px 0;
+    }
+    .scale-btn {
+      padding: 10px 0;
+      border: 1px solid var(--border-color);
+      border-radius: 9px;
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .scale-btn:hover { background: var(--bg-subtle); }
+    .scale-btn.selected {
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-color: var(--text-primary);
+    }
+
+    /* Modals & Toasts */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(33, 31, 30, 0.42);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 60;
+    }
+    .modal-card {
+      width: 440px;
+      max-width: 100%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-md);
+    }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 200;
+      background: var(--text-primary);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Placeholder Illustration Box */
+    .illus-placeholder {
+      width: 160px;
+      height: 110px;
+      margin: 0 auto 14px auto;
+      border: 1.5px dashed var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--bg-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Mobile Bottom Sheet & Fixed Chat Bar (hidden on desktop) */
+    .mobile-board-bar { display: none; }
+    .mobile-sheet-backdrop { display: none; }
+
+    /* =========================================================
+       MOBILE RESPONSIVE (390px) — Media Query & Preview Class
+       ========================================================= */
+    @media (max-width: 768px) {
+      .stage-wrap { padding: 0; }
+      .app-frame { border-radius: 0; border: none; min-height: 100vh; }
+      .app-header { padding: 0 16px; height: 56px; }
+      .app-footer { padding: 0 16px; }
+      .center-stream { padding: 20px 14px; }
+      .card-bubble { padding: 16px; }
+      .resume-sheet { padding: 20px 18px; }
+      .split-workspace { display: flex; flex-direction: column; min-height: auto; }
+      .right-board { display: none; }
+      .left-chat {
+        border-right: none;
+        padding: 16px 14px 96px 14px;
+        flex: 1;
+      }
+      .mobile-board-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 10px 14px;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-color);
+        font-size: 12.5px;
+        font-weight: 600;
+      }
+      .mobile-fixed-bottom {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--bg-surface);
+        border-top: 1px solid var(--border-color);
+        padding: 10px 14px;
+        z-index: 30;
+      }
+      .s7-download-pdf { width: 100%; }
+      .s7-actions-bar { width: 100%; flex-direction: column; align-items: stretch !important; }
+      .mobile-sheet-backdrop.open {
+        display: flex;
+        position: fixed;
+        inset: 0;
+        background: rgba(33, 31, 30, 0.45);
+        align-items: flex-end;
+        z-index: 80;
+      }
+      .mobile-sheet {
+        width: 100%;
+        max-height: 82vh;
+        overflow-y: auto;
+        background: var(--bg-page);
+        border-radius: 18px 18px 0 0;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+    }
+
+    /* Preview class mirroring 390px rules inside desktop browser */
+    .app-frame.mobile-preview .app-header { padding: 0 16px; height: 56px; }
+    .app-frame.mobile-preview .app-footer { padding: 0 16px; }
+    .app-frame.mobile-preview .center-stream { padding: 20px 14px; }
+    .app-frame.mobile-preview .card-bubble { padding: 16px; }
+    .app-frame.mobile-preview .resume-sheet { padding: 20px 18px; }
+    .app-frame.mobile-preview .split-workspace { display: flex; flex-direction: column; min-height: 676px; }
+    .app-frame.mobile-preview .right-board { display: none; }
+    .app-frame.mobile-preview .left-chat {
+      border-right: none;
+      padding: 16px 14px 84px 14px;
+      flex: 1;
+    }
+    .app-frame.mobile-preview .mobile-board-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border-color);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .app-frame.mobile-preview .mobile-fixed-bottom {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 44px;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border-color);
+      padding: 10px 14px;
+      z-index: 30;
+    }
+    .app-frame.mobile-preview .s7-download-pdf { width: 100%; }
+    .app-frame.mobile-preview .s7-actions-bar { width: 100%; flex-direction: column; align-items: stretch !important; }
+    .app-frame.mobile-preview .mobile-sheet-backdrop.open {
+      display: flex;
+      position: absolute;
+      inset: 0;
+      background: rgba(33, 31, 30, 0.45);
+      align-items: flex-end;
+      z-index: 80;
+    }
+    .app-frame.mobile-preview .mobile-sheet {
+      width: 100%;
+      max-height: 82%;
+      overflow-y: auto;
+      background: var(--bg-page);
+      border-radius: 18px 18px 0 0;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- DESIGNER BAR -->
+  <div class="designer-bar">
+    <div class="designer-bar-group">
+      <strong>Resume Evidence (v2)</strong>
+      <span class="designer-badge">Production Prototype</span>
+      <label for="stateMenu" style="font-size:12px; color:#D5D6DF;">States:</label>
+      <select id="stateMenu" class="designer-select" onchange="jumpState(this.value)">
+        <optgroup label="Happy Path">
+          <option value="s1">S1 · Start (Job post → Resume)</option>
+          <option value="s2_ok">S2 · Review (PDF extracted)</option>
+          <option value="s2_err">S2 · Error (Unreadable PDF)</option>
+          <option value="s3">S3 · Checking + Privacy choice</option>
+          <option value="s4">S4 · Results (7 of 12 shown)</option>
+          <option value="s5">S5 · Gap loop (Tableau)</option>
+          <option value="s6">S6 · Resume ready</option>
+          <option value="s7">S7 · Final draft</option>
+          <option value="s8">S8 · Feedback</option>
+        </optgroup>
+        <optgroup label="S1 Validation States">
+          <option value="s1_empty_jd">S1 · Empty job post</option>
+          <option value="s1_not_jd">S1 · Doesn't look like a job post</option>
+          <option value="s1_short_jd">S1 · Job post too short</option>
+          <option value="s1_wrong_file">S1 · Wrong file type</option>
+          <option value="s1_too_big">S1 · File too big</option>
+          <option value="s1_empty_resume">S1 · Empty resume</option>
+        </optgroup>
+        <optgroup label="S3 / S4 / S6 Variants">
+          <option value="s3_timeout">S3 · Took too long</option>
+          <option value="s3c_low_detail">S3c · Low-detail job post (8 items)</option>
+          <option value="s4b_all_shown">S4b · Everything shown (12 of 12)</option>
+          <option value="s4c_mostly_not">S4c · Mostly not shown</option>
+          <option value="s6b_zero">S6b · Stopped early (0 lines)</option>
+          <option value="s6b_one">S6b · Stopped early (1 line)</option>
+        </optgroup>
+        <optgroup label="System Errors">
+          <option value="x1_rate">X1 · Too many requests</option>
+          <option value="x2_offline">X2 · Offline</option>
+        </optgroup>
+      </select>
+    </div>
+
+    <div class="designer-bar-group">
+      <button type="button" class="designer-btn active" id="vpDesktop" onclick="setViewport('desktop')">Desktop 1440px</button>
+      <button type="button" class="designer-btn" id="vpMobile" onclick="setViewport('mobile')">Mobile 390px</button>
+      <button type="button" class="designer-btn" onclick="resetAll()">↺ Reset</button>
+    </div>
+  </div>
+
+  <!-- MAIN APPLICATION -->
+  <div class="stage-wrap">
+    <main class="app-frame" id="appFrame">
+      <!-- HEADER -->
+      <header class="app-header">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <rect x="2.5" y="1.5" width="11" height="13" rx="2" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M5.2 8.2L7 10L10.8 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span>Resume Evidence</span>
+          <span class="pill pill-sample">Sample</span>
+        </div>
+        <div class="header-right" id="headerRight"></div>
+      </header>
+
+      <!-- MOBILE STICKY BOARD SUMMARY BAR (S4/S5 only on <=390px) -->
+      <div class="mobile-board-bar hidden" id="mobileBoardBar">
+        <span id="mobileBoardSummary">Shown 7 · Not shown 2</span>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="openMobileSheet()">View board</button>
+      </div>
+
+      <!-- SCREEN CONTENT MOUNT -->
+      <div id="screenBody" style="flex:1; display:flex; flex-direction:column;"></div>
+
+      <!-- FOOTER -->
+      <footer class="app-footer">
+        <span>Sample data shown where marked</span>
+        <button type="button" class="link-btn link-btn-muted" onclick="openPrivacy()">Privacy</button>
+      </footer>
+
+      <!-- MOBILE BOTTOM SHEET FOR EVIDENCE BOARD -->
+      <div class="mobile-sheet-backdrop" id="mobileSheetBackdrop" onclick="if(event.target===this) closeMobileSheet()">
+        <div class="mobile-sheet" id="mobileSheetContent"></div>
+      </div>
+
+      <!-- START OVER CONFIRM MODAL -->
+      <div class="modal-backdrop hidden" id="startOverModal" role="dialog" aria-modal="true" aria-labelledby="startOverTitle">
+        <div class="modal-card">
+          <h2 id="startOverTitle" style="margin:0 0 8px 0; font-size:18px;">Start over?</h2>
+          <p style="margin:0 0 18px 0; color:var(--text-secondary);">This clears the job post, your resume and your answers.</p>
+          <div style="display:flex; justify-content:flex-end; gap:10px;">
+            <button type="button" class="btn btn-secondary" onclick="closeStartOverModal()">Cancel</button>
+            <button type="button" class="btn btn-danger" onclick="confirmStartOver()">Start over</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRIVACY MODAL -->
+      <div class="modal-backdrop hidden" id="privacyModal" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+        <div class="modal-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <h2 id="privacyTitle" style="margin:0; font-size:18px;">Privacy</h2>
+            <button type="button" class="link-btn link-btn-muted" onclick="closePrivacy()">Close</button>
+          </div>
+          <ul style="margin:0 0 16px 18px; padding:0; color:var(--text-secondary); display:flex; flex-direction:column; gap:6px; font-size:13.5px;">
+            <li>We don't store your resume.</li>
+            <li>We only count anonymous usage.</li>
+            <li>Email in feedback is optional and only used to contact you about your feedback.</li>
+            <li>Contact details can be hidden while checking.</li>
+          </ul>
+          <button type="button" class="btn btn-black btn-sm" onclick="closePrivacy()">Got it</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast hidden" id="toastEl" role="status" aria-live="polite"></div>
+
+  <script>
+    // =========================================================
+    // SAFE HTML ESCAPING
+    // =========================================================
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // =========================================================
+    // SAMPLE DATA
+    // =========================================================
+    const SAMPLE_JD_FULL = `Operations Analyst — Supply & Inventory (On-site, Berlin) [Sample]
+
+Requirements:
+• Must-have: Excel pivot tables & VLOOKUP for inventory tracking
+• Must-have: Daily vendor follow-ups for transport delays
+• SQL queries for reporting daily stockouts
+• Tableau dashboards for weekly ops reviews
+• Forecasting weekly demand across warehouses
+• Process automation scripts for repetitive sheets
+• Managing small ops shifts and daily handovers
+• Cross-team coordination with warehouse leads & finance
+• SOP documentation for returns & damaged goods
+• Weekly KPI reporting to operations manager
+• SAP ERP warehouse module
+• German language (B1)`;
+
+    const SAMPLE_RESUME_HEADER = "RIYA SHARMA\nDelhi, India · +91 98XXX XXXXX · riya.sharma@sample-mail.com";
+    const SAMPLE_RESUME_LINES = [
+      "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.",
+      "Wrote SQL queries to pull daily order delays and stockout reports from warehouse tables.",
+      "Scheduled shifts and daily handovers for 5 warehouse associates.",
+      "Worked with 4 warehouse leads and finance to reconcile monthly stock counts.",
+      "Followed up with 12 transport vendors daily to track late deliveries.",
+      "Documented standard steps for return pickups and damaged-goods logging.",
+      "Sent weekly on-time delivery and backlog summaries to the operations manager."
+    ];
+    const SAMPLE_RESUME_TEXT = `${SAMPLE_RESUME_HEADER}\n\nEXPERIENCE — Operations Executive, Northstar Retail (2022–Present)\n• ${SAMPLE_RESUME_LINES.join("\n• ")}`;
+
+    function makeDefaultBoard() {
+      return {
+        total: 12,
+        lowDetail: false,
+        blocker: "Role is on-site in Berlin, while your resume says Delhi.",
+        items: [
+          { id: "s1", title: "Excel pivot tables & VLOOKUP", must: true, status: "shown", quote: SAMPLE_RESUME_LINES[0], addedLine: "" },
+          { id: "s2", title: "Vendor follow-ups", must: true, status: "shown", quote: SAMPLE_RESUME_LINES[4], addedLine: "" },
+          { id: "s3", title: "Managing small ops shifts", must: false, status: "shown", quote: SAMPLE_RESUME_LINES[2], addedLine: "" },
+          { id: "s4", title: "SQL reporting queries", must: false, status: "shown", quote: SAMPLE_RESUME_LINES[1], addedLine: "" },
+          { id: "s5", title: "Cross-team coordination", must: false, status: "shown", quote: SAMPLE_RESUME_LINES[3], addedLine: "" },
+          { id: "s6", title: "SOP documentation", must: false, status: "shown", quote: SAMPLE_RESUME_LINES[5], addedLine: "" },
+          { id: "s7", title: "Weekly KPI reporting", must: false, status: "shown", quote: SAMPLE_RESUME_LINES[6], addedLine: "" },
+          { id: "g1", title: "Tableau dashboards", must: false, status: "needs_input", quote: "", addedLine: "" },
+          { id: "g2", title: "Forecasting weekly demand", must: false, status: "needs_input", quote: "", addedLine: "" },
+          { id: "g3", title: "Process automation scripts", must: false, status: "needs_input", quote: "", addedLine: "" },
+          { id: "n1", title: "SAP ERP warehouse module", must: false, status: "not_shown", quote: "", addedLine: "" },
+          { id: "n2", title: "German language (B1)", must: false, status: "not_shown", quote: "", addedLine: "" }
+        ]
+      };
+    }
+
+    const GAP_QUESTIONS = {
+      g1: {
+        q1: "Have you worked with Tableau?",
+        f1: "What did you use Tableau for?",
+        placeholder1: "e.g., Updated a weekly board for stock returns",
+        sample1: "Updated a weekly Tableau board for stock returns",
+        f2: "Who saw it or when did you share it?",
+        placeholder2: "e.g., Shared snapshots in Monday reviews",
+        sample2: "Shared snapshots in Monday reviews",
+        similarPrompt: "What did you do that was similar to Tableau dashboards?",
+        similarPlaceholder: "e.g., Made weekly charts in Excel for the Monday ops meeting",
+        similarSample: "Built weekly return charts in Excel for Monday ops meetings",
+        noNumberOmission: true
+      },
+      g2: {
+        q1: "Have you helped forecast weekly demand?",
+        f1: "How did you work out or check weekly demand?",
+        placeholder1: "e.g., Checked weekly reorder quantities with warehouse leads every Friday",
+        sample1: "Checked weekly reorder quantities with warehouse leads every Friday before placing vendor requests.",
+        f2: "",
+        placeholder2: "",
+        sample2: "",
+        similarPrompt: "What did you do that was similar to demand forecasting?",
+        similarPlaceholder: "e.g., Tracked low-stock alerts twice a week",
+        similarSample: "Tracked low-stock alerts twice a week for the warehouse lead",
+        noNumberOmission: false
+      },
+      g3: {
+        q1: "Have you written process automation scripts?",
+        f1: "What script did you write, and in which language?",
+        placeholder1: "e.g., Wrote Python scripts to clean daily order files",
+        sample1: "Used a shared sheet with formulas to log daily return exceptions before shift handovers.",
+        f2: "",
+        placeholder2: "",
+        sample2: "",
+        similarPrompt: "What did you do that was similar? (For example, shared sheets or templates)",
+        similarPlaceholder: "e.g., Used a shared sheet with formulas for daily return exceptions",
+        similarSample: "Logged daily return exceptions in a shared sheet with formulas before shift handovers.",
+        preferSimilar: true,
+        noNumberOmission: false
+      }
+    };
+
+    // =========================================================
+    // APPLICATION STATE
+    // =========================================================
+    let state = {
+      screen: "s1", // s1, s2, s3, s4, s5, s6, s7, s8, x1, x2
+      s1Sub: "jd", // 'jd' | 'resume'
+      s1JdText: "",
+      s1ResumeText: "",
+      s1Error: "",
+      s2Error: false,
+      s3Timeout: false,
+      hideContactsWhileChecking: true,
+      board: makeDefaultBoard(),
+      shownExpanded: false,
+      activeGapId: "g1",
+      gapPhase: "choice", // 'choice' | 'followups' | 'similar' | 'type_other' | 'havent_ask' | 'havent_no' | 'loading' | 'draft' | 'edit'
+      pickedReply: "",
+      ans1: "",
+      ans2: "",
+      draftText: "",
+      draftWords: [], // words from user answers for underline highlighting
+      draftStatusOnAccept: "shown", // 'shown' | 'related'
+      showOmissionNote: false,
+      editingItemId: null,
+      highlightNew: true,
+      feedbackScore: 0,
+      feedbackDone: false,
+      feedbackSkipped: false
+    };
+
+    function resetAll() {
+      state = {
+        screen: "s1",
+        s1Sub: "jd",
+        s1JdText: "",
+        s1ResumeText: "",
+        s1Error: "",
+        s2Error: false,
+        s3Timeout: false,
+        hideContactsWhileChecking: true,
+        board: makeDefaultBoard(),
+        shownExpanded: false,
+        activeGapId: "g1",
+        gapPhase: "choice",
+        pickedReply: "",
+        ans1: "",
+        ans2: "",
+        draftText: "",
+        draftWords: [],
+        draftStatusOnAccept: "shown",
+        showOmissionNote: false,
+        editingItemId: null,
+        highlightNew: true,
+        feedbackScore: 0,
+        feedbackDone: false,
+        feedbackSkipped: false
+      };
+      document.getElementById("stateMenu").value = "s1";
+      render();
+    }
+
+    function setViewport(mode) {
+      const frame = document.getElementById("appFrame");
+      const isMobile = mode === "mobile";
+      frame.classList.toggle("mobile-preview", isMobile);
+      document.getElementById("vpDesktop").classList.toggle("active", !isMobile);
+      document.getElementById("vpMobile").classList.toggle("active", isMobile);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toastEl");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add("hidden"), 2200);
+    }
+
+    // =========================================================
+    // COUNTS & BOARD HELPERS
+    // =========================================================
+    function getCounts() {
+      const items = state.board.items;
+      return {
+        total: items.length,
+        shown: items.filter(i => i.status === "shown").length,
+        related: items.filter(i => i.status === "related").length,
+        needsInput: items.filter(i => i.status === "needs_input").length,
+        notShown: items.filter(i => i.status === "not_shown").length
+      };
+    }
+
+    function getAddedItems() {
+      return state.board.items.filter(i => i.addedLine && (i.status === "shown" || i.status === "related"));
+    }
+
+    function pluralLine(n) {
+      return n === 1 ? "1 line" : `${n} lines`;
+    }
+
+    // =========================================================
+    // HEADER & MOBILE SHEET RENDERING
+    // =========================================================
+    function renderHeader() {
+      const hr = document.getElementById("headerRight");
+      const c = getCounts();
+      const parts = [];
+
+      if (state.screen === "s4" || state.screen === "s5") {
+        parts.push(`<span class="pill pill-shown">${c.shown} of ${c.total} shown</span>`);
+        if (c.related > 0) {
+          parts.push(`<span class="pill pill-related">${c.related} related</span>`);
+        }
+        parts.push(`<button type="button" class="btn btn-finish btn-sm" onclick="finishToS6()">I'm done, build my resume</button>`);
+      }
+
+      if (state.screen !== "s1") {
+        parts.push(`<button type="button" class="btn btn-secondary btn-sm" onclick="openStartOverModal()">Start over</button>`);
+      }
+
+      hr.innerHTML = parts.join("");
+
+      // Mobile sticky board summary bar (S4 / S5 only)
+      const mbar = document.getElementById("mobileBoardBar");
+      if (state.screen === "s4" || state.screen === "s5") {
+        mbar.classList.remove("hidden");
+        const relTxt = c.related > 0 ? ` · Related ${c.related}` : "";
+        document.getElementById("mobileBoardSummary").textContent = `Shown ${c.shown}${relTxt} · Not shown ${c.notShown}`;
+      } else {
+        mbar.classList.add("hidden");
+      }
+    }
+
+    function openMobileSheet() {
+      const sheet = document.getElementById("mobileSheetContent");
+      sheet.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <strong>Evidence board</strong>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="closeMobileSheet()">Close</button>
+        </div>
+        ${renderBoardHtml()}
+      `;
+      document.getElementById("mobileSheetBackdrop").classList.add("open");
+    }
+
+    function closeMobileSheet() {
+      document.getElementById("mobileSheetBackdrop").classList.remove("open");
+    }
+
+    // =========================================================
+    // START OVER & PRIVACY MODALS
+    // =========================================================
+    function openStartOverModal() {
+      document.getElementById("startOverModal").classList.remove("hidden");
+    }
+    function closeStartOverModal() {
+      document.getElementById("startOverModal").classList.add("hidden");
+    }
+    function confirmStartOver() {
+      closeStartOverModal();
+      resetAll();
+    }
+    function openPrivacy() {
+      document.getElementById("privacyModal").classList.remove("hidden");
+    }
+    function closePrivacy() {
+      document.getElementById("privacyModal").classList.add("hidden");
+    }
+
+    // =========================================================
+    // S1 · START
+    // =========================================================
+    function renderS1() {
+      const errHtml = state.s1Error
+        ? `<div class="inline-error" role="alert">${escapeHtml(state.s1Error)}</div>`
+        : "";
+
+      if (state.s1Sub === "jd") {
+        return `
+          <div class="center-stream">
+            <div class="stream-col">
+              <div class="msg-row">
+                <div class="avatar">RE</div>
+                <div class="card-bubble">
+                  <div class="eyebrow">Step 1 of 2</div>
+                  <h1 class="h1-hero">Paste the job post</h1>
+                  <p class="subcopy">I'll compare what the role asks for against your own resume, line by line.</p>
+                  <div style="margin-top:14px;">
+                    <label for="jdTextarea" class="hidden">Job post</label>
+                    <textarea id="jdTextarea" class="input-box ${state.s1Error ? "has-error" : ""}" rows="6" placeholder="Paste the job post here..." oninput="state.s1JdText=this.value">${escapeHtml(state.s1JdText)}</textarea>
+                    ${errHtml}
+                  </div>
+                  <div class="action-row">
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="fillSampleJD()">Try a sample</button>
+                    <button type="button" class="btn btn-black" onclick="handleNextJD()">Next →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      const jdLine = state.s1JdText.split("\n")[0].slice(0, 68) || "Job post added";
+      return `
+        <div class="center-stream">
+          <div class="stream-col">
+            <div class="saved-chip-bar">
+              <div>
+                <span class="pill pill-shown" style="margin-right:6px;">✓ Job post added</span>
+                <strong>${escapeHtml(jdLine)}</strong>
+              </div>
+              <button type="button" class="link-btn" onclick="editS1JD()">Change</button>
+            </div>
+            <div class="msg-row">
+              <div class="avatar">RE</div>
+              <div class="card-bubble">
+                <div class="eyebrow">Step 2 of 2</div>
+                <h1 class="h1-hero">Now your resume — paste it or upload a PDF</h1>
+                <p class="subcopy">I never add skills, numbers, tools, or titles you didn't write or tell me.</p>
+                <div style="margin-top:14px;">
+                  <label for="resumeTextarea" class="hidden">Resume text</label>
+                  <textarea id="resumeTextarea" class="input-box ${state.s1Error ? "has-error" : ""}" rows="6" placeholder="Paste your resume text here..." oninput="state.s1ResumeText=this.value">${escapeHtml(state.s1ResumeText)}</textarea>
+                  ${errHtml}
+                </div>
+                <div class="action-row">
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <input type="file" id="pdfFileInput" class="hidden" accept=".pdf,application/pdf" onchange="handleRealFilePick(this)" />
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('pdfFileInput').click()">Upload PDF</button>
+                    <button type="button" class="btn-demo" onclick="demoUploadSamplePdf(false)"><span class="demo-tag">Demo</span> Sample PDF</button>
+                    <button type="button" class="btn-demo" onclick="demoUploadSamplePdf(true)"><span class="demo-tag">Demo</span> Test unreadable PDF</button>
+                  </div>
+                  <button type="button" class="btn btn-black" onclick="handleSubmitResume()">Check my resume →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function fillSampleJD() {
+      state.s1JdText = SAMPLE_JD_FULL;
+      state.s1Error = "";
+      render();
+    }
+
+    function handleNextJD() {
+      const el = document.getElementById("jdTextarea");
+      const val = (el ? el.value : state.s1JdText).trim();
+      state.s1JdText = val;
+
+      if (!val) {
+        state.s1Error = "Paste a job post before continuing.";
+        render();
+        return;
+      }
+      if (val.length < 50) {
+        state.s1Error = "Job post is too short. Paste the full role description and requirements.";
+        render();
+        return;
+      }
+      const looksLikeJd = /(require|skill|experience|role|responsib|analyst|manage|team|work|must|excel|sql)/i.test(val);
+      if (!looksLikeJd) {
+        state.s1Error = "This doesn't look like a job post. Try pasting the role description and requirements.";
+        render();
+        return;
+      }
+
+      state.s1Error = "";
+      state.s1Sub = "resume";
+      render();
+    }
+
+    function editS1JD() {
+      state.s1Sub = "jd";
+      state.s1Error = "";
+      render();
+    }
+
+    function handleRealFilePick(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      if (!file.name.toLowerCase().endsWith(".pdf") && file.type !== "application/pdf") {
+        state.s1Error = "Wrong file type. Please upload a PDF, or paste your resume text.";
+        render();
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        state.s1Error = "This file is too big (over 5 MB). Try a smaller PDF or paste the text instead.";
+        render();
+        return;
+      }
+      state.s1Error = "";
+      state.s1ResumeText = SAMPLE_RESUME_TEXT;
+      state.s2Error = false;
+      state.screen = "s2";
+      render();
+    }
+
+    function demoUploadSamplePdf(unreadable) {
+      state.s1Error = "";
+      state.s1ResumeText = SAMPLE_RESUME_TEXT;
+      state.s2Error = unreadable;
+      state.screen = "s2";
+      render();
+    }
+
+    function handleSubmitResume() {
+      const el = document.getElementById("resumeTextarea");
+      const val = (el ? el.value : state.s1ResumeText).trim();
+      state.s1ResumeText = val;
+      if (!val) {
+        state.s1Error = "Paste your resume text or upload a PDF before checking.";
+        render();
+        return;
+      }
+      state.s1Error = "";
+      state.board = makeDefaultBoard();
+      state.screen = "s3";
+      render();
+    }
+
+    // =========================================================
+    // S2 · REVIEW (PDF ONLY)
+    // =========================================================
+    function renderS2() {
+      if (state.s2Error) {
+        return `
+          <div class="center-stream">
+            <div class="stream-col">
+              <div class="msg-row user">
+                <div class="avatar user-av">YOU</div>
+                <div class="card-bubble user-bubble">Uploaded <strong>scanned_resume.pdf</strong> <span class="pill pill-sample">Sample</span></div>
+              </div>
+              <div class="msg-row">
+                <div class="avatar">RE</div>
+                <div class="card-bubble">
+                  <div class="alert-panel alert-err" style="margin-bottom:14px;">
+                    <strong style="display:block; margin-bottom:4px;">We couldn't read the text in this PDF</strong>
+                    <div>Why: it looks like a scanned image or it's password-protected.</div>
+                  </div>
+                  <label for="s2PasteFallback" style="font-weight:600; display:block; margin-bottom:6px;">Paste the text instead</label>
+                  <textarea id="s2PasteFallback" class="input-box ${state.s1Error ? "has-error" : ""}" rows="7" placeholder="Paste your resume text here...">${escapeHtml(state.s1ResumeText === SAMPLE_RESUME_TEXT ? "" : state.s1ResumeText)}</textarea>
+                  ${state.s1Error ? `<div class="inline-error" role="alert">${escapeHtml(state.s1Error)}</div>` : ""}
+                  <div class="action-row">
+                    <button type="button" class="btn-demo" onclick="demoFillS2Fallback()"><span class="demo-tag">Demo</span> Fill sample</button>
+                    <button type="button" class="btn btn-black" onclick="submitS2Fallback()">Check my resume →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="center-stream">
+          <div class="stream-col">
+            <div class="msg-row user">
+              <div class="avatar user-av">YOU</div>
+              <div class="card-bubble user-bubble">Uploaded <strong>Riya_Sharma_Original.pdf</strong> <span class="pill pill-sample">Sample</span></div>
+            </div>
+            <div class="msg-row">
+              <div class="avatar">RE</div>
+              <div class="card-bubble">
+                <div class="eyebrow">PDF text extracted <span class="pill pill-sample">Sample</span></div>
+                <h1 class="h1-hero" style="font-size:19px;">Check this text. We'll match only what's here.</h1>
+                <textarea id="s2ExtractedBox" class="input-box mono" rows="11">${escapeHtml(state.s1ResumeText || SAMPLE_RESUME_TEXT)}</textarea>
+                <div class="action-row">
+                  <button type="button" class="btn-demo" onclick="demoUploadSamplePdf(true)"><span class="demo-tag">Demo</span> Test unreadable PDF</button>
+                  <button type="button" class="btn btn-black" onclick="confirmS2Text()">Check my resume →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function demoFillS2Fallback() {
+      const box = document.getElementById("s2PasteFallback");
+      if (box) box.value = SAMPLE_RESUME_TEXT;
+      state.s1ResumeText = SAMPLE_RESUME_TEXT;
+      state.s1Error = "";
+    }
+
+    function submitS2Fallback() {
+      const box = document.getElementById("s2PasteFallback");
+      const val = (box ? box.value : "").trim();
+      if (!val) {
+        state.s1Error = "Paste your resume text before checking.";
+        render();
+        return;
+      }
+      state.s1ResumeText = val;
+      state.s1Error = "";
+      state.board = makeDefaultBoard();
+      state.screen = "s3";
+      render();
+    }
+
+    function confirmS2Text() {
+      const box = document.getElementById("s2ExtractedBox");
+      state.s1ResumeText = (box ? box.value : SAMPLE_RESUME_TEXT).trim() || SAMPLE_RESUME_TEXT;
+      state.board = makeDefaultBoard();
+      state.screen = "s3";
+      render();
+    }
+
+    // =========================================================
+    // S3 · CHECKING
+    // =========================================================
+    function renderS3() {
+      if (state.s3Timeout) {
+        return `
+          <div class="center-stream" style="justify-content:center;">
+            <div class="stream-col" style="max-width:540px;">
+              <div class="msg-row">
+                <div class="avatar">RE</div>
+                <div class="card-bubble">
+                  <div class="alert-panel alert-err" style="margin-bottom:14px;">
+                    <strong style="display:block; margin-bottom:4px;">Checking took too long</strong>
+                    <div>Something slowed down on our end while reading your job post and resume.</div>
+                  </div>
+                  <button type="button" class="btn btn-black" onclick="retryFromS3Timeout()">Try again</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="center-stream">
+          <div class="stream-col">
+            <div class="saved-chip-bar">
+              <span><strong>Operations Analyst JD</strong> <span class="pill pill-sample">Sample</span> · <strong>Riya_Sharma_Original.pdf</strong></span>
+              <button type="button" class="link-btn" onclick="state.screen='s2'; state.s2Error=false; render();">Edit text</button>
+            </div>
+            <div class="msg-row">
+              <div class="avatar">RE</div>
+              <div class="card-bubble">
+                <div class="eyebrow">Checking</div>
+                <h1 class="h1-hero" style="font-size:19px;">Comparing your resume with the job post</h1>
+                <div style="display:flex; flex-direction:column; gap:8px; margin-top:12px;">
+                  <div class="check-step done">✓ Read ${state.board.total} requirements from the job post</div>
+                  <div class="check-step active">→ Matching each requirement to exact lines in your resume...</div>
+                  <div class="check-step pending">○ Grouping gaps so we can go through them one by one</div>
+                </div>
+              </div>
+            </div>
+            <div class="msg-row">
+              <div class="avatar">RE</div>
+              <div class="card-bubble" style="border-color:var(--input-accent); background:#FFFCF8;">
+                <div class="eyebrow">Before we show results</div>
+                <div style="font-size:16px; font-weight:700; margin-bottom:4px;">Your resume includes your phone number and email.</div>
+                <p class="subcopy">Hiding only affects checking. Your downloaded resume keeps your original contact info.</p>
+                <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-black" onclick="chooseContactHide(true)">Hide while checking</button>
+                  <button type="button" class="btn btn-secondary" onclick="chooseContactHide(false)">Keep them</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function retryFromS3Timeout() {
+      state.s3Timeout = false;
+      render();
+    }
+
+    function chooseContactHide(hide) {
+      state.hideContactsWhileChecking = hide;
+      state.screen = "s4";
+      render();
+    }
+
+    // =========================================================
+    // S4 & S5 · RESULTS & GAP LOOP
+    // =========================================================
+    function renderBoardHtml() {
+      const c = getCounts();
+      const items = state.board.items;
+      const needsInputItems = items.filter(i => i.status === "needs_input");
+      const notShownItems = items.filter(i => i.status === "not_shown");
+      const relatedItems = items.filter(i => i.status === "related");
+      const shownItems = items.filter(i => i.status === "shown");
+
+      const nextGap = needsInputItems.find(i => i.id === state.activeGapId) || needsInputItems[0] || null;
+      const nextStepMsg = c.needsInput === 0 && c.notShown === 0
+        ? "Next step: Download it and apply."
+        : nextGap
+          ? `Next step: Answer short questions on the left for ${escapeHtml(nextGap.title)}.`
+          : "Next step: Build your resume when you're ready.";
+
+      return `
+        <div class="summary-card">
+          <h2 class="summary-title">Your resume already shows ${c.shown} of ${c.total} <span class="pill pill-sample">Sample</span></h2>
+          <div class="count-strip">
+            <span class="pill pill-shown">${c.shown} shown</span>
+            ${c.related > 0 ? `<span class="pill pill-related">${c.related} related work added</span>` : ""}
+            <span class="pill pill-input">${c.needsInput} need your input</span>
+            <span class="pill pill-not-shown">${c.notShown} not shown</span>
+          </div>
+          <div class="next-step-line">${nextStepMsg}</div>
+        </div>
+
+        ${state.board.blocker ? `
+          <div class="alert-panel alert-blocker">
+            <strong>Blocker flag:</strong> ${escapeHtml(state.board.blocker)}
+          </div>
+        ` : ""}
+
+        <div class="section-header">
+          <span>Needs your input (${c.needsInput})</span>
+          ${c.needsInput > 0 ? "<span>One gap at a time</span>" : ""}
+        </div>
+        ${needsInputItems.length === 0 ? `<div class="req-card" style="color:var(--text-secondary);">No gaps left.</div>` : needsInputItems.map(item => {
+          const isEditing = state.editingItemId === item.id;
+          const isActive = state.screen === "s5" && state.activeGapId === item.id;
+          return `
+            <button type="button" class="req-card ${isActive ? "active-gap" : ""}" onclick="openGapFromBoard('${item.id}')">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>${escapeHtml(item.title)}</strong>
+                ${isEditing
+                  ? `<span class="pill pill-input">Editing in chat</span>`
+                  : `<span class="pill ${isActive ? "pill-shown" : "pill-input"}">${isActive ? "Open now" : "Ask me →"}</span>`
+                }
+              </div>
+              <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">Not shown in your resume yet</div>
+            </button>
+          `;
+        }).join("")}
+
+        ${relatedItems.length > 0 ? `
+          <div class="section-header"><span>Related work added (${relatedItems.length})</span></div>
+          ${relatedItems.map(item => `
+            <div class="req-card">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <strong>${escapeHtml(item.title)}</strong>
+                <span class="pill ${state.editingItemId === item.id ? "pill-input" : "pill-related"}">${state.editingItemId === item.id ? "Editing in chat" : "Related work added"}</span>
+              </div>
+              <div class="quote-block" style="border-left-color:#2563EB; background:#EFF4FF;">"${escapeHtml(item.addedLine)}"</div>
+            </div>
+          `).join("")}
+        ` : ""}
+
+        <div class="section-header"><span>Not shown (${c.notShown})</span></div>
+        ${notShownItems.length === 0 ? `<div class="req-card" style="color:var(--text-secondary);">None.</div>` : notShownItems.map(item => `
+          <div class="req-card" style="background:var(--bg-subtle);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+              <strong>${escapeHtml(item.title)}</strong>
+              <span class="pill pill-not-shown">Not shown</span>
+            </div>
+            <div style="font-size:12.5px; color:var(--text-secondary); margin-top:2px;">Not shown in your resume.</div>
+          </div>
+        `).join("")}
+
+        <div class="section-header"><span>Shown (${c.shown})</span></div>
+        <div class="collapsed-drawer">
+          <button type="button" class="collapsed-trigger" onclick="toggleShownDrawer()">
+            <span>Shown (${c.shown}) · ${state.shownExpanded ? "Expanded" : "Collapsed"}</span>
+            <span>${state.shownExpanded ? "Hide ▲" : "Show all ▼"}</span>
+          </button>
+          ${state.shownExpanded ? `
+            <div class="collapsed-body">
+              ${shownItems.map(item => `
+                <div>
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <strong>${escapeHtml(item.title)}</strong>
+                    ${item.must && !state.board.lowDetail ? `<span class="pill pill-must">Must-have</span>` : ""}
+                    ${item.addedLine ? `<span class="pill pill-shown">Added ✓</span>` : ""}
+                    ${state.editingItemId === item.id ? `<span class="pill pill-input">Editing in chat</span>` : ""}
+                  </div>
+                  <div class="quote-block">"${escapeHtml(item.addedLine || item.quote)}"</div>
+                </div>
+              `).join("")}
+            </div>
+          ` : shownItems.length > 0 ? `
+            <div style="padding:10px 14px; border-top:1px solid var(--border-color); font-size:12.5px; color:var(--text-secondary);">
+              <strong>${escapeHtml(shownItems[0].title)}</strong>
+              <div class="quote-block">"${escapeHtml(shownItems[0].addedLine || shownItems[0].quote)}"</div>
+              ${shownItems.length > 1 ? `<div style="margin-top:6px;">+ ${shownItems.length - 1} more collapsed</div>` : ""}
+            </div>
+          ` : `<div style="padding:10px 14px; font-size:12.5px; color:var(--text-secondary);">None shown yet.</div>`}
+        </div>
+      `;
+    }
+
+    function renderS4S5() {
+      const c = getCounts();
+      let leftHtml = "";
+
+      if (state.screen === "s4") {
+        const firstGap = state.board.items.find(i => i.status === "needs_input");
+        if (c.shown === c.total && c.needsInput === 0) {
+          leftHtml = `
+            <div class="msg-row">
+              <div class="avatar">RE</div>
+              <div class="card-bubble">
+                <div class="eyebrow">Results <span class="pill pill-sample">Sample</span></div>
+                <h1 class="h1-hero" style="font-size:19px;">Your resume already shows all ${c.total} of ${c.total}</h1>
+                <p class="subcopy" style="margin-bottom:14px;">Every requirement in the job post is already backed by a line in your resume. Download it and apply.</p>
+                <button type="button" class="btn btn-finish" onclick="finishToS6()">Build my resume →</button>
+              </div>
+            </div>
+          `;
+        } else {
+          leftHtml = `
+            <div class="msg-row">
+              <div class="avatar">RE</div>
+              <div class="card-bubble">
+                <div class="eyebrow">Results <span class="pill pill-sample">Sample</span></div>
+                <p style="margin:0 0 10px 0;">Your resume already shows <strong>${c.shown} of ${c.total}</strong> requirements using your exact words.</p>
+                ${state.board.lowDetail ? `<p style="margin:0 0 10px 0; color:var(--text-secondary);">This job post had only ${c.total} clear requirements and didn't list any Must-have tags.</p>` : ""}
+                ${state.board.blocker ? `<p style="margin:0 0 10px 0; color:var(--text-secondary);">Note: ${escapeHtml(state.board.blocker)}</p>` : ""}
+                ${firstGap ? `
+                  <div style="font-size:16px; font-weight:700; margin-bottom:12px;">Let's fill the ${c.needsInput} gaps. Start with ${escapeHtml(firstGap.title.split(" ")[0])}?</div>
+                  <button type="button" class="btn btn-black" onclick="openGapFromBoard('${firstGap.id}')">Start with ${escapeHtml(firstGap.title.split(" ")[0])} →</button>
+                ` : ""}
+              </div>
+            </div>
+          `;
+        }
+      } else {
+        leftHtml = renderGapChatHtml();
+      }
+
+      leftHtml += `
+        <div class="mobile-fixed-bottom" style="margin-top:auto; padding-top:12px; border-top:1px solid var(--border-color); display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <span style="font-size:12px; color:var(--text-secondary);">${c.shown} shown${c.related > 0 ? ` · ${c.related} related` : ""} · ${c.needsInput} left</span>
+          <button type="button" class="btn btn-finish btn-sm" onclick="finishToS6()">I'm done, build my resume</button>
+        </div>
+      `;
+
+      return `
+        <div class="split-workspace">
+          <div class="left-chat">${leftHtml}</div>
+          <div class="right-board">${renderBoardHtml()}</div>
+        </div>
+      `;
+    }
+
+    function renderGapChatHtml() {
+      const gap = state.board.items.find(i => i.id === state.activeGapId)
+        || state.board.items.find(i => i.status === "needs_input");
+
+      if (!gap) {
+        const added = getAddedItems();
+        return `
+          <div class="msg-row">
+            <div class="avatar">RE</div>
+            <div class="card-bubble">
+              <div class="eyebrow">All gaps reviewed</div>
+              <h2 style="margin:0 0 8px 0; font-size:18px;">We've checked all remaining gaps.</h2>
+              <p class="subcopy" style="margin-bottom:14px;">${added.length === 0 ? "No new lines were added." : `${pluralLine(added.length)} added using only your answers.`}</p>
+              <button type="button" class="btn btn-finish" onclick="finishToS6()">Build my resume →</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const q = GAP_QUESTIONS[gap.id] || GAP_QUESTIONS.g1;
+      const replies = ["I've used it", "Similar work", "I haven't done this", "Type something else"];
+
+      let out = `
+        <div class="msg-row">
+          <div class="avatar">RE</div>
+          <div class="card-bubble">
+            <div class="eyebrow">${escapeHtml(gap.title)} <span class="pill pill-sample">Sample</span></div>
+            <div style="font-weight:700; font-size:15.5px;">${escapeHtml(q.q1)}</div>
+            <div class="quick-replies">
+              ${replies.map(r => `
+                <button type="button" class="qr-chip ${state.pickedReply === r ? "selected" : ""}" onclick="pickGapReply('${r.replace(/'/g, "\\'")}')">${escapeHtml(r)}</button>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+
+      if (state.gapPhase === "followups") {
+        out += `
+          <div class="msg-row">
+            <div class="avatar">RE</div>
+            <div class="card-bubble">
+              <div class="eyebrow">Follow-up</div>
+              <label for="gapF1" style="font-weight:600; font-size:13px; display:block; margin-bottom:5px;">${escapeHtml(q.f1)}</label>
+              <textarea id="gapF1" class="input-box ${state.s1Error ? "has-error" : ""}" rows="2" placeholder="${escapeHtml(q.placeholder1)}" oninput="state.ans1=this.value">${escapeHtml(state.ans1)}</textarea>
+              ${q.f2 ? `
+                <label for="gapF2" style="font-weight:600; font-size:13px; display:block; margin:10px 0 5px 0;">${escapeHtml(q.f2)}</label>
+                <input id="gapF2" type="text" class="input-box" placeholder="${escapeHtml(q.placeholder2)}" value="${escapeHtml(state.ans2)}" oninput="state.ans2=this.value" />
+              ` : ""}
+              ${state.s1Error ? `<div class="inline-error" role="alert">${escapeHtml(state.s1Error)}</div>` : ""}
+              <div class="action-row">
+                <button type="button" class="btn-demo" onclick="demoFillGapFollowup()"><span class="demo-tag">Demo</span> Fill sample answer</button>
+                <button type="button" class="btn btn-black btn-sm" onclick="submitGapFollowups()">Draft line →</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.gapPhase === "similar") {
+        out += `
+          <div class="msg-row">
+            <div class="avatar">RE</div>
+            <div class="card-bubble">
+              <div class="eyebrow">Similar work</div>
+              <label for="gapSimilarInput" style="font-weight:600; font-size:13px; display:block; margin-bottom:5px;">${escapeHtml(q.similarPrompt)}</label>
+              <textarea id="gapSimilarInput" class="input-box ${state.s1Error ? "has-error" : ""}" rows="2" placeholder="${escapeHtml(q.similarPlaceholder)}" oninput="state.ans1=this.value">${escapeHtml(state.ans1)}</textarea>
+              ${state.s1Error ? `<div class="inline-error" role="alert">${escapeHtml(state.s1Error)}</div>` : ""}
+              <div class="action-row">
+                <button type="button" class="btn-demo" onclick="demoFillSimilar()"><span class="demo-tag">Demo</span> Fill sample answer</button>
+                <button type="button" class="btn btn-black btn-sm" onclick="submitSimilarAnswer()">Draft related line →</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.gapPhase === "type_other") {
+        out += `
+          <div class="msg-row">
+            <div class="avatar">RE</div>
+            <div class="card-bubble">
+              <div class="eyebrow">Your own wording</div>
+              <label for="gapOtherInput" style="font-weight:600; font-size:13px; display:block; margin-bottom:5px;">Write what you actually did</label>
+              <textarea id="gapOtherInput" class="input-box ${state.s1Error ? "has-error" : ""}" rows="3" placeholder="Type your experience in your own words..." oninput="state.ans1=this.value">${escapeHtml(state.ans1)}</textarea>
+              ${state.s1Error ? `<div class="inline-error" role="alert">${escapeHtml(state.s1Error)}</div>` : ""}
+              <div class="action-row">
+                <button type="button" class="btn-demo" onclick="demoFillOther()"><span class="demo-tag">Demo</span> Fill sample answer</button>
+                <button type="button" class="btn btn-black btn-sm" onclick="submitOtherAnswer()">Draft line →</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.gapPhase === "havent_ask") {
+        out += `
+          <div class="msg-row user">
+            <div class="avatar user-av">YOU</div>
+            <div class="card-bubble user-bubble">I haven't done this</div>
+          </div>
+          <div class="msg-row">
+            <div class="avatar">RE</div>
+            <div class="card-bubble">
+              <div style="font-weight:700; margin-bottom:10px;">Have you done any similar work, project or course?</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="pickGapReply('Similar work')">Yes</button>
+                <button type="button" class="btn btn-black btn-sm" onclick="handleHaventNo()">No</button>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.gapPhase === "havent_no") {
+        out += `
+          <div class="msg-row user">
+            <div class="avatar user-av">YOU</div>
+            <div class="card-bubble user-bubble">No</div>
+          </div>
+          <div class="msg-row">
+            <div class="avatar">RE</div>
+            <div class="card-bubble">
+              <div style="font-weight:700; margin-bottom:4px;">Okay, I won't add it. It stays as Not shown.</div>
+              <p class="subcopy" style="margin-bottom:12px;">You only claim what you have actually done.</p>
+              <button type="button" class="btn btn-black btn-sm" onclick="confirmNotShownGap('${gap.id}')">Next gap</button>
+            </div>
+          </div>
+        `;
+      } else if (state.gapPhase === "loading") {
+        out += `
+          <div class="msg-row">
+            <div class="avatar">RE</div>
+            <div class="card-bubble">
+              <div class="drafting-loader">
+                <div style="font-weight:600; font-size:13.5px;">Using only what you told me…</div>
+                <div class="loader-line-wrap">
+                  <div class="loader-bar l1"></div>
+                  <div class="loader-bar l2"></div>
+                  <div class="loader-bar l3"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.gapPhase === "draft" || state.gapPhase === "edit") {
+        const userCombined = [state.ans1, state.ans2].filter(Boolean).join(" · ");
+        out += `
+          <div class="msg-row user">
+            <div class="avatar user-av">YOU</div>
+            <div class="card-bubble user-bubble">${escapeHtml(userCombined)}</div>
+          </div>
+          <div class="msg-row">
+            <div class="avatar">RE</div>
+            <div class="card-bubble">
+              <div class="eyebrow">
+                <span>${state.draftStatusOnAccept === "related" ? "Related work draft" : "Draft line"}</span>
+                <span class="pill pill-shown">Underlined = your words</span>
+              </div>
+              ${state.gapPhase === "edit" ? `
+                <label for="inlineEditInput" class="hidden">Edit drafted line</label>
+                <textarea id="inlineEditInput" class="input-box" rows="3">${escapeHtml(state.draftText)}</textarea>
+                ${state.s1Error ? `<div class="inline-error" role="alert">${escapeHtml(state.s1Error)}</div>` : ""}
+                <div class="action-row" style="justify-content:flex-end;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="cancelInlineEdit()">Cancel</button>
+                  <button type="button" class="btn btn-black btn-sm" onclick="saveInlineEdit()">Save line</button>
+                </div>
+              ` : `
+                <div class="draft-box">
+                  <div style="font-size:14.5px; line-height:1.6;">• ${renderMarkedDraft(state.draftText, state.draftWords)}</div>
+                  ${state.showOmissionNote ? `
+                    <div class="omission-note">You didn't mention a number, so I didn't add one.</div>
+                  ` : ""}
+                </div>
+                <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+                  <button type="button" class="btn btn-black btn-sm" onclick="acceptGapDraft()">Looks right ✓</button>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="startInlineEdit('${gap.id}')">Change</button>
+                </div>
+              `}
+            </div>
+          </div>
+        `;
+      }
+
+      return out;
+    }
+
+    function renderMarkedDraft(line, wordsList) {
+      if (!wordsList || wordsList.length === 0) {
+        return `<span class="user-word">${escapeHtml(line)}</span>`;
+      }
+      // Highlight matching user phrases safely after escaping
+      let safe = escapeHtml(line);
+      wordsList.forEach(phrase => {
+        const p = escapeHtml(phrase.trim());
+        if (!p) return;
+        const idx = safe.toLowerCase().indexOf(p.toLowerCase());
+        if (idx !== -1) {
+          const matched = safe.slice(idx, idx + p.length);
+          safe = safe.slice(0, idx) + `<span class="user-word">${matched}</span>` + safe.slice(idx + p.length);
+        }
+      });
+      return safe;
+    }
+
+    function openGapFromBoard(id) {
+      state.screen = "s5";
+      state.activeGapId = id;
+      state.gapPhase = "choice";
+      state.pickedReply = "";
+      state.ans1 = "";
+      state.ans2 = "";
+      state.s1Error = "";
+      state.editingItemId = null;
+      closeMobileSheet();
+      render();
+    }
+
+    function toggleShownDrawer() {
+      state.shownExpanded = !state.shownExpanded;
+      render();
+      if (document.getElementById("mobileSheetBackdrop").classList.contains("open")) {
+        openMobileSheet();
+      }
+    }
+
+    function pickGapReply(reply) {
+      state.pickedReply = reply;
+      state.s1Error = "";
+      state.ans1 = "";
+      state.ans2 = "";
+      if (reply === "I've used it") {
+        state.gapPhase = "followups";
+      } else if (reply === "Similar work") {
+        state.gapPhase = "similar";
+      } else if (reply === "I haven't done this") {
+        state.gapPhase = "havent_ask";
+      } else {
+        state.gapPhase = "type_other";
+      }
+      render();
+    }
+
+    function demoFillGapFollowup() {
+      const q = GAP_QUESTIONS[state.activeGapId] || GAP_QUESTIONS.g1;
+      state.ans1 = q.sample1;
+      state.ans2 = q.sample2;
+      state.s1Error = "";
+      render();
+    }
+
+    function demoFillSimilar() {
+      const q = GAP_QUESTIONS[state.activeGapId] || GAP_QUESTIONS.g1;
+      state.ans1 = q.similarSample;
+      state.s1Error = "";
+      render();
+    }
+
+    function demoFillOther() {
+      const q = GAP_QUESTIONS[state.activeGapId] || GAP_QUESTIONS.g1;
+      state.ans1 = q.sample1;
+      state.s1Error = "";
+      render();
+    }
+
+    function buildDraftFromAnswers(a1, a2, isSimilar) {
+      const clean1 = a1.trim().replace(/\.$/, "");
+      const clean2 = a2.trim().replace(/\.$/, "");
+      let combined = clean1;
+      if (clean2) {
+        const lower2 = clean2.charAt(0).toLowerCase() + clean2.slice(1);
+        combined = `${clean1} and ${lower2}`;
+      }
+      // Capitalize first letter, keep user's exact words
+      combined = combined.charAt(0).toUpperCase() + combined.slice(1) + ".";
+
+      // Determine omission note ONLY if user didn't mention a number and item supports it
+      const hasNumber = /\d/.test(combined);
+      const q = GAP_QUESTIONS[state.activeGapId] || {};
+      state.showOmissionNote = Boolean(!isSimilar && q.noNumberOmission && !hasNumber);
+
+      // Automation shared-sheet rule: if user answers with shared sheet/formulas instead of scripts, classify as Related work
+      const isAutomationSheet = state.activeGapId === "g3" && /sheet|formula/i.test(combined) && !/script|python|vba|macro/i.test(combined);
+      state.draftStatusOnAccept = (isSimilar || isAutomationSheet) ? "related" : "shown";
+      state.draftText = combined;
+      state.draftWords = [clean1, clean2].filter(Boolean);
+    }
+
+    function runDraftLoaderThenShow() {
+      state.gapPhase = "loading";
+      render();
+      clearTimeout(window._draftTimer);
+      window._draftTimer = setTimeout(() => {
+        if (state.gapPhase === "loading") {
+          state.gapPhase = "draft";
+          render();
+        }
+      }, 1200);
+    }
+
+    function submitGapFollowups() {
+      const f1 = document.getElementById("gapF1");
+      const f2 = document.getElementById("gapF2");
+      const v1 = (f1 ? f1.value : "").trim();
+      const v2 = (f2 ? f2.value : "").trim();
+      if (!v1) {
+        state.s1Error = "Write a short answer before drafting.";
+        render();
+        return;
+      }
+      state.ans1 = v1;
+      state.ans2 = v2;
+      state.s1Error = "";
+      buildDraftFromAnswers(v1, v2, false);
+      runDraftLoaderThenShow();
+    }
+
+    function submitSimilarAnswer() {
+      const el = document.getElementById("gapSimilarInput");
+      const v1 = (el ? el.value : "").trim();
+      if (!v1) {
+        state.s1Error = "Describe your similar work before drafting.";
+        render();
+        return;
+      }
+      state.ans1 = v1;
+      state.ans2 = "";
+      state.s1Error = "";
+      buildDraftFromAnswers(v1, "", true);
+      runDraftLoaderThenShow();
+    }
+
+    function submitOtherAnswer() {
+      const el = document.getElementById("gapOtherInput");
+      const v1 = (el ? el.value : "").trim();
+      if (!v1) {
+        state.s1Error = "Write a short answer before drafting.";
+        render();
+        return;
+      }
+      state.ans1 = v1;
+      state.ans2 = "";
+      state.s1Error = "";
+      buildDraftFromAnswers(v1, "", false);
+      runDraftLoaderThenShow();
+    }
+
+    function handleHaventNo() {
+      state.gapPhase = "havent_no";
+      render();
+    }
+
+    function confirmNotShownGap(id) {
+      const item = state.board.items.find(i => i.id === id);
+      if (item) item.status = "not_shown";
+      advanceToNextGap();
+    }
+
+    function startInlineEdit(id) {
+      state.editingItemId = id;
+      state.gapPhase = "edit";
+      state.s1Error = "";
+      render();
+    }
+
+    function cancelInlineEdit() {
+      state.editingItemId = null;
+      state.gapPhase = "draft";
+      state.s1Error = "";
+      render();
+    }
+
+    function saveInlineEdit() {
+      const el = document.getElementById("inlineEditInput");
+      const val = (el ? el.value : "").trim();
+      if (!val) {
+        state.s1Error = "Line cannot be empty.";
+        render();
+        return;
+      }
+      state.draftText = val;
+      state.draftWords = [val.replace(/\.$/, "")];
+      state.editingItemId = null;
+      state.gapPhase = "draft";
+      state.s1Error = "";
+      render();
+    }
+
+    function acceptGapDraft() {
+      const item = state.board.items.find(i => i.id === state.activeGapId);
+      if (item) {
+        item.status = state.draftStatusOnAccept;
+        item.addedLine = state.draftText;
+      }
+      state.editingItemId = null;
+      advanceToNextGap();
+    }
+
+    function advanceToNextGap() {
+      const next = state.board.items.find(i => i.status === "needs_input");
+      state.activeGapId = next ? next.id : "";
+      state.gapPhase = "choice";
+      state.pickedReply = "";
+      state.ans1 = "";
+      state.ans2 = "";
+      state.draftText = "";
+      state.s1Error = "";
+      render();
+    }
+
+    function finishToS6() {
+      state.screen = "s6";
+      state.editingItemId = null;
+      render();
+    }
+
+    // =========================================================
+    // S6 · RESUME READY
+    // =========================================================
+    function renderS6() {
+      const c = getCounts();
+      const added = getAddedItems();
+
+      let headline = "";
+      if (added.length === 0) {
+        headline = `No new lines added · ${c.shown} of ${c.total} shown. Your resume stays as it was.`;
+      } else {
+        const relPart = c.related > 0 ? ` · ${c.related} related work` : "";
+        headline = `Your resume is ready · ${pluralLine(added.length)} added · ${c.shown} of ${c.total} shown${relPart}`;
+      }
+
+      return `
+        <div class="center-stream" style="justify-content:center;">
+          <div class="stream-col" style="max-width:680px;">
+            <div class="msg-row">
+              <div class="avatar">RE</div>
+              <div class="card-bubble" style="padding:26px 28px;">
+                <div class="eyebrow">Resume summary <span class="pill pill-sample">Sample</span></div>
+                <h1 class="h1-hero">${escapeHtml(headline)}</h1>
+                <p class="subcopy" style="margin-bottom:14px;">Every new line uses only what you told me.</p>
+
+                <div style="display:flex; flex-wrap:wrap; gap:7px; margin-bottom:16px;">
+                  <span class="pill pill-shown">${c.shown} shown</span>
+                  ${c.related > 0 ? `<span class="pill pill-related">${c.related} related work added</span>` : ""}
+                  <span class="pill pill-input">${c.needsInput} need your input</span>
+                  <span class="pill pill-not-shown">${c.notShown} not shown</span>
+                </div>
+
+                ${added.length > 0 ? `
+                  <div style="background:var(--bg-page); border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; margin-bottom:18px; display:flex; flex-direction:column; gap:10px;">
+                    ${added.map(item => `
+                      <div style="border-bottom:1px solid var(--border-color); padding-bottom:8px;">
+                        ${state.editingItemId === item.id ? `
+                          <label for="s6Edit_${item.id}" class="hidden">Edit line</label>
+                          <textarea id="s6Edit_${item.id}" class="input-box" rows="2">${escapeHtml(item.addedLine)}</textarea>
+                          <div style="margin-top:8px; display:flex; gap:8px; justify-content:flex-end;">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="state.editingItemId=null; render();">Cancel</button>
+                            <button type="button" class="btn btn-black btn-sm" onclick="saveS6Line('${item.id}')">Save line</button>
+                          </div>
+                        ` : `
+                          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
+                            <div>
+                              <span style="color:var(--shown-text); font-weight:700; margin-right:6px;">✓</span>
+                              <span>${escapeHtml(item.addedLine)}</span>
+                              ${item.status === "related" ? `<span class="pill pill-related" style="margin-left:6px;">Related work added</span>` : ""}
+                            </div>
+                            <button type="button" class="link-btn" onclick="state.editingItemId='${item.id}'; render();">Change</button>
+                          </div>
+                        `}
+                      </div>
+                    `).join("")}
+                  </div>
+                ` : ""}
+
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="state.screen='s5'; render();">← Back to gaps</button>
+                  <button type="button" class="btn btn-black" onclick="state.screen='s7'; render();">See my updated resume →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function saveS6Line(id) {
+      const box = document.getElementById("s6Edit_" + id);
+      const val = (box ? box.value : "").trim();
+      if (!val) return;
+      const item = state.board.items.find(i => i.id === id);
+      if (item) item.addedLine = val;
+      state.editingItemId = null;
+      render();
+    }
+
+    // =========================================================
+    // S7 · FINAL DRAFT
+    // =========================================================
+    function renderS7() {
+      const added = getAddedItems();
+      const hl = state.highlightNew;
+
+      return `
+        <div class="center-stream">
+          <div class="s7-actions-bar" style="width:100%; max-width:780px; display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="font-family:var(--font-mono);">Riya_Sharma_Resume.pdf</strong>
+              <span class="pill pill-sample">Sample</span>
+              <span class="pill pill-shown">ATS-friendly format</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              ${added.length > 0 ? `
+                <label style="font-size:12.5px; color:var(--text-secondary); display:flex; align-items:center; gap:5px; cursor:pointer;">
+                  <input type="checkbox" ${hl ? "checked" : ""} onchange="state.highlightNew=this.checked; render();" />
+                  Highlight new lines
+                </label>
+              ` : ""}
+              <button type="button" class="btn btn-secondary btn-sm" onclick="copyFinalResume()">Copy text</button>
+              <button type="button" class="btn btn-finish s7-download-pdf" onclick="downloadRealPdf()">Download PDF</button>
+            </div>
+          </div>
+
+          <div class="resume-sheet">
+            <div class="resume-header">
+              <div>
+                <h1 style="font-size:23px; margin:0; letter-spacing:-0.02em;">RIYA SHARMA <span class="pill pill-sample" style="vertical-align:middle; margin-left:6px;">Sample</span></h1>
+                <div style="font-size:13px; color:var(--text-secondary); margin-top:4px;">
+                  Delhi, India · +91 98XXX XXXXX · riya.sharma@sample-mail.com
+                </div>
+              </div>
+              <div style="font-size:12px; color:var(--text-secondary); font-family:var(--font-mono);">Riya_Sharma_Resume.pdf</div>
+            </div>
+
+            <div style="font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-secondary); margin-bottom:8px;">
+              Experience — Operations Executive, Northstar Retail (2022–Present)
+            </div>
+            <div>
+              <div class="resume-bullet">• ${escapeHtml(SAMPLE_RESUME_LINES[0])}</div>
+              <div class="resume-bullet">• ${escapeHtml(SAMPLE_RESUME_LINES[1])}</div>
+              ${added.map(a => `
+                <div class="resume-bullet ${hl ? "is-new" : ""}">
+                  ${hl ? `<span class="pill pill-shown" style="margin-right:6px; font-size:10.5px;">New</span>` : ""}• ${escapeHtml(a.addedLine)}
+                </div>
+              `).join("")}
+              ${SAMPLE_RESUME_LINES.slice(2).map(l => `<div class="resume-bullet">• ${escapeHtml(l)}</div>`).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getPlainResumeLines() {
+      const added = getAddedItems().map(a => "• " + a.addedLine);
+      return [
+        "RIYA SHARMA",
+        "Delhi, India | +91 98XXX XXXXX | riya.sharma@sample-mail.com",
+        "",
+        "EXPERIENCE — Operations Executive, Northstar Retail (2022-Present)",
+        "• " + SAMPLE_RESUME_LINES[0],
+        "• " + SAMPLE_RESUME_LINES[1],
+        ...added,
+        ...SAMPLE_RESUME_LINES.slice(2).map(l => "• " + l)
+      ];
+    }
+
+    function copyFinalResume() {
+      const text = getPlainResumeLines().join("\n");
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+      showToast("Copied");
+    }
+
+    function downloadRealPdf() {
+      // Build a clean, valid single-page ASCII PDF with NO highlights
+      const wrapped = [];
+      getPlainResumeLines().forEach(raw => {
+        const clean = raw
+          .replace(/•/g, "-")
+          .replace(/[–—]/g, "-")
+          .replace(/·/g, "|")
+          .replace(/[^\x20-\x7E]/g, "");
+        if (clean.length <= 82) {
+          wrapped.push(clean);
+        } else {
+          let rest = clean;
+          while (rest.length > 82) {
+            let cut = rest.lastIndexOf(" ", 82);
+            if (cut < 20) cut = 82;
+            wrapped.push(rest.slice(0, cut));
+            rest = "  " + rest.slice(cut).trimStart();
+          }
+          if (rest) wrapped.push(rest);
+        }
+      });
+
+      const lines = wrapped.map(l => l.replace(/[()\\]/g, m => "\\" + m));
+      let streamOps = "BT\n/F1 11 Tf\n54 740 Td\n15 TL\n";
+      lines.forEach((line, idx) => {
+        if (idx === 0) {
+          streamOps += `/F1 15 Tf (${line}) Tj T* /F1 11 Tf\n`;
+        } else {
+          streamOps += `(${line}) Tj T*\n`;
+        }
+      });
+      streamOps += "ET";
+
+      const objs = [
+        "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+        "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+        "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n",
+        `4 0 obj\n<< /Length ${streamOps.length} >>\nstream\n${streamOps}\nendstream\nendobj\n`,
+        "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
+      ];
+
+      let pdf = "%PDF-1.4\n";
+      const offsets = [0];
+      objs.forEach(o => {
+        offsets.push(pdf.length);
+        pdf += o;
+      });
+      const xrefStart = pdf.length;
+      pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
+      for (let i = 1; i < offsets.length; i++) {
+        pdf += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+      }
+      pdf += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+
+      const blob = new Blob([pdf], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "Riya_Sharma_Resume.pdf";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      showToast("PDF downloaded");
+      state.feedbackDone = false;
+      state.feedbackScore = 0;
+      state.screen = "s8";
+      render();
+    }
+
+    // =========================================================
+    // S8 · FEEDBACK
+    // =========================================================
+    function renderS8() {
+      if (state.feedbackDone) {
+        return `
+          <div class="center-stream" style="justify-content:center;">
+            <div class="feedback-card" style="text-align:center;">
+              ${state.feedbackSkipped ? "" : `<div class="pill pill-shown" style="margin-bottom:10px;">✓ Sent</div>`}
+              <h1 class="h1-hero" style="margin-bottom:8px;">Thank you</h1>
+              <p class="subcopy" style="margin-bottom:18px;">Your feedback goes only to the person building this tool.</p>
+              <button type="button" class="btn btn-black" onclick="checkAnotherJobPost()">Check another job post</button>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="center-stream" style="justify-content:center;">
+          <div class="feedback-card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <span class="pill pill-sample">Optional</span>
+              <button type="button" class="link-btn link-btn-muted" onclick="skipFeedback()">Skip</button>
+            </div>
+            <h1 class="h1-hero" style="font-size:19px;">How useful was this?</h1>
+            <div class="scale-row" role="group" aria-label="Usefulness rating from 1 to 5">
+              ${[1, 2, 3, 4, 5].map(n => `
+                <button type="button" class="scale-btn ${state.feedbackScore === n ? "selected" : ""}" onclick="state.feedbackScore=${n}; render();">${n}</button>
+              `).join("")}
+            </div>
+
+            <label for="fbFix" style="font-size:13px; font-weight:600; display:block; margin-bottom:5px;">Anything we should fix? (optional)</label>
+            <textarea id="fbFix" class="input-box" rows="2" placeholder="Tell us what felt off or helpful..."></textarea>
+
+            <label for="fbEmail" style="font-size:12.5px; font-weight:600; display:block; margin:12px 0 5px 0;">Email (optional), only if you're okay with us contacting you about your experience</label>
+            <input id="fbEmail" type="email" class="input-box" placeholder="you@example.com" />
+
+            <p style="font-size:12px; color:var(--text-secondary); margin:10px 0 0 0;">
+              Your feedback goes only to the person building this tool.
+            </p>
+
+            <div class="action-row" style="justify-content:flex-end;">
+              <button type="button" class="btn btn-secondary" onclick="skipFeedback()">Skip</button>
+              <button type="button" class="btn btn-black" onclick="sendFeedback()">Send</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function skipFeedback() {
+      state.feedbackSkipped = true;
+      state.feedbackDone = true;
+      render();
+    }
+
+    function sendFeedback() {
+      state.feedbackSkipped = false;
+      state.feedbackDone = true;
+      render();
+    }
+
+    function checkAnotherJobPost() {
+      // Keep the user's resume, reset job post & board
+      const keptResume = state.s1ResumeText || SAMPLE_RESUME_TEXT;
+      resetAll();
+      state.s1ResumeText = keptResume;
+      state.screen = "s1";
+      state.s1Sub = "jd";
+      render();
+    }
+
+    // =========================================================
+    // X1 / X2 SYSTEM ERROR STATES
+    // =========================================================
+    function renderSystemError(kind) {
+      const isRate = kind === "x1";
+      const title = isRate ? "Too many requests" : "You're offline";
+      const body = isRate
+        ? "Too many checks happened in a short time. Wait a moment and try again."
+        : "Check your internet connection and try again.";
+
+      return `
+        <div class="center-stream" style="justify-content:center;">
+          <div class="feedback-card" style="text-align:center;">
+            <div class="illus-placeholder">[Illustration placeholder]</div>
+            <h1 class="h1-hero">${title}</h1>
+            <p class="subcopy" style="margin-bottom:18px;">${body}</p>
+            <button type="button" class="btn btn-black" onclick="state.screen='s1'; render();">Try again</button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================
+    // DESIGNER STATES DROPDOWN
+    // =========================================================
+    function jumpState(key) {
+      clearTimeout(window._draftTimer);
+      state.s1Error = "";
+      state.s2Error = false;
+      state.s3Timeout = false;
+      state.editingItemId = null;
+
+      switch (key) {
+        case "s1":
+          state.screen = "s1";
+          state.s1Sub = "jd";
+          break;
+        case "s1_empty_jd":
+          state.screen = "s1";
+          state.s1Sub = "jd";
+          state.s1JdText = "";
+          state.s1Error = "Paste a job post before continuing.";
+          break;
+        case "s1_not_jd":
+          state.screen = "s1";
+          state.s1Sub = "jd";
+          state.s1JdText = "Just checking out what this website does on a Tuesday evening with random notes.";
+          state.s1Error = "This doesn't look like a job post. Try pasting the role description and requirements.";
+          break;
+        case "s1_short_jd":
+          state.screen = "s1";
+          state.s1Sub = "jd";
+          state.s1JdText = "Operations Analyst";
+          state.s1Error = "Job post is too short. Paste the full role description and requirements.";
+          break;
+        case "s1_wrong_file":
+          state.screen = "s1";
+          state.s1Sub = "resume";
+          state.s1JdText = SAMPLE_JD_FULL;
+          state.s1Error = "Wrong file type. Please upload a PDF, or paste your resume text.";
+          break;
+        case "s1_too_big":
+          state.screen = "s1";
+          state.s1Sub = "resume";
+          state.s1JdText = SAMPLE_JD_FULL;
+          state.s1Error = "This file is too big (over 5 MB). Try a smaller PDF or paste the text instead.";
+          break;
+        case "s1_empty_resume":
+          state.screen = "s1";
+          state.s1Sub = "resume";
+          state.s1JdText = SAMPLE_JD_FULL;
+          state.s1ResumeText = "";
+          state.s1Error = "Paste your resume text or upload a PDF before checking.";
+          break;
+        case "s2_ok":
+          state.screen = "s2";
+          state.s2Error = false;
+          state.s1ResumeText = SAMPLE_RESUME_TEXT;
+          break;
+        case "s2_err":
+          state.screen = "s2";
+          state.s2Error = true;
+          break;
+        case "s3":
+          state.screen = "s3";
+          state.board = makeDefaultBoard();
+          break;
+        case "s3_timeout":
+          state.screen = "s3";
+          state.s3Timeout = true;
+          break;
+        case "s3c_low_detail":
+          state.board = {
+            total: 8,
+            lowDetail: true,
+            blocker: "",
+            items: makeDefaultBoard().items.slice(0, 8).map(i => ({ ...i, must: false }))
+          };
+          state.screen = "s4";
+          break;
+        case "s4":
+          state.board = makeDefaultBoard();
+          state.screen = "s4";
+          break;
+        case "s4b_all_shown":
+          state.board = {
+            total: 12,
+            lowDetail: false,
+            blocker: "",
+            items: makeDefaultBoard().items.map((i, idx) => ({
+              ...i,
+              status: "shown",
+              quote: i.quote || SAMPLE_RESUME_LINES[idx % SAMPLE_RESUME_LINES.length]
+            }))
+          };
+          state.screen = "s4";
+          break;
+        case "s4c_mostly_not":
+          state.board = {
+            total: 12,
+            lowDetail: false,
+            blocker: "Role is on-site in Berlin, while your resume says Delhi.",
+            items: makeDefaultBoard().items.map((i, idx) => ({
+              ...i,
+              status: idx < 2 ? "shown" : idx < 5 ? "needs_input" : "not_shown"
+            }))
+          };
+          state.screen = "s4";
+          break;
+        case "s5":
+          state.board = makeDefaultBoard();
+          state.screen = "s5";
+          state.activeGapId = "g1";
+          state.gapPhase = "choice";
+          state.pickedReply = "";
+          break;
+        case "s6":
+          state.board = makeDefaultBoard();
+          state.board.items.find(i => i.id === "g1").status = "shown";
+          state.board.items.find(i => i.id === "g1").addedLine = "Updated a weekly Tableau board for stock returns and shared snapshots in Monday reviews.";
+          state.board.items.find(i => i.id === "g2").status = "shown";
+          state.board.items.find(i => i.id === "g2").addedLine = "Checked weekly reorder quantities with warehouse leads every Friday before placing vendor requests.";
+          state.board.items.find(i => i.id === "g3").status = "related";
+          state.board.items.find(i => i.id === "g3").addedLine = "Logged daily return exceptions in a shared sheet with formulas before shift handovers.";
+          state.screen = "s6";
+          break;
+        case "s6b_zero":
+          state.board = makeDefaultBoard();
+          state.screen = "s6";
+          break;
+        case "s6b_one":
+          state.board = makeDefaultBoard();
+          state.board.items.find(i => i.id === "g1").status = "shown";
+          state.board.items.find(i => i.id === "g1").addedLine = "Updated a weekly Tableau board for stock returns and shared snapshots in Monday reviews.";
+          state.screen = "s6";
+          break;
+        case "s7":
+          state.board = makeDefaultBoard();
+          state.board.items.find(i => i.id === "g1").status = "shown";
+          state.board.items.find(i => i.id === "g1").addedLine = "Updated a weekly Tableau board for stock returns and shared snapshots in Monday reviews.";
+          state.screen = "s7";
+          break;
+        case "s8":
+          state.screen = "s8";
+          state.feedbackDone = false;
+          state.feedbackScore = 0;
+          break;
+        case "x1_rate":
+          state.screen = "x1";
+          break;
+        case "x2_offline":
+          state.screen = "x2";
+          break;
+      }
+      render();
+    }
+
+    // =========================================================
+    // MASTER RENDER
+    // =========================================================
+    function render() {
+      renderHeader();
+      const body = document.getElementById("screenBody");
+      switch (state.screen) {
+        case "s1": body.innerHTML = renderS1(); break;
+        case "s2": body.innerHTML = renderS2(); break;
+        case "s3": body.innerHTML = renderS3(); break;
+        case "s4":
+        case "s5": body.innerHTML = renderS4S5(); break;
+        case "s6": body.innerHTML = renderS6(); break;
+        case "s7": body.innerHTML = renderS7(); break;
+        case "s8": body.innerHTML = renderS8(); break;
+        case "x1": body.innerHTML = renderSystemError("x1"); break;
+        case "x2": body.innerHTML = renderSystemError("x2"); break;
+      }
+    }
+
+    render();
+  </script>
+</body>
+</html>
