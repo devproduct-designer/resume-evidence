@@ -40,7 +40,7 @@ EXPERIENCE — Operations Executive, Northstar Retail (2022–Present)
 export const ERRORS = {
   jobPostEmpty: "Paste a job post before continuing.", // JPG 1b
   jobPostTooShort:
-    "This is too short. Paste the full job post so I can read its requirements", // JPG 1e (exact)
+    "This is too short. Paste the full job post so I can read its requirements.", // JPG 1e + full stop
   notAJobPost:
     "This doesn't look like a job post. Try pasting the role description and requirements.", // v2
   resumeEmpty: "Paste your resume text or upload a PDF before checking.", // v2
