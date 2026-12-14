@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import Button from "./Button";
 
-// "Start over?" confirm popup (copy from prototype-v2).
+// "Start over with a new job post?" confirm popup (copy and buttons from Figma).
 // Uses the browser's built-in <dialog>: it keeps keyboard focus inside,
 // closes on Esc, and puts focus back on the Start over button afterwards.
 type StartOverDialogProps = {
@@ -38,17 +38,18 @@ export default function StartOverDialog({ open, onCancel, onConfirm }: StartOver
     >
       <div className="p-6">
         <h2 id="start-over-title" className="text-lg font-semibold">
-          Start over?
+          Start over with a new job post?
         </h2>
         <p id="start-over-text" className="mt-2 text-sm leading-5 text-secondary">
-          This clears the job post, your resume and your answers.
+          Your answers for this one will be lost.
         </p>
         <div className="mt-6 flex justify-end gap-3">
-          <Button variant="outline" onClick={onCancel}>
-            Cancel
-          </Button>
-          <Button variant="danger" onClick={onConfirm}>
+          <Button variant="outline" onClick={onConfirm}>
             Start over
+          </Button>
+          {/* Cancel is the main (black) button and gets focus first: the safe choice */}
+          <Button onClick={onCancel} autoFocus>
+            Cancel
           </Button>
         </div>
       </div>
