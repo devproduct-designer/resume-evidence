@@ -4,29 +4,23 @@ import FieldError from "./FieldError";
 import Button from "./Button";
 
 // Step 2 card: "Now your resume — paste it or upload a PDF".
-// For now a PDF is only checked (type + size). Reading its text comes with S2.
+// A PDF that passes the type + size check goes straight to S2 (read its text).
 type ResumeStepProps = {
   value: string;
-  fileName: string | null;
   error: string | null;
-  notice: string | null; // e.g. "Next screen coming soon"
   headingRef?: Ref<HTMLHeadingElement>;
   onChange: (value: string) => void;
   onFile: (file: File) => void;
-  onRemoveFile: () => void;
   onTrySample: () => void;
   onSubmit: () => boolean; // returns true when the resume passed the checks
 };
 
 export default function ResumeStep({
   value,
-  fileName,
   error,
-  notice,
   headingRef,
   onChange,
   onFile,
-  onRemoveFile,
   onTrySample,
   onSubmit,
 }: ResumeStepProps) {
@@ -127,33 +121,12 @@ export default function ResumeStep({
 
       <FieldError id="resume-error" message={error} />
 
-      {/* Shows the PDF name once a file passed the checks */}
-      {fileName && (
-        <p className="mt-3 flex items-center gap-2 text-sm text-secondary">
-          <span>
-            Added: <strong className="font-medium text-primary">{fileName}</strong>
-          </span>
-          <button
-            type="button"
-            onClick={onRemoveFile}
-            className="rounded-sm underline hover:text-primary"
-          >
-            Remove
-          </button>
-        </p>
-      )}
-
       <div className="mt-5 flex items-center justify-end gap-5">
         <Button variant="text" onClick={onTrySample}>
           Try a sample
         </Button>
         <Button onClick={handleSubmit}>Check my resume</Button>
       </div>
-
-      {/* role="status" makes screen readers announce this message politely */}
-      <p role="status" className="mt-3 text-right text-sm text-secondary empty:hidden">
-        {notice}
-      </p>
     </StepCard>
   );
 }
