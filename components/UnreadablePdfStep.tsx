@@ -3,6 +3,7 @@ import BotLine from "./BotLine";
 import Button from "./Button";
 import FieldError from "./FieldError";
 import { QuestionIcon } from "./icons";
+import PdfPickButton from "./PdfPickButton";
 
 // S2c: no text could be read (scanned image or password-protected).
 // The user pastes the text instead. We never fill in sample text here.
@@ -11,7 +12,7 @@ type UnreadablePdfStepProps = {
   error: string | null;
   headingRef?: Ref<HTMLHeadingElement>;
   onChange: (value: string) => void;
-  onTryAnother: () => void;
+  onTryAnother: (file: File) => void; // opens the file picker straight away
   onUseText: () => boolean; // true when the pasted text passed the check
 };
 
@@ -68,9 +69,7 @@ export default function UnreadablePdfStep({
         <FieldError id="pasted-resume-error" message={error} />
 
         <div className="mt-4 flex items-center justify-end gap-5">
-          <Button variant="text" onClick={onTryAnother}>
-            Try another PDF
-          </Button>
+          <PdfPickButton label="Try another PDF" onFile={onTryAnother} />
           <Button onClick={handleUseText}>Use this text</Button>
         </div>
       </div>

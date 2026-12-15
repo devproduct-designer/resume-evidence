@@ -36,6 +36,17 @@
   --status-not-shown: #6b6e7d;
   --status-related-work: #2a5ac1;
   --status-blocker: #dc2626;
+
+  /*
+    Motion (CLAUDE.md "Using design skills"): up to 300ms for changes.
+    Curves from Emil Kowalski's review-animations standards.
+  */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* things appearing */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* loops (pulse) */
+  --duration-tick: 200ms; /* ✓ pop */
+  --duration-enter: 250ms; /* step, line or card appearing */
+  --duration-loop: 1.6s; /* pulse + shimmer while a step runs (a loop, not a change) */
+  --delay-next-step: 150ms; /* next step appears just after the ✓ (keep in sync with STEP_ENTER_DELAY_MS) */
 }
 
 /*
@@ -98,4 +109,83 @@ body {
 [aria-invalid="true"]:focus-visible {
   outline-color: var(--text-error);
   outline-offset: -1px;
+}
+
+/*
+  S3 CHECKING ANIMATIONS
+  Everything that moves is inside "no-preference". If the person turned on
+  "reduce motion", none of it runs: steps and ticks just appear, the icon is still.
+*/
+
+/* Running step text: plain text by default (and with reduce motion). */
+.shimmer-text {
+  color: var(--text-primary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* A step, line or card appearing: fade + 4px slide up */
+  .enter-up {
+    animation: enter-up var(--duration-enter) var(--ease-out) both;
+  }
+  /* The next step waits for the ✓ before it slides in */
+  .enter-after {
+    animation-delay: var(--delay-next-step);
+  }
+
+  /* ✓ pop: from 80% size to 100%, no overshoot (no bounce) */
+  .tick-pop {
+    animation: tick-pop var(--duration-tick) var(--ease-out) both;
+  }
+
+  /* Gentle "working" pulse on the header icon, only while a step runs */
+  .bot-pulse {
+    animation: bot-pulse var(--duration-loop) var(--ease-in-out) infinite;
+  }
+
+  /*
+    Soft light sweep over the running step's text.
+    The lightest point is text/secondary (4.95:1 on the page),
+    so the text never drops below 4.5:1 while it shimmers.
+  */
+  .shimmer-text {
+    color: transparent;
+    background: linear-gradient(
+      90deg,
+      var(--text-primary) 0%,
+      var(--text-primary) 40%,
+      var(--text-secondary) 50%,
+      var(--text-primary) 60%,
+      var(--text-primary) 100%
+    );
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: shimmer var(--duration-loop) linear infinite;
+  }
+}
+
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes tick-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}
+@keyframes bot-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
 }

@@ -29,7 +29,7 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - Blocker flags (location, work authorisation, level) sit above the gap cards and are never part of the count.
 
 ## Flow (v1)
-S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, Stop) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.
+S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, stop icon) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.
 - Matching runs only on the text the user checked in S2.
 - Gap loop: question → quick replies (I've used it / Similar work / I haven't done this / Type something else) → 1–2 follow-ups → drafting loader → draft with the user's words underlined → "Looks right ✓" or "Change" (inline edit).
 - "I'm done, build my resume" is available during the gap loop.
@@ -37,7 +37,8 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 
 ## Agent-UX controls (decision D9, all in v1)
 1. S3 shows live steps that follow the real backend stages (no fake animation).
-2. Stop on S3 returns to the resume step with the text kept.
+2. S3: a stop icon stops checking in place, inputs kept, with Check again.
+   The pencil on the chip opens the job post and resume for editing on the same screen.
 3. "Why?" on each card shows the job-post line it matched.
 4. "This is wrong" moves a card back to Needs your input; count it anonymously (wrong-match rate).
 5. After "Looks right ✓", a toast "Line added · Undo" removes the line and returns the card.
@@ -65,6 +66,20 @@ Login, stored resumes, Word export, job-suggestion emails, a proactive "job watc
 - Visible focus ring: 2px #211F1E, 2px offset.
 - Icon-only buttons (like the S3 retry) need an aria-label and a tooltip ("Try again").
 - Body text contrast at least 4.5:1.
+
+## Using design skills
+Installed for this project only (`.claude/skills/`, listed in `skills-lock.json`):
+better-accessibility, better-interface, better-colors, build-design, interface-review (Jakub Krehel);
+find-animation-opportunities, review-animations (Emil Kowalski). These rules win over anything a skill says.
+- Look: the Figma JPGs in `docs/design` are the source of truth. Never change layout, colours, fonts, spacing or copy on your own. Don't use the Figma connector; use the JPGs.
+- Behaviour: `docs/design/prototype-v2.html`. Never remove a loading, error or empty state that exists in v2, even if the JPG doesn't show it.
+- Skills may FIND problems (accessibility, contrast, focus, keyboard, motion). Before fixing, show Dev a list: what is wrong, which rule, the exact change. Fix only what Dev approves.
+- Log every approved change in `docs/design/design-changes.md`, so Dev can update Figma later.
+- better-colors may only report contrast problems and suggest the closest existing token. It never changes colours on its own.
+- Animations: Claude writes the animation code itself, only after Dev approves the list. Only on user actions and state changes (steps appearing, card moving, toast, popup open/close). Up to 300ms by default; longer timing or any bounce only as a suggestion in the list, with a reason. No bounce on text, no decorative motion. Always respect `prefers-reduced-motion`.
+- Focus ring stays 2px #211F1E with 2px offset (see Accessibility).
+- OK to add: 44px tap areas on mobile using invisible padding only, and a "Skip to content" link that shows only on keyboard focus. Neither may change the visible layout.
+- Green text: #16A34A on white is 3.30:1 (3.22:1 on bg/page) and fails 4.5:1. Green text always uses text/success #15803D (5.02:1 on white, 4.91:1 on bg/page). #16A34A and #0FB96F stay for fills, icons and the logo only.
 
 ## Stack
 Next.js (App Router, TypeScript, Tailwind) on Vercel. Code on GitHub, branch `master`.
