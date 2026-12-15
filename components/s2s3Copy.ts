@@ -43,15 +43,39 @@ export function contactQuestion({ phone, email }: ContactDetails): string {
   When the AI backend exists, replace the timer with the real stages it reports,
   and use the real number of requirements it finds (CLAUDE.md: no fake animation).
 */
-export const PLACEHOLDER_STEP_MS = 1500; // time between placeholder steps
+export const PLACEHOLDER_STEP_MS = 1500; // TODO(AI): fake time between placeholder steps. Delete with the timer.
 export const CHECK_TIMEOUT_MS = 60_000; // after this, show "That took too long"
 export const PREVIEW_TIMEOUT_MS = 3_000; // used with ?preview=too-long
+
+/*
+  REAL rules (keep these after the AI is wired):
+  - Each step stays on screen at least this long, so people can read it.
+    If a real stage finishes sooner, only its tick waits. Nothing else waits.
+  - The next step slides in this long after the tick (keep in sync with
+    --delay-next-step in app/globals.css). The 600ms counts from when it shows.
+*/
+export const MIN_STEP_VISIBLE_MS = 600;
+export const STEP_ENTER_DELAY_MS = 150;
 
 // Placeholder count: lines in the job post that start like a list item.
 // TODO(AI): replace with the real number of requirements from the backend.
 export function placeholderRequirementCount(jobPost: string): number {
   return jobPost.split("\n").filter((line) => /^\s*([•\-*]|\d+[.)])\s+/.test(line)).length;
 }
+
+/*
+  The 4 S3 steps, in this order:
+  0. Job post    — AI, uses the job post only (the resume is NOT sent).
+  1. Resume      — done in the browser: read the text and look for phone/email.
+                   Nothing is sent anywhere.
+  (privacy question here, only if a phone number or email was found)
+  2. Matching    — AI. Starts ONLY after the privacy answer.
+  3. Grouping    — AI.
+  TODO(AI): stage names for steps 0, 2 and 3 are placeholders. Replace them with
+  the real stages the backend reports.
+*/
+export const STEP_MATCHING = 2; // index of the first step that uses the resume
+export const WAITING_FOR_ANSWER = "Waiting for your answer...";
 
 export function checkingSteps(requirementCount: number) {
   return [
@@ -61,6 +85,10 @@ export function checkingSteps(requirementCount: number) {
         requirementCount > 0
           ? `Pulled ${requirementCount} requirements from the job post`
           : "Pulled the requirements from the job post",
+    },
+    {
+      active: "Reading your resume...",
+      done: "Read your resume",
     },
     {
       active: "Matching each requirement to your exact resume lines (no guessing)...",
