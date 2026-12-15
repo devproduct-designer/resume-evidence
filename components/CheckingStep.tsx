@@ -6,16 +6,19 @@ import { QuestionIcon, RetryIcon, StopIcon } from "./icons";
 import {
   CHECKING_LABEL,
   CHECK_TIMEOUT_MS,
+  ENTER_MS,
   MIN_STEP_VISIBLE_MS,
   PLACEHOLDER_STEP_MS,
   PREVIEW_TIMEOUT_MS,
   STEP_ENTER_DELAY_MS,
+  TYPE_MS_PER_LETTER,
   checkingSteps,
   contactQuestion,
   findContactDetails,
   placeholderRequirementCount,
   privacyStep,
 } from "./s2s3Copy";
+import { useReducedMotion, useReveal } from "./useTypewriter";
 
 export type ContactChoice = "hide" | "keep" | null;
 
@@ -34,6 +37,36 @@ type CheckingStepProps = {
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+// The running step's text, typed letter by letter after the line has slid in.
+// Screen readers get the whole line once (sr-only); the typing copy is hidden from them.
+// With reduce motion the text is all there at once.
+function TypedText({
+  text,
+  srPrefix,
+  delayMs,
+  className,
+}: {
+  text: string;
+  srPrefix?: string;
+  delayMs: number;
+  className: string;
+}) {
+  const reduced = useReducedMotion();
+  const letters = useMemo(() => [...text], [text]);
+  const shown = useReveal(letters.length, TYPE_MS_PER_LETTER, delayMs, reduced);
+  return (
+    <span>
+      <span className="sr-only">
+        {srPrefix}
+        {text}
+      </span>
+      <span aria-hidden="true" className={className}>
+        {letters.slice(0, shown).join("")}
+      </span>
+    </span>
+  );
 }
 
 export default function CheckingStep({
@@ -57,6 +90,7 @@ export default function CheckingStep({
   const [stopped, setStopped] = useState(false); // stop icon pressed: everything freezes
   const retryRef = useRef<HTMLButtonElement>(null);
   const checkAgainRef = useRef<HTMLButtonElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null); // the privacy card
   const stepShownAt = useRef(0); // when the step now running appeared on screen
 
   // "Read your resume" happens here, in the browser: we look for a phone number
@@ -180,6 +214,15 @@ export default function CheckingStep({
     setStopped(true);
   }
 
+  // Keyboard focus moves to the privacy card once it has slid in
+  // (instantly with reduce motion). Its buttons are visible by then.
+  useEffect(() => {
+    if (!waitingForAnswer) return;
+    const wait = prefersReducedMotion() ? 0 : STEP_ENTER_DELAY_MS + ENTER_MS;
+    const timer = setTimeout(() => cardRef.current?.focus(), wait);
+    return () => clearTimeout(timer);
+  }, [waitingForAnswer]);
+
   // Focus "Check again" once it's on screen (the stop icon just disappeared).
   useEffect(() => {
     if (stopped) checkAgainRef.current?.focus();
@@ -260,6 +303,8 @@ export default function CheckingStep({
         {steps.slice(0, Math.min(shownDone + 1, steps.length)).map((step, index) => {
           const done = index < shownDone;
           const waiting = !done && step.waiting && contactChoice === null;
+          // Typing starts once the line has slid in (rows after the first also wait for the ✓ above).
+          const typeDelay = (index > 0 ? STEP_ENTER_DELAY_MS : 0) + ENTER_MS;
           return (
             <li key={index} className={`flex items-start gap-2 enter-up ${index > 0 ? "enter-after" : ""}`}>
               {/* 20px spot: ✓ when done, → while running or waiting */}
@@ -278,20 +323,21 @@ export default function CheckingStep({
                   <span className="sr-only">Done: </span>
                   {step.done}
                 </span>
-              ) : waiting ? (
-                // Waiting for the person, not working: no shimmer.
-                <span className="text-secondary">{step.active}</span>
               ) : stopped ? (
-                // Stopped: frozen where it was, no shimmer.
+                // Stopped: the whole line, no typing, no shimmer.
                 <span className="text-secondary">
                   <span className="sr-only">Stopped: </span>
                   {step.active}
                 </span>
               ) : (
-                <span className="shimmer-text">
-                  <span className="sr-only">In progress: </span>
-                  {step.active}
-                </span>
+                // Running: types letter by letter. Waiting for the person: types too,
+                // but grey and no shimmer (nothing is working).
+                <TypedText
+                  text={step.active}
+                  srPrefix={waiting ? undefined : "In progress: "}
+                  delayMs={typeDelay}
+                  className={waiting ? "text-secondary" : "shimmer-text"}
+                />
               )}
             </li>
           );
@@ -342,7 +388,15 @@ export default function CheckingStep({
       {/* Privacy question: the next block of the same message (only if a phone or email was found).
           No new step is added while it's open, so nothing above it moves. */}
       {waitingForAnswer && (
-        <div className="mt-4 max-w-[480px] rounded-xl border border-default bg-surface p-3 enter-up enter-after">
+        // Card-1: the whole card slides up + fades in at once. role="group" + the
+        // question as its name: screen readers read the question once when focus lands here.
+        <div
+          ref={cardRef}
+          tabIndex={-1}
+          role="group"
+          aria-labelledby="contact-question"
+          className="mt-4 max-w-[480px] rounded-xl border border-default bg-surface p-3 enter-up enter-after"
+        >
           <p id="contact-question" className="flex gap-2 text-base text-primary">
             <QuestionIcon className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
             <span>{contactQuestion(contacts)}</span>
