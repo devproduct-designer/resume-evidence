@@ -56,6 +56,12 @@ export const PREVIEW_TIMEOUT_MS = 3_000; // used with ?preview=too-long
 */
 export const MIN_STEP_VISIBLE_MS = 600;
 export const STEP_ENTER_DELAY_MS = 150;
+// A line's slide-in time (keep in sync with --duration-enter in app/globals.css).
+// The running step starts typing after it; the privacy card gets focus after it.
+export const ENTER_MS = 250;
+// Running step text types at this speed. The ✓ done text appears instantly.
+// Typing never delays a step: when the step finishes, the ✓ line replaces it at once.
+export const TYPE_MS_PER_LETTER = 20;
 
 // Placeholder count: lines in the job post that start like a list item.
 // TODO(AI): replace with the real number of requirements from the backend.
