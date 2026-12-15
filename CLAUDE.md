@@ -66,6 +66,20 @@ Login, stored resumes, Word export, job-suggestion emails, a proactive "job watc
 - Icon-only buttons (like the S3 retry) need an aria-label and a tooltip ("Try again").
 - Body text contrast at least 4.5:1.
 
+## Using design skills
+Installed for this project only (`.claude/skills/`, listed in `skills-lock.json`):
+better-accessibility, better-interface, better-colors, build-design, interface-review (Jakub Krehel);
+find-animation-opportunities, review-animations (Emil Kowalski). These rules win over anything a skill says.
+- Look: the Figma JPGs in `docs/design` are the source of truth. Never change layout, colours, fonts, spacing or copy on your own. Don't use the Figma connector; use the JPGs.
+- Behaviour: `docs/design/prototype-v2.html`. Never remove a loading, error or empty state that exists in v2, even if the JPG doesn't show it.
+- Skills may FIND problems (accessibility, contrast, focus, keyboard, motion). Before fixing, show Dev a list: what is wrong, which rule, the exact change. Fix only what Dev approves.
+- Log every approved change in `docs/design/design-changes.md`, so Dev can update Figma later.
+- better-colors may only report contrast problems and suggest the closest existing token. It never changes colours on its own.
+- Animations: Claude writes the animation code itself, only after Dev approves the list. Only on user actions and state changes (steps appearing, card moving, toast, popup open/close). Up to 300ms by default; longer timing or any bounce only as a suggestion in the list, with a reason. No bounce on text, no decorative motion. Always respect `prefers-reduced-motion`.
+- Focus ring stays 2px #211F1E with 2px offset (see Accessibility).
+- OK to add: 44px tap areas on mobile using invisible padding only, and a "Skip to content" link that shows only on keyboard focus. Neither may change the visible layout.
+- Green text: #16A34A on white is 3.30:1 (3.22:1 on bg/page) and fails 4.5:1. Green text always uses text/success #15803D (5.02:1 on white, 4.91:1 on bg/page). #16A34A and #0FB96F stay for fills, icons and the logo only.
+
 ## Stack
 Next.js (App Router, TypeScript, Tailwind) on Vercel. Code on GitHub, branch `master`.
 Windows + VS Code with Command Prompt (not PowerShell).
