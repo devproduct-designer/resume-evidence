@@ -29,7 +29,7 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - Blocker flags (location, work authorisation, level) sit above the gap cards and are never part of the count.
 
 ## Flow (v1)
-S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, Stop) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.
+S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, stop icon) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.
 - Matching runs only on the text the user checked in S2.
 - Gap loop: question → quick replies (I've used it / Similar work / I haven't done this / Type something else) → 1–2 follow-ups → drafting loader → draft with the user's words underlined → "Looks right ✓" or "Change" (inline edit).
 - "I'm done, build my resume" is available during the gap loop.
@@ -37,7 +37,8 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 
 ## Agent-UX controls (decision D9, all in v1)
 1. S3 shows live steps that follow the real backend stages (no fake animation).
-2. Stop on S3 returns to the resume step with the text kept.
+2. S3: a stop icon stops checking in place, inputs kept, with Check again.
+   The pencil on the chip opens the job post and resume for editing on the same screen.
 3. "Why?" on each card shows the job-post line it matched.
 4. "This is wrong" moves a card back to Needs your input; count it anonymously (wrong-match rate).
 5. After "Looks right ✓", a toast "Line added · Undo" removes the line and returns the card.

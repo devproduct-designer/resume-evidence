@@ -42,10 +42,9 @@
     Curves from Emil Kowalski's review-animations standards.
   */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1); /* things appearing */
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* things moving on screen */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); /* loops (pulse) */
   --duration-tick: 200ms; /* ✓ pop */
   --duration-enter: 250ms; /* step, line or card appearing */
-  --duration-move: 300ms; /* bot icon moving between lines */
   --duration-loop: 1.6s; /* pulse + shimmer while a step runs (a loop, not a change) */
   --delay-next-step: 150ms; /* next step appears just after the ✓ (keep in sync with STEP_ENTER_DELAY_MS) */
 }
@@ -115,7 +114,7 @@ body {
 /*
   S3 CHECKING ANIMATIONS
   Everything that moves is inside "no-preference". If the person turned on
-  "reduce motion", none of it runs: steps, ticks and the icon just appear.
+  "reduce motion", none of it runs: steps and ticks just appear, the icon is still.
 */
 
 /* Running step text: plain text by default (and with reduce motion). */
@@ -138,14 +137,7 @@ body {
     animation: tick-pop var(--duration-tick) var(--ease-out) both;
   }
 
-  /* Bot icon gliding between lines (set by JS once it has a first spot) */
-  .bot-traveler[data-placed] {
-    transition: transform var(--duration-move) var(--ease-in-out);
-  }
-  .bot-fade-in {
-    animation: fade-in var(--duration-enter) var(--ease-out) both;
-  }
-  /* Gentle "working" pulse, only while a step runs */
+  /* Gentle "working" pulse on the header icon, only while a step runs */
   .bot-pulse {
     animation: bot-pulse var(--duration-loop) var(--ease-in-out) infinite;
   }
@@ -182,11 +174,6 @@ body {
   from {
     opacity: 0;
     transform: scale(0.8);
-  }
-}
-@keyframes fade-in {
-  from {
-    opacity: 0;
   }
 }
 @keyframes bot-pulse {

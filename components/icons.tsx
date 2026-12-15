@@ -57,6 +57,23 @@ export function QuestionIcon({ className }: IconProps) {
   );
 }
 
+// Square in a circle (Stop checking)
+export function StopIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      className={className}
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor" stroke="none" />
+    </svg>
+  );
+}
+
 // Circular arrow (Try again)
 export function RetryIcon({ className }: IconProps) {
   return (

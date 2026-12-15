@@ -50,6 +50,9 @@ export default function StartFlow() {
   const [pastedText, setPastedText] = useState(""); // S2c paste box
   const [s2Error, setS2Error] = useState<string | null>(null);
   const readToken = useRef(0); // ignores a PDF read that finishes after the user left
+  // Pencil pressed: change the job post or resume in place (job post box shows too).
+  const [editing, setEditing] = useState(false);
+  const [readingInPlace, setReadingInPlace] = useState(false); // new PDF read into the same box
 
   // S3
   const [checkedText, setCheckedText] = useState(""); // the exact text being checked
@@ -133,18 +136,30 @@ export default function StartFlow() {
       return false;
     }
     setResumeError(null);
+    setPdfName(null);
     startChecking(resumeText.trim(), "Resume text");
     return true;
   }
 
   // ---------- S2 ----------
 
+  // "Looks good, check": one confirm for everything on the screen.
   function handleConfirmPdfText() {
+    let ok = true;
+    if (editing) {
+      const error = checkJobPost(jobPost);
+      setJobPostError(error);
+      if (error) ok = false;
+    }
     if (!pdfText.trim()) {
       setS2Error(S2_ERRORS.pasteEmpty);
-      return false;
+      ok = false;
+    } else {
+      setS2Error(null);
     }
-    startChecking(pdfText.trim(), pdfName ?? "Resume PDF");
+    if (!ok) return false;
+    setJobPost(jobPost.trim());
+    startChecking(pdfText.trim(), pdfName ?? "Resume text");
     return true;
   }
 
@@ -157,18 +172,46 @@ export default function StartFlow() {
     return true;
   }
 
-  // "Upload a different PDF", "Try another PDF", or the pencil in S2:
-  // back to the resume step (S1 step 2). Their pasted text there is kept.
-  function backToResumeStep() {
+  // "Upload a different PDF" / "Try another PDF": the file picker opened straight
+  // away. Read the new PDF into the same review box, on this same screen.
+  function handleFileInPlace(file: File) {
+    const error = checkPdfFile(file);
+    setS2Error(error);
+    if (error) return;
+
+    if (screen !== "s2-review") goTo("s2-review");
+    setReadingInPlace(true);
+    const token = ++readToken.current;
+    readPdfText(file).then((result) => {
+      if (token !== readToken.current) return; // user moved on meanwhile
+      setReadingInPlace(false);
+      setPdfName(file.name);
+      if (result.ok) {
+        setPdfText(result.text);
+      } else {
+        setPastedText(""); // never fill in sample text here
+        goTo("s2-unreadable"); // v2 state kept: paste the text instead
+      }
+    });
+  }
+
+  // Pencil on the chip (S2 or S3): stop checking and change things in place.
+  // The text being checked goes back into the review box; nothing is lost.
+  function handleEdit() {
     readToken.current++; // cancel a PDF read still running
-    setPdfName(null);
+    setReadingInPlace(false);
+    if (screen === "s3") setPdfText(checkedText);
+    if (screen === "s2-unreadable") setPdfText(pastedText);
+    setJobPostError(null);
     setS2Error(null);
-    goTo("s1-resume");
+    setEditing(true);
+    if (screen !== "s2-review") goTo("s2-review");
   }
 
   // ---------- S3 ----------
 
   function startChecking(text: string, label: string) {
+    setEditing(false);
     setCheckedText(text);
     setResumeLabel(label);
     setContactChoice(null);
@@ -176,14 +219,6 @@ export default function StartFlow() {
     // For testing: add ?preview=too-long to the address to see "That took too long".
     setPreviewTooLong(new URLSearchParams(window.location.search).get("preview") === "too-long");
     goTo("s3");
-  }
-
-  // Stop (or the pencil) during checking: back to the resume step, text kept.
-  function handleStop() {
-    setResumeText(checkedText);
-    setResumeError(null);
-    setPdfName(null);
-    goTo("s1-resume");
   }
 
   // ---------- Start over ----------
@@ -201,6 +236,8 @@ export default function StartFlow() {
     setCheckedText("");
     setResumeLabel("");
     setContactChoice(null);
+    setEditing(false);
+    setReadingInPlace(false);
     setStartOverOpen(false);
     goTo("s1-job");
   }
@@ -259,8 +296,8 @@ export default function StartFlow() {
           // S2 and S3: chip on the right, conversation column on the left (Figma 2a–3c).
           <div className="mx-auto w-full max-w-[820px] px-4 pb-16 pt-[35px]">
             <FlowChip
-              resumeLabel={screen === "s3" ? resumeLabel : (pdfName ?? "Resume PDF")}
-              onEdit={screen === "s3" ? handleStop : backToResumeStep}
+              resumeLabel={screen === "s3" ? resumeLabel : (pdfName ?? resumeLabel)}
+              onEdit={handleEdit}
             />
 
             <div className="mt-20">
@@ -284,9 +321,16 @@ export default function StartFlow() {
                   value={pdfText}
                   error={s2Error}
                   headingRef={headingRef}
+                  hasPdf={pdfName !== null}
+                  reading={readingInPlace}
                   onChange={setPdfText}
-                  onUploadDifferent={backToResumeStep}
+                  onFile={handleFileInPlace}
                   onConfirm={handleConfirmPdfText}
+                  jobPost={
+                    editing
+                      ? { value: jobPost, error: jobPostError, onChange: setJobPost }
+                      : undefined
+                  }
                 />
               )}
 
@@ -296,7 +340,7 @@ export default function StartFlow() {
                   error={s2Error}
                   headingRef={headingRef}
                   onChange={setPastedText}
-                  onTryAnother={backToResumeStep}
+                  onTryAnother={handleFileInPlace}
                   onUseText={handleUsePastedText}
                 />
               )}
@@ -310,7 +354,6 @@ export default function StartFlow() {
                   previewTooLong={previewTooLong}
                   headingRef={headingRef}
                   onContactChoice={setContactChoice}
-                  onStop={handleStop}
                 />
               )}
             </div>

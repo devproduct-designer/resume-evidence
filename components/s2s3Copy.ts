@@ -64,21 +64,38 @@ export function placeholderRequirementCount(jobPost: string): number {
 }
 
 /*
-  The 4 S3 steps, in this order:
-  0. Job post    — AI, uses the job post only (the resume is NOT sent).
-  1. Resume      — done in the browser: read the text and look for phone/email.
-                   Nothing is sent anywhere.
-  (privacy question here, only if a phone number or email was found)
-  2. Matching    — AI. Starts ONLY after the privacy answer.
-  3. Grouping    — AI.
-  TODO(AI): stage names for steps 0, 2 and 3 are placeholders. Replace them with
+  The S3 steps, in this order:
+  - Job post    — AI, uses the job post only (the resume is NOT sent).
+  - Resume      — done in the browser: read the text and look for phone/email.
+                  Nothing is sent anywhere.
+  - Privacy     — ONLY if a phone number or email was found: waits for the answer.
+  - Matching    — AI. Starts ONLY after the privacy answer.
+  - Grouping    — AI.
+  TODO(AI): stage names for the AI steps are placeholders. Replace them with
   the real stages the backend reports.
 */
-export const STEP_MATCHING = 2; // index of the first step that uses the resume
-export const WAITING_FOR_ANSWER = "Waiting for your answer...";
+export const CHECKING_LABEL = "Checking your resume";
 
-export function checkingSteps(requirementCount: number) {
-  return [
+export type CheckingStepCopy = { active: string; done: string; waiting?: boolean };
+
+// The privacy row. "active" shows while the card is open (no shimmer: nothing is running).
+export function privacyStep(choice: "hide" | "keep" | null): CheckingStepCopy {
+  return {
+    active: "Waiting for your answer...",
+    done:
+      choice === "keep"
+        ? "Contact details kept as is"
+        : "Contact details hidden while checking",
+    waiting: true,
+  };
+}
+
+// The steps before the privacy question (job post, resume) and after it (matching, grouping).
+export function checkingSteps(requirementCount: number): {
+  before: CheckingStepCopy[];
+  after: CheckingStepCopy[];
+} {
+  const all = [
     {
       active: "Pulling requirements from the job post...",
       done:
@@ -99,4 +116,12 @@ export function checkingSteps(requirementCount: number) {
       done: "Grouped gaps so I can ask you one by one",
     },
   ];
+  return { before: all.slice(0, 2), after: all.slice(2) };
 }
+
+/*
+  TODO (not built yet): wrong-file error.
+  A cover letter uploaded as a resume is accepted today. Add a check that the
+  text looks like a resume (e.g. has work history / dates / job titles) and,
+  if not, say so and let the user pick another file. Copy to be decided with Dev.
+*/
