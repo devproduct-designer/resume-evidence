@@ -21,6 +21,11 @@ export function isLive(): boolean {
   return process.env.AI_MODE === "live";
 }
 
+// Today's date as "2026-12-16" (server clock, UTC), so date ranges become years.
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
 // "low" unless AI_EFFORT=medium is set on the server (for comparing quality).
 function effort(): "low" | "medium" {
   return process.env.AI_EFFORT === "medium" ? "medium" : "low";
@@ -167,5 +172,5 @@ export function askRequirements(jobPost: string, mock: string, signal: AbortSign
 
 export function askMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal): Promise<MatchAnswer> {
   if (!isLive()) return askMock("match", mock, fixtures.MATCH_GOOD, fixtures.MATCH_INVENTED, signal);
-  return askLive("match", MATCH_SYSTEM, matchMessage(resume, requirements), MatchAnswer, signal);
+  return askLive("match", MATCH_SYSTEM, matchMessage(resume, requirements, today()), MatchAnswer, signal);
 }
