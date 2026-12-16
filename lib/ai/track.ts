@@ -6,7 +6,7 @@
 */
 // Most events are logged only when they happen (n > 0).
 // Events in ALWAYS_LOG are logged even at 0, so their rate can be measured.
-const ALWAYS_LOG = new Set(["requirement_lines_uncovered"]);
+const ALWAYS_LOG = new Set(["requirement_lines_uncovered", "requirement_lines_still_uncovered"]);
 export function track(event: string, n = 1) {
   if (n > 0 || ALWAYS_LOG.has(event)) console.info(JSON.stringify({ event, n }));
 }

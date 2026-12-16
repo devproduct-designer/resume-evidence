@@ -218,6 +218,54 @@ export function guardRequirements(
   return { requirements, blockers, rejections };
 }
 
+type Stage1 = { requirements: Requirement[]; blockers: Blocker[] };
+
+/*
+  Re-ask: stage 1 skipped some requirement lines, so the route asked the AI
+  again with ONLY those lines. The new answer goes through the same guard,
+  checked against the FULL job post (so quotes must be real and must-have still
+  comes from the real headings). Only lines not already covered are added.
+  Then everything is put back in job-post order and numbered r1, r2…
+*/
+export function addMissedRequirements(
+  jobPost: string,
+  first: Stage1,
+  retryAnswer: RequirementsAnswer,
+): Stage1 & { rejections: Rejections } {
+  const retry = guardRequirements(jobPost, retryAnswer);
+  const isNew = (line: string, have: { jobPostLine: string }[]) => !have.some((h) => coversLine(h.jobPostLine, line));
+
+  const all = [...first.requirements];
+  for (const r of retry.requirements) if (isNew(r.jobPostLine, all)) all.push(r);
+  const blockers = [...first.blockers];
+  for (const b of retry.blockers) if (isNew(b.jobPostLine, blockers)) blockers.push(b);
+
+  // Job-post order, then fresh ids (stage 2 hasn't run yet, so ids can change).
+  const position = (r: Requirement) => findJobPostSpan(jobPost, r.jobPostLine);
+  const requirements = all
+    .map((r, i) => ({ r, pos: position(r), i }))
+    .sort((a, b) => a.pos - b.pos || a.i - b.i)
+    .slice(0, MAX_REQUIREMENTS)
+    .map(({ r }, i) => ({ ...r, id: `r${i + 1}` }));
+
+  return { requirements, blockers, rejections: retry.rejections };
+}
+
+// The bullets a re-ask sends: only the skipped lines, one per bullet.
+export function skippedLinesAsJobPost(lines: string[]): string {
+  return lines.map((l) => `- ${l}`).join("\n");
+}
+
+/*
+  A line is either a requirement card or a blocker flag, never both (Dev's
+  rule). When the AI puts the same line in both ("2 to 5 years…" as a card
+  AND a level blocker), the card stays and the blocker is removed.
+*/
+export function dropDuplicateBlockers(requirements: Requirement[], blockers: Blocker[]): { blockers: Blocker[]; removed: number } {
+  const kept = blockers.filter((b) => !requirements.some((r) => coversLine(r.jobPostLine, b.jobPostLine)));
+  return { blockers: kept, removed: blockers.length - kept.length };
+}
+
 // ---------- Stage 2 ----------
 
 /*

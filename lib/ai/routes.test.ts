@@ -37,6 +37,13 @@ describe("mock flow, both stages", () => {
     expect(reqs.filter((r) => r.mustHave).map((r) => r.id)).toEqual(["r1", "r2"]);
   });
 
+  it("sample job post: no skipped lines, so no re-ask", async () => {
+    await getRequirements();
+    const logged = vi.mocked(console.info).mock.calls.map((c) => String(c[0]));
+    expect(logged).toContain(JSON.stringify({ event: "requirement_lines_uncovered", n: 0 }));
+    expect(logged.some((l) => l.includes("still_uncovered"))).toBe(false);
+  });
+
   it("sample resume (contacts hidden) → cards whose counts add up", async () => {
     const requirements = await getRequirements();
     const res = await call(matchPOST, { resume: hideContactDetails(SAMPLE_RESUME), requirements });
