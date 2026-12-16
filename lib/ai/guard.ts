@@ -294,14 +294,20 @@ export function dropDuplicateBlockers(requirements: Requirement[], blockers: Blo
 // ---------- Stage 2 ----------
 
 /*
-  Gap status is set by CODE from the AI's category (Dev's rule):
-  profile_normal / soft_skill / other_field_with_hint → Needs your input
-  other_field_no_hint → Not shown
-  Fresher or unclear profile → always Needs your input (CLAUDE.md).
+  Gap status is set by CODE (Dev's one general rule). Not shown ONLY when:
+  1. named_item (tool, platform, certification, industry) with no real hint line
+  2. job_field_core while fields_match is false (even if a weak hint exists)
+  Everything else → Needs your input. Fresher or unclear profile → always
+  Needs your input (CLAUDE.md).
 */
-export function gapStatus(category: GapCategory, profileClear: boolean): "needs_input" | "not_shown" {
+export function gapStatus(
+  category: GapCategory,
+  { profileClear, fieldsMatch, hasHint }: { profileClear: boolean; fieldsMatch: boolean; hasHint: boolean },
+): "needs_input" | "not_shown" {
   if (!profileClear) return "needs_input";
-  return category === "other_field_no_hint" ? "not_shown" : "needs_input";
+  if (category === "named_item" && !hasHint) return "not_shown";
+  if (category === "job_field_core" && !fieldsMatch) return "not_shown";
+  return "needs_input";
 }
 
 /*
@@ -310,7 +316,8 @@ export function gapStatus(category: GapCategory, profileClear: boolean): "needs_
   - shown + real line      → Shown, with the line word for word
   - related + real line    → Needs your input, line kept as a suggestion only
   - gap                    → status from the category (gapStatus)
-  - other_field_with_hint  → needs a real hint_line, else becomes other_field_no_hint
+  - related + real line    → also goes through gapStatus (the line counts as a hint)
+  - named_item hint_line   → kept only if it is a real resume line
   - invented line          → status from the category, line dropped
   - missing answer         → Not shown
 */
@@ -336,7 +343,7 @@ export function guardMatches(
   const byId = new Map<string, MatchAnswer["matches"][number]>();
   for (const m of answer.matches) if (!byId.has(m.requirement_id)) byId.set(m.requirement_id, m);
 
-  const profileClear = answer.profile.profile_clear;
+  const facts = { profileClear: answer.profile.profile_clear, fieldsMatch: answer.profile.fields_match };
 
   const cards = requirements.map((req): Card => {
     const match = byId.get(req.id);
@@ -345,31 +352,34 @@ export function guardMatches(
       return { ...req, status: "not_shown", gapCategory: null, hintLine: null, resumeLine: null, suggestion: null };
     }
 
-    // A "hint" must be a real resume line (Dev's rule). No real line → no hint.
-    let category = match.gap_category;
+    // A hint (named items only) must be a real resume line. No real line → no hint.
+    const category = match.gap_category;
     let hintLine: string | null = null;
-    if (category === "other_field_with_hint") {
-      if (isWholeResumeLine(resumeSent, match.hint_line)) {
-        hintLine = cleanLine(match.hint_line);
-      } else {
-        rejections.hint_line_rejected++;
-        category = "other_field_no_hint";
-      }
+    if (category === "named_item" && match.hint_line.trim()) {
+      if (isWholeResumeLine(resumeSent, match.hint_line)) hintLine = cleanLine(match.hint_line);
+      else rejections.hint_line_rejected++;
     }
 
-    const gap: Card = { ...req, status: gapStatus(category, profileClear), gapCategory: category, hintLine, resumeLine: null, suggestion: null };
-    if (match.status === "gap") return gap;
+    const gapCard = (extraHint: string | null): Card => ({
+      ...req,
+      status: gapStatus(category, { ...facts, hasHint: !!(hintLine ?? extraHint) }),
+      gapCategory: category,
+      hintLine,
+      resumeLine: null,
+      suggestion: extraHint,
+    });
+    if (match.status === "gap") return gapCard(null);
 
     // shown / related: the line must really be in the resume.
     if (!isWholeResumeLine(resumeSent, match.resume_line)) {
       rejections.resume_line_rejected++;
-      return gap;
+      return gapCard(null);
     }
     const line = cleanLine(match.resume_line);
     return match.status === "shown"
       ? { ...req, status: "shown", gapCategory: null, hintLine: null, resumeLine: line, suggestion: null }
-      : // related: a real line shows the same kind of work → always ask.
-        { ...req, status: "needs_input", gapCategory: category, hintLine, resumeLine: null, suggestion: line };
+      : // related: the real line is kept as a suggestion (data only) and counts as a hint.
+        gapCard(line);
   });
 
   return { cards, rejections };

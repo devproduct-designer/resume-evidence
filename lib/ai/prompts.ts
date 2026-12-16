@@ -38,18 +38,16 @@ Then, for each requirement, pick one status:
 - related: no line shows the same task, but one line shows the same kind of task in a different setting. Copy that line exactly into resume_line.
 - gap: no line shows it. Leave resume_line empty.
 
-For EVERY requirement (shown ones too), also pick one gap_category: what it would be if no line showed it.
-- profile_normal: only a basic, everyday skill or task of the person's OWN current role (something nearly everyone in that role does).
-- soft_skill: communication, attention to detail, judgment, problem-solving, teamwork, handling pressure, adaptability, and similar.
-- other_field_with_hint: not a basic part of the person's own role, but one resume line hints at it. Copy that line exactly into hint_line.
-- other_field_no_hint: no resume line hints at it.
-- hint_line: only for other_field_with_hint. One whole resume line, copied exactly. Leave it empty for every other category. If you can't point to a real line, the category is other_field_no_hint. If a line might hint at it, use other_field_with_hint and quote that line.
-- A specific tool, platform or process (a named product, marketplace, software or method) is never profile_normal by itself, even if people in the role often use it. It is other_field_with_hint only if a resume line hints at it; otherwise other_field_no_hint.
-- "Process" here means a named method or platform (like Six Sigma or a named marketplace program). Everyday tasks of the role (like picking, packing or dispatch for warehouse work) are never a "process": they are profile_normal.
-- If a requirement mixes an everyday task of the person's role with a named tool or platform, the everyday part decides: profile_normal. Example: for an Accountant, "Prepare monthly invoices in Zoho Books" → profile_normal (invoicing is everyday work), even with no line about Zoho Books.
-- Judge profile_normal by the person's own role, never by the job's role. When fields_match is false, a task that is normal for the job but not for the person's own role is never profile_normal.
-- Example: the current role is "Product Designer" and no line mentions either. "Journey mapping" → profile_normal. "React development" → other_field_no_hint.
-- Example: the current role is "Accountant". "Bank reconciliation" → profile_normal. "SAP FICO" → other_field_with_hint only if a line like "Posted journal entries in the company ERP" exists (copy it into hint_line); otherwise other_field_no_hint.
+For EVERY requirement (shown ones too), also pick one gap_category: what KIND of requirement it is. Check them in this order and pick the first that fits:
+1. soft_skill: communication, attention to detail, judgment, problem-solving, teamwork, handling pressure, adaptability, and similar.
+2. profile_normal: a basic, everyday task or skill of the person's OWN current role (something nearly everyone in that role does). If a requirement mixes such an everyday task with a named tool or platform, the everyday part decides: profile_normal.
+3. named_item: a specific named tool, platform, certification or industry (like a named software, marketplace program, certificate, or an industry such as D2C or e-commerce). Everyday tasks (like picking, packing or dispatch for warehouse work) are never named items.
+4. job_field_core: core work of the JOB's field that is not everyday work of the person's own role.
+5. other: anything else, like languages, or anything you are unsure about.
+- Judge by the person's own role, never by the job's role.
+- hint_line: only for named_item. If one resume line shows work with that kind of tool, platform or industry, copy it exactly. Otherwise leave it empty. Leave it empty for every other category.
+- Example: the current role is "Product Designer" and the job is "Frontend Developer". "Journey mapping" → profile_normal. "Figma" → named_item (hint_line: a line about design tools, if there is one). "React development" → job_field_core. "Spanish" → other.
+- Example: the current role is "Accountant". "Bank reconciliation" → profile_normal. "Prepare monthly invoices in Zoho Books" → profile_normal (invoicing is everyday work). "SAP FICO" → named_item (hint_line: "Posted journal entries in the company ERP", if that line exists).
 - The profile never makes anything shown. Shown always needs a resume line that shows it. Older roles count as proof or hints too.
 
 Rules:

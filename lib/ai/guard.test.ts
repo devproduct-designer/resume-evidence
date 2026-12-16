@@ -292,13 +292,13 @@ describe("guardMatches", () => {
       matches: [
         { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.", gap_category: "profile_normal", hint_line: "" },
         { requirement_id: "r2", status: "related", resume_line: "Scheduled shifts and daily handovers for 5 warehouse associates.", gap_category: "profile_normal", hint_line: "" },
-        { requirement_id: "r3", status: "shown", resume_line: "Built Tableau dashboards for weekly reviews.", gap_category: "other_field_no_hint", hint_line: "" }, // invented
+        { requirement_id: "r3", status: "shown", resume_line: "Built Tableau dashboards for weekly reviews.", gap_category: "named_item", hint_line: "" }, // invented
         { requirement_id: "r5", status: "gap", resume_line: "anything", gap_category: "soft_skill", hint_line: "" },
         { requirement_id: "r99", status: "shown", resume_line: "unknown id", gap_category: "profile_normal", hint_line: "" },
       ],
     });
     expect(cards.map((c) => c.status)).toEqual(["shown", "needs_input", "not_shown", "not_shown", "needs_input"]);
-    expect(cards.map((c) => c.gapCategory)).toEqual([null, "profile_normal", "other_field_no_hint", null, "soft_skill"]);
+    expect(cards.map((c) => c.gapCategory)).toEqual([null, "profile_normal", "named_item", null, "soft_skill"]);
     expect(cards[0].resumeLine).toBe("Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.");
     expect(cards[1]).toMatchObject({ resumeLine: null, suggestion: "Scheduled shifts and daily handovers for 5 warehouse associates." });
     expect(cards[4]).toMatchObject({ resumeLine: null, suggestion: null });
@@ -310,31 +310,41 @@ describe("guardMatches", () => {
     expect(orderGaps(cards)).toEqual(["r4", "r2", "r5", "r3"]);
   });
 
-  it("a hint must be a real resume line, or it is no hint", () => {
-    const vendors = "Followed up with 12 transport vendors daily to track late deliveries.";
+  it("a named item's hint must be a real resume line, or it is no hint", () => {
+    const sql = "Wrote SQL queries to pull daily order delays and stockout reports from warehouse tables.";
     const { cards, rejections } = guardMatches(SAMPLE_RESUME, reqs.slice(0, 3), {
       profile: PROFILE,
       matches: [
-        { requirement_id: "r1", status: "gap", resume_line: "", gap_category: "other_field_with_hint", hint_line: vendors },
-        { requirement_id: "r2", status: "gap", resume_line: "", gap_category: "other_field_with_hint", hint_line: "Managed 3PL contracts." }, // invented
-        { requirement_id: "r3", status: "gap", resume_line: "", gap_category: "other_field_with_hint", hint_line: "" }, // none
+        { requirement_id: "r1", status: "gap", resume_line: "", gap_category: "named_item", hint_line: sql },
+        { requirement_id: "r2", status: "gap", resume_line: "", gap_category: "named_item", hint_line: "Ran the SAP rollout." }, // invented
+        { requirement_id: "r3", status: "gap", resume_line: "", gap_category: "named_item", hint_line: "" }, // none
       ],
     });
     expect(cards.map((c) => [c.status, c.gapCategory, c.hintLine])).toEqual([
-      ["needs_input", "other_field_with_hint", vendors],
-      ["not_shown", "other_field_no_hint", null],
-      ["not_shown", "other_field_no_hint", null],
+      ["needs_input", "named_item", sql],
+      ["not_shown", "named_item", null],
+      ["not_shown", "named_item", null],
     ]);
-    expect(rejections.hint_line_rejected).toBe(2);
+    expect(rejections.hint_line_rejected).toBe(1); // the invented one (an empty line is just "no hint")
   });
 
-  it("code sets the gap status from the category", () => {
-    expect(gapStatus("profile_normal", true)).toBe("needs_input");
-    expect(gapStatus("soft_skill", true)).toBe("needs_input");
-    expect(gapStatus("other_field_with_hint", true)).toBe("needs_input");
-    expect(gapStatus("other_field_no_hint", true)).toBe("not_shown");
+  it("code applies Dev's one rule: not shown only in 2 cases", () => {
+    const matchOk = { profileClear: true, fieldsMatch: true, hasHint: false };
+    const otherField = { profileClear: true, fieldsMatch: false, hasHint: false };
+    // 1. Named item: no hint → not shown; real hint → ask.
+    expect(gapStatus("named_item", matchOk)).toBe("not_shown");
+    expect(gapStatus("named_item", { ...matchOk, hasHint: true })).toBe("needs_input");
+    // 2. Core work of the job's field: not shown only when the fields don't match, even with a hint.
+    expect(gapStatus("job_field_core", otherField)).toBe("not_shown");
+    expect(gapStatus("job_field_core", { ...otherField, hasHint: true })).toBe("not_shown");
+    expect(gapStatus("job_field_core", matchOk)).toBe("needs_input");
+    // Everything else: ask, even when the fields don't match.
+    for (const c of ["soft_skill", "profile_normal", "other"] as const) {
+      expect(gapStatus(c, otherField)).toBe("needs_input");
+    }
     // Fresher / unclear profile: always ask.
-    expect(gapStatus("other_field_no_hint", false)).toBe("needs_input");
+    expect(gapStatus("named_item", { ...otherField, profileClear: false })).toBe("needs_input");
+    expect(gapStatus("job_field_core", { ...otherField, profileClear: false })).toBe("needs_input");
   });
 
   it("field note: only when fields differ AND the profile is clear", () => {

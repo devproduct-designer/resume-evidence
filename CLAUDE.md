@@ -34,22 +34,17 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 
 ## Needs your input vs Not shown
 - Profile = the current designation on the resume. Older roles still count as proof or hints.
-- The AI never picks Needs your input / Not shown. For each gap it gives a category, and the CODE sets the status:
-  - profile_normal, soft_skill, other_field_with_hint → Needs your input
-  - other_field_no_hint → Not shown
-  - Fresher or unclear profile → always Needs your input
-  - profile_normal means only the basic, everyday skills of the person's OWN role (from the resume), never just of the job's role. A specific tool, platform or process (Amazon FBA, quick commerce, a named WMS, SAP, Figma) is never profile_normal by itself: it needs a real hint line, otherwise other_field_no_hint → Not shown.
-  - "Process" means a named method or platform (Amazon FBA, Six Sigma), never everyday tasks like picking, packing or dispatch.
-  - Mixed requirement (everyday task + named platform, e.g. "Pack and dispatch replenishment stock to dark store and quick commerce platforms"): the everyday part decides → Needs your input. The user then says what they actually did, and the draft uses only their words.
-  - other_field_with_hint must quote the resume line that hints at it (`hint_line`). The code checks the line is really in the resume. No real line → no hint → Not shown. The hint line is data only, never shown in the UI.
-  - The category is saved on the card (`gapCategory`) and in the eval report.
-- What the categories mean, when no resume line shows a requirement:
-  - A normal part of that profile (a skill people in this role usually use) → Needs your input.
-  - Soft skills (communication, attention to detail, judgment, etc.) → always Needs your input.
-  - Clearly far from the profile (a different field), no hint anywhere in the resume → Not shown. This is the ONLY case for Not shown.
-  - A different field, but the resume hints at it, even weakly → Needs your input.
-  - Fresher or unclear profile → Needs your input.
-  - Unsure between Needs your input and Not shown → Needs your input. Unsure between Shown and a lower status → the lower one.
+- One general rule. Not shown ONLY in 2 cases:
+  1. A named tool, platform, certification or industry (e.g. Amazon FBA, SAP, Figma, D2C / e-commerce) with no hint line in the resume.
+  2. fields_match is false AND the requirement is core work of the job's field (not a soft skill, not normal for the person's own role). Not shown even if a weak hint exists.
+- Everything else is Needs your input: weak hints, languages, everyday work, soft skills. If unsure, Needs your input. Fresher or unclear profile → always Needs your input.
+- The CODE applies this rule, so the AI judges as little as possible. The AI only says what KIND of requirement a gap is (`gapCategory`, saved on the card and in the eval report):
+  - soft_skill · profile_normal (everyday work of the person's OWN role) · named_item · job_field_core (core work of the job's field, not everyday for the person) · other (languages, unsure, anything else)
+  - Code: named_item without a real hint line → Not shown; job_field_core while fields_match is false → Not shown; everything else → Needs your input.
+- Mixed requirement (everyday task + named platform, e.g. "Pack and dispatch replenishment stock to dark store and quick commerce platforms"): the everyday part decides → Needs your input. The user then says what they actually did, and the draft uses only their words.
+- Everyday tasks (picking, packing, dispatch) are never a named item. "Process" means a named method or platform (Amazon FBA, Six Sigma).
+- A named item's hint line (`hintLine`) must be a real resume line; the code checks it. No real line → no hint. The hint line is data only, never shown in the UI.
+- Unsure between Shown and a lower status → the lower one.
 - The profile never makes anything Shown. Shown always needs an exact resume line.
 - Field match: the check also returns resume field, job field and whether they match. If they don't (and the profile is clear, so never for freshers), the results show a note at the top: "Your resume is for a different kind of role than this job." / "I tailor your resume to a job post, using only what you've done. I don't rewrite it for a new field. For a closer match, use a resume that fits this role." It never blocks the results and is never part of the count (like blocker flags). Copy in `components/s4Copy.ts`.
 

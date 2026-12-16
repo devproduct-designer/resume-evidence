@@ -31,16 +31,16 @@ export type EvalCase = {
 };
 
 /*
-  The profile rules (CLAUDE.md "Needs your input vs Not shown") decide the gaps:
-  ASK = normal part of the profile, a soft skill, any hint (even weak), or unsure.
-  OTHER_FIELD = clearly a different field with no hint: the only Not shown.
+  Dev's one general rule (CLAUDE.md "Needs your input vs Not shown"):
+  OTHER_FIELD (not shown) = a named item with no hint line, or core work of
+  the job's field when the fields don't match. ASK (needs input) = the rest.
 */
 const ASK: CardStatus[] = ["needs_input"];
 const OTHER_FIELD: CardStatus[] = ["not_shown"];
 const NORMAL: GapCategory[] = ["profile_normal"];
 const SOFT: GapCategory[] = ["soft_skill"];
-const HINT: GapCategory[] = ["other_field_with_hint"];
-const NO_HINT: GapCategory[] = ["other_field_no_hint"];
+const NAMED: GapCategory[] = ["named_item"];
+const CORE: GapCategory[] = ["job_field_core"];
 
 export const ASTROTALK: EvalCase = {
   name: "Astrotalk (compliance / interviews)",
@@ -67,36 +67,36 @@ About Company: Astrotalk is an online platform for astrology consultation. Users
     {
       line: "Call astrologers to schedule interviews.",
       mustHave: false,
-      statuses: ASK,
-      categories: HINT,
-      why: "Hiring task, different field. Daily vendor follow-ups are a weak hint → ask.",
+      statuses: OTHER_FIELD,
+      categories: CORE,
+      why: "Core work of the job's field; fields don't match → not shown, even with a weak hint (Dev).",
     },
     {
       line: "Conduct interviews and evaluate astrologers based on defined criteria.",
       mustHave: false,
       statuses: OTHER_FIELD,
-      categories: NO_HINT,
-      why: "Interviewing is a different field, nothing hints at it.",
+      categories: CORE,
+      why: "Core work of the job's field; fields don't match → not shown, even with a weak hint (Dev).",
     },
     {
       line: "Audit Astromall compliance cases and identify policy violations.",
       mustHave: false,
       statuses: OTHER_FIELD,
-      categories: NO_HINT,
-      why: "Compliance auditing is a different field; reconciling stock counts is not a hint → not shown (Dev).",
+      categories: CORE,
+      why: "Core work of the job's field; fields don't match → not shown, even with a weak hint (Dev).",
     },
     {
       line: "Connect with astrologers regarding compliance-related cases and communicate necessary actions.",
       mustHave: false,
-      statuses: ASK,
-      categories: HINT,
-      why: "Different field. Following up with vendors is a weak hint → ask.",
+      statuses: OTHER_FIELD,
+      categories: CORE,
+      why: "Core work of the job's field; fields don't match → not shown, even with a weak hint (Dev).",
     },
     {
       line: "Maintain proper records and track the status of assigned cases.",
       mustHave: false,
       statuses: ASK,
-      categories: ["profile_normal", "other_field_with_hint"],
+      categories: ["profile_normal", "other"],
       why: "Never shown: a tracker is a similar format, not the same task (the old r5 error). Tracking late deliveries and documenting steps hint at it → ask.",
     },
     { line: "Good communication and interpersonal skills.", mustHave: true, statuses: ASK, categories: SOFT, why: "Soft skill." },
@@ -179,7 +179,7 @@ Additional Requirement
 * AI Adaptability`,
   expected: [
     { line: "Manage picking, packing and quality checks", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
-    { line: "Prepare inbound FBA shipments", mustHave: false, statuses: OTHER_FIELD, categories: NO_HINT, why: "Named platform/process (Amazon FBA), no hint line in the resume → not shown (Dev)." },
+    { line: "Prepare inbound FBA shipments", mustHave: false, statuses: OTHER_FIELD, categories: NAMED, why: "Named platform, no hint line → not shown (Dev)." },
     { line: "Pack and dispatch replenishment stock to dark store and quick commerce platforms on schedule", mustHave: false, statuses: ASK, categories: NORMAL, why: "Mixed: everyday task (pack and dispatch) + named platform. The everyday part decides → ask (Dev)." },
     {
       line: "Maintain accurate stock counts and flag replenishment needs before stockout occurs",
@@ -188,7 +188,7 @@ Additional Requirement
       categories: NORMAL,
       why: "Two parts: stock counts are shown, flagging replenishment is not → not all parts → ask.",
     },
-    { line: "Follow platform-specific packaging and labelling requirements for each quick commerce partners", mustHave: false, statuses: OTHER_FIELD, categories: NO_HINT, why: "Named platform/process (platform packaging rules), no hint line in the resume → not shown (Dev)." },
+    { line: "Follow platform-specific packaging and labelling requirements for each quick commerce partners", mustHave: false, statuses: OTHER_FIELD, categories: NAMED, why: "Named platform, no hint line → not shown (Dev)." },
     { line: "Maintain bin-level inventory accuracy – every SKU in its correct location, every unit accounted for", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
     {
       line: "Support periodic full warehouse audits and stock reconciliation exercises",
@@ -221,15 +221,16 @@ Additional Requirement
       line: "Proficiency in Google Workspace and Microsoft Office",
       mustHave: true,
       statuses: ASK,
-      categories: ["profile_normal", "other_field_with_hint"],
-      why: "Not in Dev's list. Two parts: Excel shows Microsoft Office, nothing shows Google Workspace → ask.",
+      categories: ["profile_normal", "named_item"],
+      why: "Not in Dev's list. Named tools with a hint line (Excel), or everyday work. Two parts: Excel shows Microsoft Office, nothing shows Google Workspace → ask.",
     },
     { line: "Ability to manage multiple priorities simultaneously", mustHave: true, statuses: ASK, categories: SOFT, why: "Soft skill." },
     {
       line: "Fluency in English and Hindi",
       mustHave: true,
       statuses: ASK,
-      why: "Languages aren't covered by the rules. The resume is in English and based in Delhi: a hint; unsure → ask.",
+      categories: ["other", "soft_skill"],
+      why: "Language → other → ask (Dev).",
     },
     { line: "Detail oriented – you catch errors before they leave the warehouse", mustHave: true, statuses: ASK, categories: SOFT, why: "Soft skill." },
     {
@@ -239,15 +240,15 @@ Additional Requirement
       categories: NORMAL,
       why: "Every line is warehouse work (shown is fair), or a normal part of the profile (ask). Never not shown.",
     },
-    { line: "Prior experience in D2C, e-commerce or startup", mustHave: false, statuses: ["needs_input", "not_shown"], why: "Not in Dev's list: retail order work is a hint, or nothing. Dev to decide." },
-    { line: "Familiarity with inbound FBA preparation", mustHave: false, statuses: OTHER_FIELD, categories: NO_HINT, why: "Named platform/process (Amazon FBA), no hint line in the resume → not shown (Dev)." },
-    { line: "Familiarity with quick commerce fulfilment", mustHave: false, statuses: OTHER_FIELD, categories: NO_HINT, why: "Named platform/process (quick commerce), no hint line in the resume → not shown (Dev)." },
+    { line: "Prior experience in D2C, e-commerce or startup", mustHave: false, statuses: OTHER_FIELD, categories: NAMED, why: "Named industry, no hint line → not shown (Dev)." },
+    { line: "Familiarity with inbound FBA preparation", mustHave: false, statuses: OTHER_FIELD, categories: NAMED, why: "Named platform, no hint line → not shown (Dev)." },
+    { line: "Familiarity with quick commerce fulfilment", mustHave: false, statuses: OTHER_FIELD, categories: NAMED, why: "Named platform, no hint line → not shown (Dev)." },
     {
       line: "Working knowledge of any WMS (Warehouse Management System) or order management platform",
       mustHave: false,
       statuses: ASK,
-      categories: HINT,
-      why: "The SQL-on-warehouse-tables line counts as a hint → ask (Dev).",
+      categories: NAMED,
+      why: "Named system with a hint line: the SQL-on-warehouse-tables line counts as a hint → ask (Dev).",
     },
     { line: "AI Adaptability", mustHave: false, statuses: ASK, categories: SOFT, why: "Adaptability is a soft skill." },
   ],

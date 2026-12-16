@@ -27,8 +27,8 @@ export const RequirementsAnswer = z.object({
 });
 export type RequirementsAnswer = z.infer<typeof RequirementsAnswer>;
 
-// Why a requirement is a gap (Dev's 4 categories). Code turns it into a status.
-export const GAP_CATEGORIES = ["profile_normal", "soft_skill", "other_field_with_hint", "other_field_no_hint"] as const;
+// What KIND of requirement a gap is: a fact, not a status. Code turns it into a status (guard.ts gapStatus).
+export const GAP_CATEGORIES = ["soft_skill", "profile_normal", "named_item", "job_field_core", "other"] as const;
 
 // Stage 2: who the resume is for (profile), then one match per requirement.
 export const MatchAnswer = z.object({
@@ -46,7 +46,7 @@ export const MatchAnswer = z.object({
       status: z.enum(["shown", "related", "gap"]),
       resume_line: z.string(), // "" when there is no line
       gap_category: z.enum(GAP_CATEGORIES), // for every requirement (fallback if a quoted line is rejected)
-      hint_line: z.string(), // the resume line that hints at it (other_field_with_hint), "" otherwise. Checked by code.
+      hint_line: z.string(), // named_item only: the resume line that hints at it, "" otherwise. Checked by code.
     }),
   ),
 });

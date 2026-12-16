@@ -18,13 +18,13 @@ export type Blocker = {
 // The 4 card statuses from CLAUDE.md. "related" is only set later, in the gap loop.
 export type CardStatus = "shown" | "related" | "needs_input" | "not_shown";
 
-// Why it's a gap, from the AI (see CLAUDE.md). The status comes from it in code.
-export type GapCategory = "profile_normal" | "soft_skill" | "other_field_with_hint" | "other_field_no_hint";
+// What kind of requirement a gap is, from the AI (see CLAUDE.md). The status comes from it in code.
+export type GapCategory = "soft_skill" | "profile_normal" | "named_item" | "job_field_core" | "other";
 
 export type Card = Requirement & {
   status: CardStatus;
   gapCategory: GapCategory | null; // null for Shown cards and missing answers
-  // The resume line that hints at it (other_field_with_hint), checked to be real.
+  // The resume line that hints at a named item, checked to be real.
   // DATA ONLY: never shown in the UI (Dev's rule).
   hintLine: string | null;
   resumeLine: string | null; // Shown: the resume line, word for word
