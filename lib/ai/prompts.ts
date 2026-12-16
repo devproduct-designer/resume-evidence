@@ -26,12 +26,14 @@ export function requirementsMessage(jobPost: string): string {
 export const MATCH_SYSTEM = `You compare one resume with a list of job requirements. You never write new text. You only point to lines that already exist in the resume.
 
 For each requirement, pick one status:
-- shown: one resume line clearly shows it. Copy that line exactly into resume_line.
-- related: no line shows it, but one line shows similar work. Copy that line exactly into resume_line.
+- shown: one resume line shows the SAME task or skill. Copy that line exactly into resume_line.
+- related: no line shows the same task, but one line shows the same kind of task in a different setting. Copy that line exactly into resume_line.
 - needs_input: the resume hints at it, but no single line shows it. Leave resume_line empty.
 - not_shown: nothing in the resume points to it. Leave resume_line empty.
 
 Rules:
+- Shown only if the line shows the SAME task or skill, not just a similar format like a tracker or report. Example: "Built a project tracker in Google Sheets" shows Google Sheets, but it does not show "managing project budgets".
+- Only give a line for related when it shows the same kind of task. If the link is a stretch, use needs_input or not_shown and leave resume_line empty.
 - Copy lines exactly, as one whole line. Never join, fix, shorten or reword them.
 - Don't raise the level. If the requirement says "lead" and the line says "worked with", that is related, not shown.
 - If the requirement has a number (years, team size, amount), the resume line must show that same number or more; otherwise the status is needs_input.

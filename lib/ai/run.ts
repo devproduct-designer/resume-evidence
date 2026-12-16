@@ -21,6 +21,11 @@ export function isLive(): boolean {
   return process.env.AI_MODE === "live";
 }
 
+// "low" unless AI_EFFORT=medium is set on the server (for comparing quality).
+function effort(): "low" | "medium" {
+  return process.env.AI_EFFORT === "medium" ? "medium" : "low";
+}
+
 // An error the browser understands. Never carries user text.
 export class AiError extends Error {
   constructor(public kind: ErrorKind) {
@@ -53,8 +58,8 @@ async function askLive<T extends z.ZodType>(
         max_tokens: MAX_TOKENS,
         system,
         messages: [{ role: "user", content: message }],
-        // effort low: quick, simple task. format: the answer must fit our shape.
-        output_config: { effort: "low", format: zodOutputFormat(shape) },
+        // effort: low by default (quick, simple task). format: the answer must fit our shape.
+        output_config: { effort: effort(), format: zodOutputFormat(shape) },
       },
       { signal },
     );
@@ -62,7 +67,7 @@ async function askLive<T extends z.ZodType>(
     throw toAiError(error);
   }
 
-  trackUsage(stage, response.usage); // numbers only
+  trackUsage(stage, response.usage, effort()); // numbers only
   // Refused, or cut off before the answer finished → not a usable answer.
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
     track(`ai_stop_${response.stop_reason}`);

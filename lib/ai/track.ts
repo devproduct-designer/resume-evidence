@@ -14,8 +14,8 @@ export function trackAll(counts: Record<string, number>) {
 }
 
 // Token use of one AI call (numbers only), to check the cost estimate.
-export function trackUsage(stage: string, usage: { input_tokens: number; output_tokens: number }) {
+export function trackUsage(stage: string, usage: { input_tokens: number; output_tokens: number }, effort: string) {
   console.info(
-    JSON.stringify({ event: "ai_usage", stage, input_tokens: usage.input_tokens, output_tokens: usage.output_tokens }),
+    JSON.stringify({ event: "ai_usage", stage, effort, input_tokens: usage.input_tokens, output_tokens: usage.output_tokens }),
   );
 }
