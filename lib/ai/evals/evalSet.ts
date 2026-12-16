@@ -188,7 +188,7 @@ Additional Requirement
       categories: NORMAL,
       why: "Two parts: stock counts are shown, flagging replenishment is not → not all parts → ask.",
     },
-    { line: "Follow platform-specific packaging and labelling requirements for each quick commerce partners", mustHave: false, statuses: OTHER_FIELD, categories: NAMED, why: "Named platform, no hint line → not shown (Dev)." },
+    { line: "Follow platform-specific packaging and labelling requirements for each quick commerce partners", mustHave: false, statuses: ASK, why: "Mixed: everyday task (packaging, labelling) + named platform. The everyday part decides → ask (Dev)." },
     { line: "Maintain bin-level inventory accuracy – every SKU in its correct location, every unit accounted for", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
     {
       line: "Support periodic full warehouse audits and stock reconciliation exercises",

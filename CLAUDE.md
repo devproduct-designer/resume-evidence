@@ -45,6 +45,7 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - Everyday tasks (picking, packing, dispatch) are never a named item. "Process" means a named method or platform (Amazon FBA, Six Sigma).
 - A named item's hint line (`hintLine`) must be a real resume line; the code checks it. No real line → no hint. The hint line is data only, never shown in the UI.
 - Unsure between Shown and a lower status → the lower one.
+- Eval status for v1 (fixed eval set in `lib/ai/evals`, `npm run eval`): the "must" checks pass: no invented lines, all requirements found, Shown only from real lines, named tools and other-field work stable. Borderline flips (like WMS: needs input in some runs, not shown in others) are accepted for v1. Tune them in v2, after the 5-user test.
 - The profile never makes anything Shown. Shown always needs an exact resume line.
 - Field match: the check also returns resume field, job field and whether they match. If they don't (and the profile is clear, so never for freshers), the results show a note at the top: "Your resume is for a different kind of role than this job." / "I tailor your resume to a job post, using only what you've done. I don't rewrite it for a new field. For a closer match, use a resume that fits this role." It never blocks the results and is never part of the count (like blocker flags). Copy in `components/s4Copy.ts`.
 
