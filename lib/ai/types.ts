@@ -21,7 +21,9 @@ export type CardStatus = "shown" | "related" | "needs_input" | "not_shown";
 export type Card = Requirement & {
   status: CardStatus;
   resumeLine: string | null; // Shown: the resume line, word for word
-  suggestion: string | null; // Needs input: a resume line with similar work, for the user to confirm
+  // A resume line with the same kind of work (AI "related"). FOR EVALS ONLY:
+  // v1 never shows it on a card (CLAUDE.md). Needs-input cards just ask.
+  suggestion: string | null;
 };
 
 export type RequirementsResult = { requirements: Requirement[]; blockers: Blocker[] };

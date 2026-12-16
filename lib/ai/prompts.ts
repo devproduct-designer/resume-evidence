@@ -32,7 +32,8 @@ For each requirement, pick one status:
 - not_shown: nothing in the resume points to it. Leave resume_line empty.
 
 Rules:
-- The same task in different words counts as shown. Example: "reconciled monthly stock counts" shows "stock reconciliation".
+- The same task in different words counts as shown. Example: "ran weekly Python classes for 20 students" shows "teaching Python".
+- If a requirement has more than one part, the line must show all parts to be shown. Otherwise the status is needs_input. Example: "Excel and Tableau" needs a line that shows both.
 - A similar format is not the same task. Shown only if the line shows the SAME task or skill, not just a similar format like a tracker or report. Example: "Built a project tracker in Google Sheets" shows Google Sheets, but it does not show "managing project budgets".
 - Only give a line for related when it shows the same kind of task. If the link is a stretch, use needs_input or not_shown and leave resume_line empty.
 - Copy lines exactly, as one whole line. Never join, fix, shorten or reword them.

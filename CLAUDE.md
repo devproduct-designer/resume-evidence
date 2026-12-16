@@ -23,6 +23,7 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - shown + related + needs input + not shown = total. The same numbers appear in the chat, the board, the section headings, "View all (n)", the header pill and the Ready screen.
 - A card becomes Shown only after the user taps "Looks right ✓". "Similar work" answers become Related work added and are NOT counted in "x of 12 shown".
 - "I haven't done this" → No → the card stays Not shown and nothing is added.
+- v1 shows no AI suggestions on cards. The AI's "similar work" line is kept in the data (`suggestion`) for evals only; Needs-your-input cards just ask.
 - If the user adds 0 lines, the resume stays exactly as it was. Never fill lines in by default.
 - A Shown card quotes the resume line word for word.
 - A newly added line is shown with a green highlight on its card (no "Added" pill). Must-have pills stay.
