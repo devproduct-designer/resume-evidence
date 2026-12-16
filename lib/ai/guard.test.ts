@@ -8,7 +8,9 @@ import {
   guardRequirements,
   isWholeResumeLine,
   saysMustHave,
+  uncoveredRequirementLines,
 } from "./guard";
+import { EVAL_CASES } from "./evals/evalSet";
 import type { Requirement } from "./types";
 
 // A job post written as a paragraph, not bullets.
@@ -132,6 +134,28 @@ describe("must-have", () => {
     expect(saysMustHave(post, "SQL", 4)).toBe(true);
     expect(saysMustHave(post, "Python", 7)).toBe(false);
   });
+});
+
+describe("coverage (eval set job posts, no AI)", () => {
+  for (const c of EVAL_CASES) {
+    const all = c.expected.map((e) => e.line);
+
+    it(`${c.name}: every requirement line is a requirement line`, () => {
+      // Nothing quoted → every expected line (and only those) is uncovered.
+      expect(uncoveredRequirementLines(c.jobPost, []).sort()).toEqual([...all].sort());
+    });
+
+    it(`${c.name}: all quoted → 0 uncovered; one skipped → 1`, () => {
+      expect(uncoveredRequirementLines(c.jobPost, all)).toEqual([]);
+      expect(uncoveredRequirementLines(c.jobPost, all.slice(1))).toEqual([all[0]]);
+    });
+
+    it(`${c.name}: must-have matches the expected tags`, () => {
+      for (const e of c.expected) {
+        expect(saysMustHave(c.jobPost, e.line, findJobPostSpan(c.jobPost, e.line)), e.line).toBe(e.mustHave);
+      }
+    });
+  }
 });
 
 describe("resume line", () => {
