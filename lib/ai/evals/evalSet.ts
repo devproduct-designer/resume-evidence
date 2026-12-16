@@ -81,9 +81,9 @@ About Company: Astrotalk is an online platform for astrology consultation. Users
     {
       line: "Audit Astromall compliance cases and identify policy violations.",
       mustHave: false,
-      statuses: ASK,
-      categories: HINT,
-      why: "Compliance is a different field. Reconciling stock counts is a weak hint at auditing → ask.",
+      statuses: OTHER_FIELD,
+      categories: NO_HINT,
+      why: "Compliance auditing is a different field; reconciling stock counts is not a hint → not shown (Dev).",
     },
     {
       line: "Connect with astrologers regarding compliance-related cases and communicate necessary actions.",
@@ -180,7 +180,7 @@ Additional Requirement
   expected: [
     { line: "Manage picking, packing and quality checks", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
     { line: "Prepare inbound FBA shipments", mustHave: false, statuses: OTHER_FIELD, categories: NO_HINT, why: "Named platform/process (Amazon FBA), no hint line in the resume → not shown (Dev)." },
-    { line: "Pack and dispatch replenishment stock to dark store and quick commerce platforms on schedule", mustHave: false, statuses: OTHER_FIELD, categories: NO_HINT, why: "Named platform/process (quick commerce), no hint line in the resume → not shown (Dev)." },
+    { line: "Pack and dispatch replenishment stock to dark store and quick commerce platforms on schedule", mustHave: false, statuses: ASK, categories: NORMAL, why: "Mixed: everyday task (pack and dispatch) + named platform. The everyday part decides → ask (Dev)." },
     {
       line: "Maintain accurate stock counts and flag replenishment needs before stockout occurs",
       mustHave: false,
@@ -245,9 +245,9 @@ Additional Requirement
     {
       line: "Working knowledge of any WMS (Warehouse Management System) or order management platform",
       mustHave: false,
-      statuses: OTHER_FIELD,
-      categories: NO_HINT,
-      why: "A WMS is a named system; no line hints at it → not shown (Dev). If the AI quotes the SQL line as a hint, this shows up as wrong.",
+      statuses: ASK,
+      categories: HINT,
+      why: "The SQL-on-warehouse-tables line counts as a hint → ask (Dev).",
     },
     { line: "AI Adaptability", mustHave: false, statuses: ASK, categories: SOFT, why: "Adaptability is a soft skill." },
   ],

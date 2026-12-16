@@ -39,6 +39,8 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
   - other_field_no_hint → Not shown
   - Fresher or unclear profile → always Needs your input
   - profile_normal means only the basic, everyday skills of the person's OWN role (from the resume), never just of the job's role. A specific tool, platform or process (Amazon FBA, quick commerce, a named WMS, SAP, Figma) is never profile_normal by itself: it needs a real hint line, otherwise other_field_no_hint → Not shown.
+  - "Process" means a named method or platform (Amazon FBA, Six Sigma), never everyday tasks like picking, packing or dispatch.
+  - Mixed requirement (everyday task + named platform, e.g. "Pack and dispatch replenishment stock to dark store and quick commerce platforms"): the everyday part decides → Needs your input. The user then says what they actually did, and the draft uses only their words.
   - other_field_with_hint must quote the resume line that hints at it (`hint_line`). The code checks the line is really in the resume. No real line → no hint → Not shown. The hint line is data only, never shown in the UI.
   - The category is saved on the card (`gapCategory`) and in the eval report.
 - What the categories mean, when no resume line shows a requirement:
