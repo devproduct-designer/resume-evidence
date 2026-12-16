@@ -26,10 +26,14 @@ function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-// "low" unless AI_EFFORT=medium is set on the server (for comparing quality).
-function effort(): "low" | "medium" {
-  return process.env.AI_EFFORT === "medium" ? "medium" : "low";
-}
+/*
+  Effort per stage (decided from the live comparison, 2026-12-16):
+  - requirements: low. Listed every requirement; medium once skipped one.
+  - match: medium. Fixed the over-generous and over-strict matches.
+  Fixed in code on purpose; AI_EFFORT is no longer read.
+*/
+const EFFORT = { requirements: "low", match: "medium" } as const;
+type Stage = keyof typeof EFFORT;
 
 // An error the browser understands. Never carries user text.
 export class AiError extends Error {
@@ -49,7 +53,7 @@ function getClient(): Anthropic {
 }
 
 async function askLive<T extends z.ZodType>(
-  stage: string,
+  stage: Stage,
   system: string,
   message: string,
   shape: T,
@@ -63,8 +67,8 @@ async function askLive<T extends z.ZodType>(
         max_tokens: MAX_TOKENS,
         system,
         messages: [{ role: "user", content: message }],
-        // effort: low by default (quick, simple task). format: the answer must fit our shape.
-        output_config: { effort: effort(), format: zodOutputFormat(shape) },
+        // effort: per stage (above). format: the answer must fit our shape.
+        output_config: { effort: EFFORT[stage], format: zodOutputFormat(shape) },
       },
       { signal },
     );
@@ -72,7 +76,7 @@ async function askLive<T extends z.ZodType>(
     throw toAiError(error);
   }
 
-  trackUsage(stage, response.usage, effort()); // numbers only
+  trackUsage(stage, response.usage, EFFORT[stage]); // numbers only
   // Refused, or cut off before the answer finished → not a usable answer.
   if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
     track(`ai_stop_${response.stop_reason}`);
