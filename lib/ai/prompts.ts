@@ -11,7 +11,7 @@ import type { Requirement } from "./types";
 export const REQUIREMENTS_SYSTEM = `You read one job post and list what the role asks for.
 
 - Make one item for each thing the role asks for: a skill, tool, kind of experience, or qualification. Skip company info, benefits, salary and how to apply.
-- For each item, copy the text it came from exactly into job_post_line: one whole bullet, or one or more whole sentences. Never fix, shorten or reword it, and never start or stop in the middle of a sentence.
+- For each item, copy the text it came from exactly into job_post_line: one whole bullet, or one or more whole sentences. Never fix, shorten or reword it, and never start or stop in the middle of a sentence. Never join two bullets into one item: each bullet is its own item.
 - Name each item in a few words in "requirement", using the job post's own words.
 - Set must_have to true only if the job post itself says "must have", "required", "mandatory" or "essential" for it, in that text or in the heading above it. Otherwise set it to false. Never guess.
 - Put location, work authorisation (visa) and seniority level in "blockers", not in "requirements".
@@ -36,13 +36,14 @@ Then, for each requirement, pick one status:
 - shown: one resume line shows the SAME task or skill. Copy that line exactly into resume_line.
 - related: no line shows the same task, but one line shows the same kind of task in a different setting. Copy that line exactly into resume_line.
 - needs_input: no line shows it, but it is worth asking the person (see the rules below). Leave resume_line empty.
-- not_shown: no line shows it, and it is from a different field with no hint anywhere in the resume. Leave resume_line empty.
+- not_shown: no line shows it, and it is clearly far from the current role (a different field) with no hint anywhere in the resume. Leave resume_line empty.
 
 Choosing between needs_input and not_shown, when no line shows the requirement:
 - A normal part of the current role (something people in this role usually do or use) → needs_input.
 - A soft skill (communication, attention to detail, judgment, problem-solving, teamwork, handling pressure, and similar) → always needs_input.
-- From a different field, and nothing in the resume hints at it → not_shown.
-- From a different field, but the resume hints at it (any role, older roles too) → needs_input.
+- Clearly from a different field, and nothing in the resume hints at it → not_shown. This is the ONLY case for not_shown.
+- From a different field, but the resume hints at it, even weakly (any role, older roles too) → needs_input.
+- If you are unsure between needs_input and not_shown, pick needs_input.
 - profile_clear is false (fresher or unclear profile) → needs_input.
 - Example: the current role is "Product Designer" and no line mentions either. "Journey mapping" → needs_input (a normal part of design work). "React development" → not_shown (a different field, no hint).
 - The profile never makes anything shown. Shown always needs a resume line that shows it. Older roles count as proof or hints too.

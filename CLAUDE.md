@@ -29,15 +29,17 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - A newly added line is shown with a green highlight on its card (no "Added" pill). Must-have pills stay.
 - Blocker flags (location, work authorisation, level) sit above the gap cards and are never part of the count.
 - Not shown cards offer "I've done this", which opens the gap loop for that card.
+- A job-post line is either a requirement card or a blocker flag, never both (the card stays).
 
 ## Needs your input vs Not shown
 - Profile = the current designation on the resume. Older roles still count as proof or hints.
 - When no resume line shows a requirement:
   - A normal part of that profile (a skill people in this role usually use) → Needs your input.
   - Soft skills (communication, attention to detail, judgment, etc.) → always Needs your input.
-  - A different field, no hint anywhere in the resume → Not shown.
-  - A different field, but the resume hints at it → Needs your input.
+  - Clearly far from the profile (a different field), no hint anywhere in the resume → Not shown. This is the ONLY case for Not shown.
+  - A different field, but the resume hints at it, even weakly → Needs your input.
   - Fresher or unclear profile → Needs your input.
+  - Unsure between Needs your input and Not shown → Needs your input. Unsure between Shown and a lower status → the lower one.
 - The profile never makes anything Shown. Shown always needs an exact resume line.
 - Field match: the check also returns resume field, job field and whether they match. If they don't (and the profile is clear, so never for freshers), the results show a note at the top: "Your resume is for a different kind of role than this job." / "I tailor your resume to a job post, using only what you've done. I don't rewrite it for a new field. For a closer match, use a resume that fits this role." It never blocks the results and is never part of the count (like blocker flags). Copy in `components/s4Copy.ts`.
 

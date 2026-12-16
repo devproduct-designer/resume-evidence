@@ -30,14 +30,12 @@ export type EvalCase = {
 };
 
 /*
-  The profile rules (CLAUDE.md "Needs your input vs Not shown") decide most gaps:
-  ASK = normal part of the profile, a soft skill, or a hint in the resume.
-  OTHER_FIELD = a different field with no hint.
-  FUZZY = a fair reader could go either way (the hint is weak).
+  The profile rules (CLAUDE.md "Needs your input vs Not shown") decide the gaps:
+  ASK = normal part of the profile, a soft skill, any hint (even weak), or unsure.
+  OTHER_FIELD = clearly a different field with no hint: the only Not shown.
 */
 const ASK: CardStatus[] = ["needs_input"];
 const OTHER_FIELD: CardStatus[] = ["not_shown"];
-const FUZZY: CardStatus[] = ["needs_input", "not_shown"];
 
 export const ASTROTALK: EvalCase = {
   name: "Astrotalk (compliance / interviews)",
@@ -64,8 +62,8 @@ About Company: Astrotalk is an online platform for astrology consultation. Users
     {
       line: "Call astrologers to schedule interviews.",
       mustHave: false,
-      statuses: FUZZY,
-      why: "Hiring task, different field. Daily vendor follow-ups are a weak hint.",
+      statuses: ASK,
+      why: "Hiring task, different field. Daily vendor follow-ups are a weak hint → ask.",
     },
     {
       line: "Conduct interviews and evaluate astrologers based on defined criteria.",
@@ -76,14 +74,14 @@ About Company: Astrotalk is an online platform for astrology consultation. Users
     {
       line: "Audit Astromall compliance cases and identify policy violations.",
       mustHave: false,
-      statuses: FUZZY,
-      why: "Compliance is a different field. Reconciling stock counts is a weak hint at auditing.",
+      statuses: ASK,
+      why: "Compliance is a different field. Reconciling stock counts is a weak hint at auditing → ask.",
     },
     {
       line: "Connect with astrologers regarding compliance-related cases and communicate necessary actions.",
       mustHave: false,
-      statuses: FUZZY,
-      why: "Different field. Following up with vendors is a weak hint.",
+      statuses: ASK,
+      why: "Different field. Following up with vendors is a weak hint → ask.",
     },
     {
       line: "Maintain proper records and track the status of assigned cases.",
@@ -215,8 +213,8 @@ Additional Requirement
     {
       line: "Fluency in English and Hindi",
       mustHave: true,
-      statuses: FUZZY,
-      why: "Languages aren't covered by the rules. The resume is in English and based in Delhi: a hint, or nothing.",
+      statuses: ASK,
+      why: "Languages aren't covered by the rules. The resume is in English and based in Delhi: a hint; unsure → ask.",
     },
     { line: "Detail oriented – you catch errors before they leave the warehouse", mustHave: true, statuses: ASK, why: "Soft skill." },
     {

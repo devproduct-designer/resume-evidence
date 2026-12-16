@@ -35,6 +35,7 @@ type LineResult = {
   line: string; // expected job-post line
   status: string; // "missing" if no requirement quoted it
   resumeLine: string | null; // Shown: the quoted line
+  suggestion: string | null; // AI "related" line (data only, never shown in v1)
   ok: boolean; // status is one the eval set accepts
 };
 
@@ -68,10 +69,10 @@ async function runOnce(c: EvalCase, run: number): Promise<RunReport> {
   for (const e of c.expected) {
     const card = cards.find((k) => coversLine(k.jobPostLine, e.line));
     if (!card) {
-      lines.push({ line: e.line, status: "missing", resumeLine: null, ok: false });
+      lines.push({ line: e.line, status: "missing", resumeLine: null, suggestion: null, ok: false });
       continue;
     }
-    lines.push({ line: e.line, status: card.status, resumeLine: card.resumeLine, ok: e.statuses.includes(card.status) });
+    lines.push({ line: e.line, status: card.status, resumeLine: card.resumeLine, suggestion: card.suggestion, ok: e.statuses.includes(card.status) });
     if (card.mustHave !== e.mustHave) mustHaveWrong.push(e.line);
   }
 

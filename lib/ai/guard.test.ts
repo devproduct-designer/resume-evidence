@@ -8,11 +8,14 @@ import {
   guardRequirements,
   isWholeResumeLine,
   saysMustHave,
+  skippedLinesAsJobPost,
   toFit,
   uncoveredRequirementLines,
+  addMissedRequirements,
+  dropDuplicateBlockers,
 } from "./guard";
-import { EVAL_CASES } from "./evals/evalSet";
-import type { Requirement } from "./types";
+import { ASTROTALK, EVAL_CASES, SCRUBSY } from "./evals/evalSet";
+import type { Blocker, Requirement } from "./types";
 
 // A job post written as a paragraph, not bullets.
 const PARAGRAPH_POST = `Data Analyst
@@ -157,6 +160,44 @@ describe("coverage (eval set job posts, no AI)", () => {
       }
     });
   }
+});
+
+describe("stage 1 fixes: re-ask and duplicate blockers", () => {
+  const all = ASTROTALK.expected.map((e) => e.line);
+  const item = (line: string, must = false) => ({ requirement: line.slice(0, 20), job_post_line: line, must_have: must });
+
+  it("re-ask adds only the skipped lines, in job-post order, ids renumbered", () => {
+    // First answer skipped the first two bullets (like eval run #2).
+    const first = guardRequirements(ASTROTALK.jobPost, { requirements: all.slice(2).map((l) => item(l)), blockers: [] });
+    const missed = uncoveredRequirementLines(ASTROTALK.jobPost, first.requirements.map((r) => r.jobPostLine));
+    expect(missed).toEqual(all.slice(0, 2));
+    expect(skippedLinesAsJobPost(missed)).toBe(`- ${all[0]}\n- ${all[1]}`);
+
+    // The re-ask answers those two, plus one already-covered line and one reworded (fake) quote.
+    const merged = addMissedRequirements(ASTROTALK.jobPost, first, {
+      requirements: [item(all[0]), item(all[1]), item(all[5]), item("Phone astrologers to book interviews.")],
+      blockers: [],
+    });
+    expect(merged.requirements.map((r) => r.jobPostLine)).toEqual(all); // 10, in order
+    expect(merged.requirements.map((r) => r.id)).toEqual(all.map((_, i) => `r${i + 1}`));
+    expect(merged.rejections.job_post_line_rejected).toBe(1); // the reworded quote
+    // Must-have still comes from the real heading, not from the short re-ask text.
+    expect(merged.requirements.filter((r) => r.mustHave)).toHaveLength(5);
+    expect(uncoveredRequirementLines(ASTROTALK.jobPost, merged.requirements.map((r) => r.jobPostLine))).toEqual([]);
+  });
+
+  it("a requirement line can't also be a blocker", () => {
+    const years = SCRUBSY.expected.find((e) => e.line.startsWith("2 to 5 years"))!.line;
+    const { requirements, blockers } = guardRequirements(SCRUBSY.jobPost, {
+      requirements: [item(years, true)],
+      blockers: [{ kind: "level", job_post_line: years }],
+    });
+    expect(blockers).toHaveLength(1);
+    expect(dropDuplicateBlockers(requirements, blockers)).toEqual({ blockers: [], removed: 1 });
+    // A blocker on its own line stays.
+    const other: Blocker[] = [{ kind: "location", jobPostLine: "Based in Pune" }];
+    expect(dropDuplicateBlockers(requirements, other)).toEqual({ blockers: other, removed: 0 });
+  });
 });
 
 describe("resume line", () => {
