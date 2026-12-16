@@ -24,6 +24,9 @@ export type GapCategory = "profile_normal" | "soft_skill" | "other_field_with_hi
 export type Card = Requirement & {
   status: CardStatus;
   gapCategory: GapCategory | null; // null for Shown cards and missing answers
+  // The resume line that hints at it (other_field_with_hint), checked to be real.
+  // DATA ONLY: never shown in the UI (Dev's rule).
+  hintLine: string | null;
   resumeLine: string | null; // Shown: the resume line, word for word
   // A resume line with the same kind of work (AI "related"). FOR EVALS ONLY:
   // v1 never shows it on a card (CLAUDE.md). Needs-input cards just ask.

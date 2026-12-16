@@ -39,13 +39,15 @@ Then, for each requirement, pick one status:
 - gap: no line shows it. Leave resume_line empty.
 
 For EVERY requirement (shown ones too), also pick one gap_category: what it would be if no line showed it.
-- profile_normal: a normal skill or task for the person's OWN current role (something people in that role usually do or use).
+- profile_normal: only a basic, everyday skill or task of the person's OWN current role (something nearly everyone in that role does).
 - soft_skill: communication, attention to detail, judgment, problem-solving, teamwork, handling pressure, adaptability, and similar.
-- other_field_with_hint: not normal for the person's own role, but something in the resume hints at it, even weakly (any role, older roles too).
-- other_field_no_hint: clearly far from the person's own role, and nothing in the resume hints at it.
+- other_field_with_hint: not a basic part of the person's own role, but one resume line hints at it. Copy that line exactly into hint_line.
+- other_field_no_hint: no resume line hints at it.
+- hint_line: only for other_field_with_hint. One whole resume line, copied exactly. Leave it empty for every other category. If you can't point to a real line, the category is other_field_no_hint. If a line might hint at it, use other_field_with_hint and quote that line.
+- A specific tool, platform or process (a named product, marketplace, software or method) is never profile_normal by itself, even if people in the role often use it. It is other_field_with_hint only if a resume line hints at it; otherwise other_field_no_hint.
 - Judge profile_normal by the person's own role, never by the job's role. When fields_match is false, a task that is normal for the job but not for the person's own role is never profile_normal.
-- If unsure between other_field_with_hint and other_field_no_hint, pick other_field_with_hint.
 - Example: the current role is "Product Designer" and no line mentions either. "Journey mapping" → profile_normal. "React development" → other_field_no_hint.
+- Example: the current role is "Accountant". "Bank reconciliation" → profile_normal. "SAP FICO" → other_field_with_hint only if a line like "Posted journal entries in the company ERP" exists (copy it into hint_line); otherwise other_field_no_hint.
 - The profile never makes anything shown. Shown always needs a resume line that shows it. Older roles count as proof or hints too.
 
 Rules:

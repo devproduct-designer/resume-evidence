@@ -38,7 +38,8 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
   - profile_normal, soft_skill, other_field_with_hint → Needs your input
   - other_field_no_hint → Not shown
   - Fresher or unclear profile → always Needs your input
-  - profile_normal means normal for the person's OWN role (from the resume), never just for the job's role. Unsure between with_hint and no_hint → with_hint.
+  - profile_normal means only the basic, everyday skills of the person's OWN role (from the resume), never just of the job's role. A specific tool, platform or process (Amazon FBA, quick commerce, a named WMS, SAP, Figma) is never profile_normal by itself: it needs a real hint line, otherwise other_field_no_hint → Not shown.
+  - other_field_with_hint must quote the resume line that hints at it (`hint_line`). The code checks the line is really in the resume. No real line → no hint → Not shown. The hint line is data only, never shown in the UI.
   - The category is saved on the card (`gapCategory`) and in the eval report.
 - What the categories mean, when no resume line shows a requirement:
   - A normal part of that profile (a skill people in this role usually use) → Needs your input.

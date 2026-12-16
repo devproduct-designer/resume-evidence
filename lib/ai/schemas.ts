@@ -46,6 +46,7 @@ export const MatchAnswer = z.object({
       status: z.enum(["shown", "related", "gap"]),
       resume_line: z.string(), // "" when there is no line
       gap_category: z.enum(GAP_CATEGORIES), // for every requirement (fallback if a quoted line is rejected)
+      hint_line: z.string(), // the resume line that hints at it (other_field_with_hint), "" otherwise. Checked by code.
     }),
   ),
 });

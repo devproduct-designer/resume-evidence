@@ -310,6 +310,7 @@ export function gapStatus(category: GapCategory, profileClear: boolean): "needs_
   - shown + real line      → Shown, with the line word for word
   - related + real line    → Needs your input, line kept as a suggestion only
   - gap                    → status from the category (gapStatus)
+  - other_field_with_hint  → needs a real hint_line, else becomes other_field_no_hint
   - invented line          → status from the category, line dropped
   - missing answer         → Not shown
 */
@@ -331,7 +332,7 @@ export function guardMatches(
   requirements: Requirement[],
   answer: MatchAnswer,
 ): { cards: Card[]; rejections: Rejections } {
-  const rejections: Rejections = { resume_line_rejected: 0, match_missing: 0 };
+  const rejections: Rejections = { resume_line_rejected: 0, match_missing: 0, hint_line_rejected: 0 };
   const byId = new Map<string, MatchAnswer["matches"][number]>();
   for (const m of answer.matches) if (!byId.has(m.requirement_id)) byId.set(m.requirement_id, m);
 
@@ -341,10 +342,22 @@ export function guardMatches(
     const match = byId.get(req.id);
     if (!match) {
       rejections.match_missing++;
-      return { ...req, status: "not_shown", gapCategory: null, resumeLine: null, suggestion: null };
+      return { ...req, status: "not_shown", gapCategory: null, hintLine: null, resumeLine: null, suggestion: null };
     }
-    const category = match.gap_category;
-    const gap: Card = { ...req, status: gapStatus(category, profileClear), gapCategory: category, resumeLine: null, suggestion: null };
+
+    // A "hint" must be a real resume line (Dev's rule). No real line → no hint.
+    let category = match.gap_category;
+    let hintLine: string | null = null;
+    if (category === "other_field_with_hint") {
+      if (isWholeResumeLine(resumeSent, match.hint_line)) {
+        hintLine = cleanLine(match.hint_line);
+      } else {
+        rejections.hint_line_rejected++;
+        category = "other_field_no_hint";
+      }
+    }
+
+    const gap: Card = { ...req, status: gapStatus(category, profileClear), gapCategory: category, hintLine, resumeLine: null, suggestion: null };
     if (match.status === "gap") return gap;
 
     // shown / related: the line must really be in the resume.
@@ -354,9 +367,9 @@ export function guardMatches(
     }
     const line = cleanLine(match.resume_line);
     return match.status === "shown"
-      ? { ...req, status: "shown", gapCategory: null, resumeLine: line, suggestion: null }
+      ? { ...req, status: "shown", gapCategory: null, hintLine: null, resumeLine: line, suggestion: null }
       : // related: a real line shows the same kind of work → always ask.
-        { ...req, status: "needs_input", gapCategory: category, resumeLine: null, suggestion: line };
+        { ...req, status: "needs_input", gapCategory: category, hintLine, resumeLine: null, suggestion: line };
   });
 
   return { cards, rejections };

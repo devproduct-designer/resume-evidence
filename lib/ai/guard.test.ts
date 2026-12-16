@@ -290,11 +290,11 @@ describe("guardMatches", () => {
     const { cards, rejections } = guardMatches(SAMPLE_RESUME, reqs, {
       profile: PROFILE,
       matches: [
-        { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.", gap_category: "profile_normal" },
-        { requirement_id: "r2", status: "related", resume_line: "Scheduled shifts and daily handovers for 5 warehouse associates.", gap_category: "profile_normal" },
-        { requirement_id: "r3", status: "shown", resume_line: "Built Tableau dashboards for weekly reviews.", gap_category: "other_field_no_hint" }, // invented
-        { requirement_id: "r5", status: "gap", resume_line: "anything", gap_category: "soft_skill" },
-        { requirement_id: "r99", status: "shown", resume_line: "unknown id", gap_category: "profile_normal" },
+        { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.", gap_category: "profile_normal", hint_line: "" },
+        { requirement_id: "r2", status: "related", resume_line: "Scheduled shifts and daily handovers for 5 warehouse associates.", gap_category: "profile_normal", hint_line: "" },
+        { requirement_id: "r3", status: "shown", resume_line: "Built Tableau dashboards for weekly reviews.", gap_category: "other_field_no_hint", hint_line: "" }, // invented
+        { requirement_id: "r5", status: "gap", resume_line: "anything", gap_category: "soft_skill", hint_line: "" },
+        { requirement_id: "r99", status: "shown", resume_line: "unknown id", gap_category: "profile_normal", hint_line: "" },
       ],
     });
     expect(cards.map((c) => c.status)).toEqual(["shown", "needs_input", "not_shown", "not_shown", "needs_input"]);
@@ -302,12 +302,30 @@ describe("guardMatches", () => {
     expect(cards[0].resumeLine).toBe("Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.");
     expect(cards[1]).toMatchObject({ resumeLine: null, suggestion: "Scheduled shifts and daily handovers for 5 warehouse associates." });
     expect(cards[4]).toMatchObject({ resumeLine: null, suggestion: null });
-    expect(rejections).toEqual({ resume_line_rejected: 1, match_missing: 1 });
+    expect(rejections).toEqual({ resume_line_rejected: 1, match_missing: 1, hint_line_rejected: 0 });
 
     // Counts: AI "related" never counts as related or shown.
     expect(countStatuses(cards)).toEqual({ shown: 1, related: 0, needsInput: 2, notShown: 2, total: 5 });
     // Gaps: must-haves first, then needs input before not shown.
     expect(orderGaps(cards)).toEqual(["r4", "r2", "r5", "r3"]);
+  });
+
+  it("a hint must be a real resume line, or it is no hint", () => {
+    const vendors = "Followed up with 12 transport vendors daily to track late deliveries.";
+    const { cards, rejections } = guardMatches(SAMPLE_RESUME, reqs.slice(0, 3), {
+      profile: PROFILE,
+      matches: [
+        { requirement_id: "r1", status: "gap", resume_line: "", gap_category: "other_field_with_hint", hint_line: vendors },
+        { requirement_id: "r2", status: "gap", resume_line: "", gap_category: "other_field_with_hint", hint_line: "Managed 3PL contracts." }, // invented
+        { requirement_id: "r3", status: "gap", resume_line: "", gap_category: "other_field_with_hint", hint_line: "" }, // none
+      ],
+    });
+    expect(cards.map((c) => [c.status, c.gapCategory, c.hintLine])).toEqual([
+      ["needs_input", "other_field_with_hint", vendors],
+      ["not_shown", "other_field_no_hint", null],
+      ["not_shown", "other_field_no_hint", null],
+    ]);
+    expect(rejections.hint_line_rejected).toBe(2);
   });
 
   it("code sets the gap status from the category", () => {
