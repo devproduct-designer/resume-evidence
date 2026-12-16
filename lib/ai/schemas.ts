@@ -27,6 +27,9 @@ export const RequirementsAnswer = z.object({
 });
 export type RequirementsAnswer = z.infer<typeof RequirementsAnswer>;
 
+// Why a requirement is a gap (Dev's 4 categories). Code turns it into a status.
+export const GAP_CATEGORIES = ["profile_normal", "soft_skill", "other_field_with_hint", "other_field_no_hint"] as const;
+
 // Stage 2: who the resume is for (profile), then one match per requirement.
 export const MatchAnswer = z.object({
   profile: z.object({
@@ -39,8 +42,10 @@ export const MatchAnswer = z.object({
   matches: z.array(
     z.object({
       requirement_id: z.string(),
-      status: z.enum(["shown", "related", "needs_input", "not_shown"]),
+      // The AI only says if a line shows it. needs_input / not_shown are set by CODE from the category.
+      status: z.enum(["shown", "related", "gap"]),
       resume_line: z.string(), // "" when there is no line
+      gap_category: z.enum(GAP_CATEGORIES), // for every requirement (fallback if a quoted line is rejected)
     }),
   ),
 });

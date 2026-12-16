@@ -1,5 +1,5 @@
 import type { MatchAnswer, RequirementsAnswer } from "./schemas";
-import type { Blocker, Card, Fit, Requirement } from "./types";
+import type { Blocker, Card, Fit, GapCategory, Requirement } from "./types";
 import { MAX_REQUIREMENTS } from "./schemas";
 
 /*
@@ -210,12 +210,44 @@ export function guardRequirements(
     });
   }
 
-  const blockers: Blocker[] = answer.blockers
+  const realBlockers: Blocker[] = answer.blockers
     .filter((b) => findJobPostSpan(jobPost, b.job_post_line) !== -1)
     .map((b) => ({ kind: b.kind, jobPostLine: cleanLine(b.job_post_line) }));
-  rejections.job_post_line_rejected += answer.blockers.length - blockers.length;
+  rejections.job_post_line_rejected += answer.blockers.length - realBlockers.length;
 
-  return { requirements, blockers, rejections };
+  // Years of experience is always a card, never a blocker (Dev's rule): a
+  // blocker line that asks for years becomes a requirement instead.
+  rejections.years_blocker_moved = 0;
+  const blockers: Blocker[] = [];
+  for (const b of realBlockers) {
+    const years = YEARS.exec(b.jobPostLine);
+    if (!years) {
+      blockers.push(b);
+      continue;
+    }
+    rejections.years_blocker_moved++;
+    if (requirements.some((r) => coversLine(r.jobPostLine, b.jobPostLine))) continue; // already a card
+    requirements.push({
+      id: "",
+      requirement: years[0].trim(), // the job post's own words, e.g. "2 to 5 years of experience in warehouse operations"
+      jobPostLine: b.jobPostLine,
+      mustHave: saysMustHave(jobPost, b.jobPostLine, findJobPostSpan(jobPost, b.jobPostLine)),
+    });
+  }
+
+  return { requirements: inJobPostOrder(jobPost, requirements), blockers, rejections };
+}
+
+// "2 to 5 years of experience in X", "3+ years", "5-7 yrs": up to the first comma / dash / full stop.
+const YEARS = /\d+\s*(?:\+|(?:to|-|–)\s*\d+\s*\+?)?\s*(?:years?|yrs?)\b[^,.;–]*/i;
+
+// Job-post order, then fresh ids r1, r2… (ids are given by code, never by the AI).
+function inJobPostOrder(jobPost: string, requirements: Requirement[]): Requirement[] {
+  return requirements
+    .map((r, i) => ({ r, pos: findJobPostSpan(jobPost, r.jobPostLine), i }))
+    .sort((a, b) => a.pos - b.pos || a.i - b.i)
+    .slice(0, MAX_REQUIREMENTS)
+    .map(({ r }, i) => ({ ...r, id: `r${i + 1}` }));
 }
 
 type Stage1 = { requirements: Requirement[]; blockers: Blocker[] };
@@ -241,14 +273,7 @@ export function addMissedRequirements(
   for (const b of retry.blockers) if (isNew(b.jobPostLine, blockers)) blockers.push(b);
 
   // Job-post order, then fresh ids (stage 2 hasn't run yet, so ids can change).
-  const position = (r: Requirement) => findJobPostSpan(jobPost, r.jobPostLine);
-  const requirements = all
-    .map((r, i) => ({ r, pos: position(r), i }))
-    .sort((a, b) => a.pos - b.pos || a.i - b.i)
-    .slice(0, MAX_REQUIREMENTS)
-    .map(({ r }, i) => ({ ...r, id: `r${i + 1}` }));
-
-  return { requirements, blockers, rejections: retry.rejections };
+  return { requirements: inJobPostOrder(jobPost, all), blockers, rejections: retry.rejections };
 }
 
 // The bullets a re-ask sends: only the skipped lines, one per bullet.
@@ -269,12 +294,24 @@ export function dropDuplicateBlockers(requirements: Requirement[], blockers: Blo
 // ---------- Stage 2 ----------
 
 /*
+  Gap status is set by CODE from the AI's category (Dev's rule):
+  profile_normal / soft_skill / other_field_with_hint → Needs your input
+  other_field_no_hint → Not shown
+  Fresher or unclear profile → always Needs your input (CLAUDE.md).
+*/
+export function gapStatus(category: GapCategory, profileClear: boolean): "needs_input" | "not_shown" {
+  if (!profileClear) return "needs_input";
+  return category === "other_field_no_hint" ? "not_shown" : "needs_input";
+}
+
+/*
   resumeSent is the text the AI actually saw (with "[hidden]" if the user chose
   Hide), so a quoted line is checked against exactly that text.
   - shown + real line      → Shown, with the line word for word
   - related + real line    → Needs your input, line kept as a suggestion only
-  - needs_input            → Needs your input, no line
-  - invented line, missing answer, not_shown → Not shown
+  - gap                    → status from the category (gapStatus)
+  - invented line          → status from the category, line dropped
+  - missing answer         → Not shown
 */
 // The field note shows only when the fields don't match AND the profile is
 // clear. Freshers / unclear profiles never get it (Dev's rule).
@@ -298,27 +335,28 @@ export function guardMatches(
   const byId = new Map<string, MatchAnswer["matches"][number]>();
   for (const m of answer.matches) if (!byId.has(m.requirement_id)) byId.set(m.requirement_id, m);
 
+  const profileClear = answer.profile.profile_clear;
+
   const cards = requirements.map((req): Card => {
-    const notShown: Card = { ...req, status: "not_shown", resumeLine: null, suggestion: null };
     const match = byId.get(req.id);
     if (!match) {
       rejections.match_missing++;
-      return notShown;
+      return { ...req, status: "not_shown", gapCategory: null, resumeLine: null, suggestion: null };
     }
-    if (match.status === "needs_input") {
-      return { ...req, status: "needs_input", resumeLine: null, suggestion: null };
-    }
-    if (match.status === "not_shown") return notShown;
+    const category = match.gap_category;
+    const gap: Card = { ...req, status: gapStatus(category, profileClear), gapCategory: category, resumeLine: null, suggestion: null };
+    if (match.status === "gap") return gap;
 
     // shown / related: the line must really be in the resume.
     if (!isWholeResumeLine(resumeSent, match.resume_line)) {
       rejections.resume_line_rejected++;
-      return notShown;
+      return gap;
     }
     const line = cleanLine(match.resume_line);
     return match.status === "shown"
-      ? { ...req, status: "shown", resumeLine: line, suggestion: null }
-      : { ...req, status: "needs_input", resumeLine: null, suggestion: line };
+      ? { ...req, status: "shown", gapCategory: null, resumeLine: line, suggestion: null }
+      : // related: a real line shows the same kind of work → always ask.
+        { ...req, status: "needs_input", gapCategory: category, resumeLine: null, suggestion: line };
   });
 
   return { cards, rejections };

@@ -8,6 +8,7 @@ import {
   guardRequirements,
   isWholeResumeLine,
   saysMustHave,
+  gapStatus,
   skippedLinesAsJobPost,
   toFit,
   uncoveredRequirementLines,
@@ -186,11 +187,33 @@ describe("stage 1 fixes: re-ask and duplicate blockers", () => {
     expect(uncoveredRequirementLines(ASTROTALK.jobPost, merged.requirements.map((r) => r.jobPostLine))).toEqual([]);
   });
 
-  it("a requirement line can't also be a blocker", () => {
+  it("years of experience is always a card, never a blocker", () => {
     const years = SCRUBSY.expected.find((e) => e.line.startsWith("2 to 5 years"))!.line;
-    const { requirements, blockers } = guardRequirements(SCRUBSY.jobPost, {
-      requirements: [item(years, true)],
+    const priorities = SCRUBSY.expected.find((e) => e.line.startsWith("Ability to manage"))!.line;
+    const { requirements, blockers, rejections } = guardRequirements(SCRUBSY.jobPost, {
+      requirements: [item(priorities, true)],
       blockers: [{ kind: "level", job_post_line: years }],
+    });
+    expect(blockers).toEqual([]);
+    expect(rejections.years_blocker_moved).toBe(1);
+    // Moved in job-post order (years comes first), must-have from the "Mandatory" heading.
+    expect(requirements.map((r) => [r.id, r.requirement, r.mustHave])).toEqual([
+      ["r1", "2 to 5 years of experience in warehouse operations", true],
+      ["r2", priorities.slice(0, 20), true],
+    ]);
+    // A real level blocker (job title) stays.
+    const senior = guardRequirements("We are hiring a Senior Analyst.\n- SQL", {
+      requirements: [],
+      blockers: [{ kind: "level", job_post_line: "We are hiring a Senior Analyst." }],
+    });
+    expect(senior.blockers).toHaveLength(1);
+  });
+
+  it("a requirement line can't also be a blocker", () => {
+    const warehouse = SCRUBSY.expected.find((e) => e.line.startsWith("Comfortable working"))!.line;
+    const { requirements, blockers } = guardRequirements(SCRUBSY.jobPost, {
+      requirements: [item(warehouse, true)],
+      blockers: [{ kind: "location", job_post_line: warehouse }],
     });
     expect(blockers).toHaveLength(1);
     expect(dropDuplicateBlockers(requirements, blockers)).toEqual({ blockers: [], removed: 1 });
@@ -242,7 +265,7 @@ describe("guardRequirements", () => {
     });
     expect(requirements.map((r) => [r.id, r.mustHave])).toEqual([["r1", true], ["r2", false]]);
     expect(blockers).toHaveLength(1);
-    expect(rejections).toEqual({ job_post_line_rejected: 2, must_have_corrected: 1 });
+    expect(rejections).toEqual({ job_post_line_rejected: 2, must_have_corrected: 1, years_blocker_moved: 0 });
   });
 });
 
@@ -267,14 +290,15 @@ describe("guardMatches", () => {
     const { cards, rejections } = guardMatches(SAMPLE_RESUME, reqs, {
       profile: PROFILE,
       matches: [
-        { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses." },
-        { requirement_id: "r2", status: "related", resume_line: "Scheduled shifts and daily handovers for 5 warehouse associates." },
-        { requirement_id: "r3", status: "shown", resume_line: "Built Tableau dashboards for weekly reviews." }, // invented
-        { requirement_id: "r5", status: "needs_input", resume_line: "anything" },
-        { requirement_id: "r99", status: "shown", resume_line: "unknown id" },
+        { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.", gap_category: "profile_normal" },
+        { requirement_id: "r2", status: "related", resume_line: "Scheduled shifts and daily handovers for 5 warehouse associates.", gap_category: "profile_normal" },
+        { requirement_id: "r3", status: "shown", resume_line: "Built Tableau dashboards for weekly reviews.", gap_category: "other_field_no_hint" }, // invented
+        { requirement_id: "r5", status: "gap", resume_line: "anything", gap_category: "soft_skill" },
+        { requirement_id: "r99", status: "shown", resume_line: "unknown id", gap_category: "profile_normal" },
       ],
     });
     expect(cards.map((c) => c.status)).toEqual(["shown", "needs_input", "not_shown", "not_shown", "needs_input"]);
+    expect(cards.map((c) => c.gapCategory)).toEqual([null, "profile_normal", "other_field_no_hint", null, "soft_skill"]);
     expect(cards[0].resumeLine).toBe("Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.");
     expect(cards[1]).toMatchObject({ resumeLine: null, suggestion: "Scheduled shifts and daily handovers for 5 warehouse associates." });
     expect(cards[4]).toMatchObject({ resumeLine: null, suggestion: null });
@@ -284,6 +308,15 @@ describe("guardMatches", () => {
     expect(countStatuses(cards)).toEqual({ shown: 1, related: 0, needsInput: 2, notShown: 2, total: 5 });
     // Gaps: must-haves first, then needs input before not shown.
     expect(orderGaps(cards)).toEqual(["r4", "r2", "r5", "r3"]);
+  });
+
+  it("code sets the gap status from the category", () => {
+    expect(gapStatus("profile_normal", true)).toBe("needs_input");
+    expect(gapStatus("soft_skill", true)).toBe("needs_input");
+    expect(gapStatus("other_field_with_hint", true)).toBe("needs_input");
+    expect(gapStatus("other_field_no_hint", true)).toBe("not_shown");
+    // Fresher / unclear profile: always ask.
+    expect(gapStatus("other_field_no_hint", false)).toBe("needs_input");
   });
 
   it("field note: only when fields differ AND the profile is clear", () => {

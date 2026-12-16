@@ -30,10 +30,17 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - Blocker flags (location, work authorisation, level) sit above the gap cards and are never part of the count.
 - Not shown cards offer "I've done this", which opens the gap loop for that card.
 - A job-post line is either a requirement card or a blocker flag, never both (the card stays).
+- Years of experience is always a requirement card, never a blocker, checked against the resume dates. "Level" blockers mean only job-title levels (Senior, Junior, Lead).
 
 ## Needs your input vs Not shown
 - Profile = the current designation on the resume. Older roles still count as proof or hints.
-- When no resume line shows a requirement:
+- The AI never picks Needs your input / Not shown. For each gap it gives a category, and the CODE sets the status:
+  - profile_normal, soft_skill, other_field_with_hint → Needs your input
+  - other_field_no_hint → Not shown
+  - Fresher or unclear profile → always Needs your input
+  - profile_normal means normal for the person's OWN role (from the resume), never just for the job's role. Unsure between with_hint and no_hint → with_hint.
+  - The category is saved on the card (`gapCategory`) and in the eval report.
+- What the categories mean, when no resume line shows a requirement:
   - A normal part of that profile (a skill people in this role usually use) → Needs your input.
   - Soft skills (communication, attention to detail, judgment, etc.) → always Needs your input.
   - Clearly far from the profile (a different field), no hint anywhere in the resume → Not shown. This is the ONLY case for Not shown.
