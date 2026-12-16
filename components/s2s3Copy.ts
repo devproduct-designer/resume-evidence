@@ -17,15 +17,30 @@ const PHONE_LIKE = /\+?\d[\dXx\s().-]{6,}[\dXx]/g;
 
 export type ContactDetails = { phone: boolean; email: boolean };
 
+// 9–15 digits: long enough to be a phone, short enough not to be a list of years.
+function isPhone(match: string): boolean {
+  const realDigits = (match.match(/\d/g) ?? []).length;
+  const digitsOrX = (match.match(/[\dXx]/g) ?? []).length;
+  return realDigits >= 2 && digitsOrX >= 9 && digitsOrX <= 15;
+}
+
 // Checked in the browser only. The resume text is never changed here.
 export function findContactDetails(text: string): ContactDetails {
-  const phone = (text.match(PHONE_LIKE) ?? []).some((match) => {
-    const realDigits = (match.match(/\d/g) ?? []).length;
-    const digitsOrX = (match.match(/[\dXx]/g) ?? []).length;
-    // 9–15 digits: long enough to be a phone, short enough not to be a list of years.
-    return realDigits >= 2 && digitsOrX >= 9 && digitsOrX <= 15;
-  });
+  const phone = (text.match(PHONE_LIKE) ?? []).some(isPhone);
   return { phone, email: EMAIL.test(text) };
+}
+
+/*
+  "Hide while checking": runs in the browser BEFORE the resume is sent, so the
+  AI never sees the phone number or email. The user's own text isn't changed;
+  the final resume still has them.
+  "Delhi · +91 98XXX XXXXX · riya@mail.com" → "Delhi · [hidden] · [hidden]"
+*/
+export const HIDDEN = "[hidden]";
+export function hideContactDetails(text: string): string {
+  return text
+    .replace(new RegExp(EMAIL.source, "gi"), HIDDEN)
+    .replace(PHONE_LIKE, (match) => (isPhone(match) ? HIDDEN : match));
 }
 
 // "Your resume includes your phone number and email."

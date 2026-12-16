@@ -1,0 +1,198 @@
+import type { MatchAnswer, RequirementsAnswer } from "./schemas";
+import type { Blocker, Card, Requirement } from "./types";
+import { MAX_REQUIREMENTS } from "./schemas";
+
+/*
+  NEVER-INVENT GUARD (CLAUDE.md). Runs in code on every AI answer, live or mock.
+  The AI is never trusted to quote correctly: every quoted text must exist in
+  what the user gave us, or it is thrown away.
+
+  Small differences that are NOT words are ignored: extra spaces, line breaks,
+  and bullet signs (•, -, *, 1.) at the start of a line. Every word, letter and
+  punctuation mark must match exactly.
+*/
+
+// A bullet sign at the start of a line: "• ", "- ", "* ", "1. ", "2) " …
+const BULLET = /^\s*(?:[•●◦▪‣*–-]|\d+[.)])\s+/;
+// "must have", "must-have", "Must Have", "required" (not "requirements")
+const MUST_HAVE = /must[\s-]*have|\brequired\b/i;
+
+// "  •  Built   weekly trackers " → "Built weekly trackers"
+export function cleanLine(line: string): string {
+  return line.replace(BULLET, "").replace(/\s+/g, " ").trim();
+}
+
+// ---------- Job post: an exact continuous span ----------
+
+/*
+  The job-post text must be an exact, continuous piece of the job post that
+  starts and ends at a natural break: the start/end of a line (a bullet), or
+  the start/end of a sentence. So it is always at least one full sentence or
+  bullet, and job posts written as paragraphs work too.
+  Returns the index of the line where the span starts, or -1 if not found.
+*/
+export function findJobPostSpan(jobPost: string, span: string): number {
+  const wanted = cleanLine(span);
+  if (!wanted) return -1;
+
+  // One flat string of all non-empty lines, cleaned, joined with single spaces.
+  // We remember where each line starts and ends inside it.
+  const lines = jobPost.split(/\r?\n/);
+  const pieces: { line: number; start: number; end: number }[] = [];
+  let flat = "";
+  lines.forEach((raw, line) => {
+    const text = cleanLine(raw);
+    if (!text) return;
+    if (flat) flat += " ";
+    pieces.push({ line, start: flat.length, end: flat.length + text.length });
+    flat += text;
+  });
+
+  // Where a span may start / end: line starts/ends and sentence starts/ends.
+  const starts = new Set(pieces.map((p) => p.start));
+  const ends = new Set(pieces.map((p) => p.end));
+  for (const m of flat.matchAll(/[.!?](\s+)/g)) {
+    ends.add(m.index + 1); // right after the full stop
+    starts.add(m.index + m[0].length); // the next sentence
+  }
+  if (/[.!?]$/.test(flat)) ends.add(flat.length);
+
+  // Look at every place the text appears, keep the first one on natural breaks.
+  for (let at = flat.indexOf(wanted); at !== -1; at = flat.indexOf(wanted, at + 1)) {
+    if (starts.has(at) && ends.has(at + wanted.length)) {
+      return pieces.findLast((p) => p.start <= at)!.line;
+    }
+  }
+  return -1;
+}
+
+// Is this line a heading like "Requirements:" or "Must have"?
+function isHeading(line: string): boolean {
+  const text = line.trim();
+  if (!text || BULLET.test(line)) return false;
+  return text.endsWith(":") || (text.split(/\s+/).length <= 8 && !/[.!?]$/.test(text));
+}
+
+/*
+  Must-have only if the job post itself says so: in the quoted text, or in the
+  heading above it (e.g. "Must have:" over a list of bullets). Never guessed.
+*/
+export function saysMustHave(jobPost: string, span: string, lineIndex: number): boolean {
+  if (MUST_HAVE.test(span)) return true;
+  const lines = jobPost.split(/\r?\n/);
+  for (let i = lineIndex - 1; i >= 0; i--) {
+    const line = lines[i];
+    if (!line.trim() || BULLET.test(line)) continue; // skip blank lines and sibling bullets
+    return isHeading(line) && MUST_HAVE.test(line); // the first other line decides
+  }
+  return false;
+}
+
+// ---------- Resume: whole lines only ----------
+
+/*
+  A resume quote must be one whole line of the resume, or the lines of ONE
+  bullet that the PDF wrapped onto several lines (the next lines don't start
+  with a bullet sign). Never a part of a line, never two bullets joined.
+*/
+export function isWholeResumeLine(resume: string, quote: string): boolean {
+  const wanted = cleanLine(quote);
+  if (!wanted) return false;
+  const raw = resume.split(/\r?\n/);
+  const clean = raw.map(cleanLine);
+  for (let i = 0; i < raw.length; i++) {
+    if (!clean[i]) continue;
+    let joined = clean[i];
+    if (joined === wanted) return true;
+    // Up to 3 wrapped lines of the same bullet.
+    for (let j = i + 1; j < raw.length && j <= i + 3; j++) {
+      if (!clean[j] || BULLET.test(raw[j])) break;
+      joined += " " + clean[j];
+      if (joined === wanted) return true;
+    }
+  }
+  return false;
+}
+
+// ---------- Stage 1 ----------
+
+export type Rejections = Record<string, number>; // event name → how many (anonymous)
+
+export function guardRequirements(
+  jobPost: string,
+  answer: RequirementsAnswer,
+): { requirements: Requirement[]; blockers: Blocker[]; rejections: Rejections } {
+  const rejections: Rejections = { job_post_line_rejected: 0, must_have_corrected: 0 };
+  const requirements: Requirement[] = [];
+
+  for (const item of answer.requirements) {
+    if (requirements.length >= MAX_REQUIREMENTS) break;
+    const lineIndex = findJobPostSpan(jobPost, item.job_post_line);
+    // Not in the job post word for word → drop the requirement.
+    if (lineIndex === -1 || !item.requirement.trim()) {
+      rejections.job_post_line_rejected++;
+      continue;
+    }
+    const jobPostLine = cleanLine(item.job_post_line);
+    const mustHave = saysMustHave(jobPost, jobPostLine, lineIndex);
+    if (item.must_have !== mustHave) rejections.must_have_corrected++;
+    requirements.push({
+      id: `r${requirements.length + 1}`,
+      requirement: item.requirement.trim(),
+      jobPostLine,
+      mustHave, // decided by code, not by the AI
+    });
+  }
+
+  const blockers: Blocker[] = answer.blockers
+    .filter((b) => findJobPostSpan(jobPost, b.job_post_line) !== -1)
+    .map((b) => ({ kind: b.kind, jobPostLine: cleanLine(b.job_post_line) }));
+  rejections.job_post_line_rejected += answer.blockers.length - blockers.length;
+
+  return { requirements, blockers, rejections };
+}
+
+// ---------- Stage 2 ----------
+
+/*
+  resumeSent is the text the AI actually saw (with "[hidden]" if the user chose
+  Hide), so a quoted line is checked against exactly that text.
+  - shown + real line      → Shown, with the line word for word
+  - related + real line    → Needs your input, line kept as a suggestion only
+  - needs_input            → Needs your input, no line
+  - invented line, missing answer, not_shown → Not shown
+*/
+export function guardMatches(
+  resumeSent: string,
+  requirements: Requirement[],
+  answer: MatchAnswer,
+): { cards: Card[]; rejections: Rejections } {
+  const rejections: Rejections = { resume_line_rejected: 0, match_missing: 0 };
+  const byId = new Map<string, MatchAnswer["matches"][number]>();
+  for (const m of answer.matches) if (!byId.has(m.requirement_id)) byId.set(m.requirement_id, m);
+
+  const cards = requirements.map((req): Card => {
+    const notShown: Card = { ...req, status: "not_shown", resumeLine: null, suggestion: null };
+    const match = byId.get(req.id);
+    if (!match) {
+      rejections.match_missing++;
+      return notShown;
+    }
+    if (match.status === "needs_input") {
+      return { ...req, status: "needs_input", resumeLine: null, suggestion: null };
+    }
+    if (match.status === "not_shown") return notShown;
+
+    // shown / related: the line must really be in the resume.
+    if (!isWholeResumeLine(resumeSent, match.resume_line)) {
+      rejections.resume_line_rejected++;
+      return notShown;
+    }
+    const line = cleanLine(match.resume_line);
+    return match.status === "shown"
+      ? { ...req, status: "shown", resumeLine: line, suggestion: null }
+      : { ...req, status: "needs_input", resumeLine: null, suggestion: line };
+  });
+
+  return { cards, rejections };
+}

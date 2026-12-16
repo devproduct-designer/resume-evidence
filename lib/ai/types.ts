@@ -1,0 +1,32 @@
+// Shared shapes for the AI checks. Used by the server routes AND the browser,
+// so nothing in this file may touch the API key or the SDK.
+
+// One requirement from the job post (after the never-invent guard).
+export type Requirement = {
+  id: string; // "r1", "r2"… given by our code, not by the AI
+  requirement: string; // short name, in the job post's own words
+  jobPostLine: string; // the exact job-post text it came from (shown by "Why?")
+  mustHave: boolean; // only true if the job post says "must have" / "required"
+};
+
+// Location, work authorisation, level. Shown above the gaps, never counted.
+export type Blocker = {
+  kind: "location" | "work_authorisation" | "level";
+  jobPostLine: string;
+};
+
+// The 4 card statuses from CLAUDE.md. "related" is only set later, in the gap loop.
+export type CardStatus = "shown" | "related" | "needs_input" | "not_shown";
+
+export type Card = Requirement & {
+  status: CardStatus;
+  resumeLine: string | null; // Shown: the resume line, word for word
+  suggestion: string | null; // Needs input: a resume line with similar work, for the user to confirm
+};
+
+export type RequirementsResult = { requirements: Requirement[]; blockers: Blocker[] };
+export type MatchResult = { cards: Card[] };
+
+// What can go wrong, as the browser sees it.
+// busy → X1 screen · timeout → "That took too long" · the rest → X1 too.
+export type ErrorKind = "busy" | "timeout" | "bad_answer" | "too_large" | "bad_request";

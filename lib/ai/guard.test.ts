@@ -1,0 +1,141 @@
+import { describe, expect, it } from "vitest";
+import { SAMPLE_JOB_POST, SAMPLE_RESUME } from "../../components/s1Copy";
+import { hideContactDetails } from "../../components/s2s3Copy";
+import { countStatuses, orderGaps } from "./counts";
+import {
+  findJobPostSpan,
+  guardMatches,
+  guardRequirements,
+  isWholeResumeLine,
+  saysMustHave,
+} from "./guard";
+import type { Requirement } from "./types";
+
+// A job post written as a paragraph, not bullets.
+const PARAGRAPH_POST = `Data Analyst
+We are looking for an analyst to join our team. You will build weekly dashboards in Tableau. Strong SQL is required. Experience with Python is a plus.`;
+
+describe("job-post span", () => {
+  it("accepts a whole bullet, with or without the bullet sign", () => {
+    expect(findJobPostSpan(SAMPLE_JOB_POST, "• SQL queries for reporting daily stockouts")).toBe(5);
+    expect(findJobPostSpan(SAMPLE_JOB_POST, "SQL queries for reporting daily stockouts")).toBe(5);
+  });
+
+  it("accepts one full sentence from a paragraph", () => {
+    expect(findJobPostSpan(PARAGRAPH_POST, "Strong SQL is required.")).toBe(1);
+    expect(findJobPostSpan(PARAGRAPH_POST, "You will build weekly dashboards in Tableau. Strong SQL is required.")).toBe(1);
+  });
+
+  it("ignores extra spaces and line breaks, nothing else", () => {
+    expect(findJobPostSpan(PARAGRAPH_POST, "Strong   SQL\nis required.")).toBe(1);
+  });
+
+  it("rejects half a sentence or half a bullet", () => {
+    expect(findJobPostSpan(PARAGRAPH_POST, "Strong SQL")).toBe(-1);
+    expect(findJobPostSpan(PARAGRAPH_POST, "SQL is required.")).toBe(-1);
+    expect(findJobPostSpan(SAMPLE_JOB_POST, "SQL queries for reporting")).toBe(-1);
+  });
+
+  it("rejects text that isn't in the job post word for word", () => {
+    expect(findJobPostSpan(SAMPLE_JOB_POST, "SQL queries for reporting daily stock-outs")).toBe(-1);
+    expect(findJobPostSpan(SAMPLE_JOB_POST, "5+ years of supply chain experience")).toBe(-1);
+    expect(findJobPostSpan(SAMPLE_JOB_POST, "")).toBe(-1);
+  });
+});
+
+describe("must-have", () => {
+  it("is true only when the job post says must have / required", () => {
+    expect(saysMustHave(SAMPLE_JOB_POST, "Must-have: Daily vendor follow-ups for transport delays", 4)).toBe(true);
+    expect(saysMustHave(PARAGRAPH_POST, "Strong SQL is required.", 1)).toBe(true);
+    expect(saysMustHave(SAMPLE_JOB_POST, "SQL queries for reporting daily stockouts", 5)).toBe(false);
+    // "Requirements:" is not "required"
+    expect(saysMustHave(SAMPLE_JOB_POST, "Tableau dashboards for weekly ops reviews", 6)).toBe(false);
+  });
+
+  it("reads a must-have heading above a list", () => {
+    const post = "Role\n\nMust have:\n• Excel\n• SQL\n\nNice to have:\n• Python";
+    expect(saysMustHave(post, "SQL", 4)).toBe(true);
+    expect(saysMustHave(post, "Python", 7)).toBe(false);
+  });
+});
+
+describe("resume line", () => {
+  it("accepts a whole line, with or without the bullet sign", () => {
+    expect(isWholeResumeLine(SAMPLE_RESUME, "Scheduled shifts and daily handovers for 5 warehouse associates.")).toBe(true);
+    expect(isWholeResumeLine(SAMPLE_RESUME, "• Scheduled shifts and daily handovers for 5 warehouse associates.")).toBe(true);
+  });
+
+  it("accepts one bullet that the PDF wrapped onto two lines", () => {
+    const wrapped = "• Built weekly inventory trackers in Excel using pivot tables\nand VLOOKUP for 3 regional warehouses.\n• Next bullet";
+    expect(isWholeResumeLine(wrapped, "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.")).toBe(true);
+  });
+
+  it("rejects part of a line, two bullets joined, and changed words", () => {
+    expect(isWholeResumeLine(SAMPLE_RESUME, "Scheduled shifts and daily handovers")).toBe(false);
+    expect(
+      isWholeResumeLine(
+        SAMPLE_RESUME,
+        "Scheduled shifts and daily handovers for 5 warehouse associates. Worked with 4 warehouse leads and finance to reconcile monthly stock counts.",
+      ),
+    ).toBe(false);
+    expect(isWholeResumeLine(SAMPLE_RESUME, "Led shifts and daily handovers for 5 warehouse associates.")).toBe(false);
+  });
+});
+
+describe("guardRequirements", () => {
+  it("drops invented lines, fixes must-have, numbers what's left", () => {
+    const { requirements, blockers, rejections } = guardRequirements(SAMPLE_JOB_POST, {
+      requirements: [
+        { requirement: "Excel pivot tables & VLOOKUP", job_post_line: "• Must-have: Excel pivot tables & VLOOKUP for inventory tracking", must_have: true },
+        { requirement: "SQL queries", job_post_line: "SQL queries for reporting daily stockouts", must_have: true }, // wrong must-have
+        { requirement: "5+ years experience", job_post_line: "5+ years of supply chain experience", must_have: false }, // invented
+      ],
+      blockers: [
+        { kind: "location", job_post_line: "Operations Analyst — Supply & Inventory (On-site, Berlin) [Sample]" },
+        { kind: "level", job_post_line: "Senior level only" }, // invented
+      ],
+    });
+    expect(requirements.map((r) => [r.id, r.mustHave])).toEqual([["r1", true], ["r2", false]]);
+    expect(blockers).toHaveLength(1);
+    expect(rejections).toEqual({ job_post_line_rejected: 2, must_have_corrected: 1 });
+  });
+});
+
+describe("guardMatches", () => {
+  const reqs: Requirement[] = [
+    { id: "r1", requirement: "Excel", jobPostLine: "x", mustHave: true },
+    { id: "r2", requirement: "Shifts", jobPostLine: "x", mustHave: false },
+    { id: "r3", requirement: "Tableau", jobPostLine: "x", mustHave: false },
+    { id: "r4", requirement: "SAP", jobPostLine: "x", mustHave: true },
+    { id: "r5", requirement: "German", jobPostLine: "x", mustHave: false },
+  ];
+
+  it("keeps real lines, turns related into a suggestion, rejects invented lines", () => {
+    const { cards, rejections } = guardMatches(SAMPLE_RESUME, reqs, {
+      matches: [
+        { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses." },
+        { requirement_id: "r2", status: "related", resume_line: "Scheduled shifts and daily handovers for 5 warehouse associates." },
+        { requirement_id: "r3", status: "shown", resume_line: "Built Tableau dashboards for weekly reviews." }, // invented
+        { requirement_id: "r5", status: "needs_input", resume_line: "anything" },
+        { requirement_id: "r99", status: "shown", resume_line: "unknown id" },
+      ],
+    });
+    expect(cards.map((c) => c.status)).toEqual(["shown", "needs_input", "not_shown", "not_shown", "needs_input"]);
+    expect(cards[0].resumeLine).toBe("Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.");
+    expect(cards[1]).toMatchObject({ resumeLine: null, suggestion: "Scheduled shifts and daily handovers for 5 warehouse associates." });
+    expect(cards[4]).toMatchObject({ resumeLine: null, suggestion: null });
+    expect(rejections).toEqual({ resume_line_rejected: 1, match_missing: 1 });
+
+    // Counts: AI "related" never counts as related or shown.
+    expect(countStatuses(cards)).toEqual({ shown: 1, related: 0, needsInput: 2, notShown: 2, total: 5 });
+    // Gaps: must-haves first, then needs input before not shown.
+    expect(orderGaps(cards)).toEqual(["r4", "r2", "r5", "r3"]);
+  });
+
+  it("checks lines against the text that was sent (contacts hidden)", () => {
+    const sent = hideContactDetails(SAMPLE_RESUME);
+    expect(sent).toContain("Delhi, India · [hidden] · [hidden]");
+    expect(sent).not.toContain("riya.sharma@sample-mail.com");
+    expect(isWholeResumeLine(sent, "Delhi, India · +91 98XXX XXXXX · riya.sharma@sample-mail.com")).toBe(false);
+  });
+});
