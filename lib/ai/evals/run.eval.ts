@@ -37,6 +37,7 @@ type LineResult = {
   resumeLine: string | null; // Shown: the quoted line
   suggestion: string | null; // AI "related" line (data only, never shown in v1)
   category: string | null; // the AI's gap category (null for Shown / missing)
+  hintLine: string | null; // checked hint line (data only)
   ok: boolean; // status (and category, if the eval set gives one) is accepted
 };
 
@@ -70,7 +71,7 @@ async function runOnce(c: EvalCase, run: number): Promise<RunReport> {
   for (const e of c.expected) {
     const card = cards.find((k) => coversLine(k.jobPostLine, e.line));
     if (!card) {
-      lines.push({ line: e.line, status: "missing", resumeLine: null, suggestion: null, category: null, ok: false });
+      lines.push({ line: e.line, status: "missing", resumeLine: null, suggestion: null, category: null, hintLine: null, ok: false });
       continue;
     }
     const categoryOk = !card.gapCategory || !e.categories || e.categories.includes(card.gapCategory);
@@ -80,6 +81,7 @@ async function runOnce(c: EvalCase, run: number): Promise<RunReport> {
       resumeLine: card.resumeLine,
       suggestion: card.suggestion,
       category: card.gapCategory,
+      hintLine: card.hintLine,
       ok: e.statuses.includes(card.status) && categoryOk,
     });
     if (card.mustHave !== e.mustHave) mustHaveWrong.push(e.line);
