@@ -4,8 +4,11 @@
   from the job post or resume. Shows in the Vercel logs; can move to a real
   analytics tool later without changing the callers.
 */
+// Most events are logged only when they happen (n > 0).
+// Events in ALWAYS_LOG are logged even at 0, so their rate can be measured.
+const ALWAYS_LOG = new Set(["requirement_lines_uncovered"]);
 export function track(event: string, n = 1) {
-  if (n > 0) console.info(JSON.stringify({ event, n }));
+  if (n > 0 || ALWAYS_LOG.has(event)) console.info(JSON.stringify({ event, n }));
 }
 
 // Many counts at once, e.g. the guard's { resume_line_rejected: 2, match_missing: 0 }

@@ -13,7 +13,8 @@ import { MAX_REQUIREMENTS } from "./schemas";
 */
 
 // A bullet sign at the start of a line: "• ", "- ", "* ", "1. ", "2) " …
-const BULLET = /^\s*(?:[•●◦▪‣*–-]|\d+[.)])\s+/;
+// Also a bullet sign alone on its line ("*"), as some pasted job posts have.
+const BULLET = /^\s*(?:[•●◦▪‣*–-]|\d+[.)])(?:\s+|$)/;
 // The job post's own must-have words (CLAUDE.md): "must have" / "must-have",
 // "required" (not "requirements"), "mandatory", "essential". Any capitals.
 const MUST_HAVE = /must[\s-]*have|\brequired\b|\bmandatory\b|\bessential\b/i;
@@ -70,8 +71,10 @@ export function findJobPostSpan(jobPost: string, span: string): number {
 /*
   Is line i a heading like "Requirements:", "Must have:" or "Required Skills"?
   - ends with ":"  → heading
-  - or: short (8 words or fewer), no full stop at the end, and it starts its
-    own block (the line above is empty, or it's the first line).
+  - or: short (8 words or fewer), no full stop at the end, and EITHER it starts
+    its own block (the line above is empty, or it's the first line) OR a
+    bulleted list comes right after it (like "Key Responsibilities" directly
+    under "About the job").
   List items are never headings: they have a bullet sign, or they follow
   another line directly (like " Strong attention to detail." under a heading).
 */
@@ -80,8 +83,17 @@ function isHeading(lines: string[], i: number): boolean {
   const text = line.trim();
   if (!text || BULLET.test(line)) return false;
   if (text.endsWith(":")) return true;
+  if (text.split(/\s+/).length > 8 || /[.!?]$/.test(text)) return false;
   const startsBlock = i === 0 || !lines[i - 1].trim();
-  return startsBlock && text.split(/\s+/).length <= 8 && !/[.!?]$/.test(text);
+  return startsBlock || nextLineIsBullet(lines, i);
+}
+
+// The next line with text (skipping empty ones) starts with a bullet sign.
+function nextLineIsBullet(lines: string[], i: number): boolean {
+  for (let j = i + 1; j < lines.length; j++) {
+    if (lines[j].trim()) return BULLET.test(lines[j]);
+  }
+  return false;
 }
 
 /*
@@ -97,6 +109,49 @@ export function saysMustHave(jobPost: string, span: string, lineIndex: number): 
     if (isHeading(lines, i)) return MUST_HAVE.test(lines[i]); // nearest heading decides
   }
   return false; // no heading above
+}
+
+// ---------- Coverage: did stage 1 miss a requirement line? ----------
+
+// Headings whose list items are things the role asks for.
+const REQUIREMENT_HEADING =
+  /requir|responsib|qualif|skill|must|mandatory|essential|looking for|dut(y|ies)|what you|experience|competenc/i;
+
+// "About Company: …", "Brief: …" — a short label, a colon, then text on the same line.
+const INLINE_LABEL = /^([A-Z][A-Za-z &/]{1,30}):\s+\S/;
+
+// Does this requirement quote cover this job-post line? (Same text, or one inside the other.)
+export function coversLine(jobPostLine: string, line: string): boolean {
+  const a = cleanLine(jobPostLine);
+  const b = cleanLine(line);
+  return !!a && !!b && (a.includes(b) || b.includes(a));
+}
+
+/*
+  Lines under requirement-type headings ("Key Responsibilities", "Mandatory
+  Requirement"…) that no requirement quotes. The AI can't invent a line past
+  the guard, but it can SKIP one: this counts those. Count only, never fixed
+  automatically (Dev's decision). Returns the lines for tests/evals; the route
+  logs only the number.
+*/
+export function uncoveredRequirementLines(jobPost: string, quoted: string[]): string[] {
+  const lines = jobPost.split(/\r?\n/);
+  const uncovered: string[] = [];
+  let inRequirementSection = false;
+  lines.forEach((line, i) => {
+    if (isHeading(lines, i)) {
+      inRequirementSection = REQUIREMENT_HEADING.test(line);
+      return;
+    }
+    // A paragraph with its own label, like "About Company: Astrotalk is…",
+    // starts a new section too (a requirement one only if the label says so).
+    const label = INLINE_LABEL.exec(line.trim());
+    if (label) inRequirementSection = REQUIREMENT_HEADING.test(label[1]);
+    const text = cleanLine(line);
+    if (!inRequirementSection || !text) return; // empty "*" lines too
+    if (!quoted.some((q) => coversLine(q, text))) uncovered.push(text);
+  });
+  return uncovered;
 }
 
 // ---------- Resume: whole lines only ----------
