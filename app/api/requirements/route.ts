@@ -6,7 +6,7 @@ import { AiError, askRequirements } from "@/lib/ai/run";
 import { MAX_JOB_POST_CHARS, RequirementsRequest } from "@/lib/ai/schemas";
 import { trackAll } from "@/lib/ai/track";
 
-export const runtime = "nodejs";
+// Runs on Node.js (the default; this project's cacheComponents setting forbids a `runtime` line).
 export const maxDuration = 60; // seconds (Vercel)
 
 export async function POST(request: Request) {

@@ -26,8 +26,10 @@ export function errorResponse(error: unknown): Response {
   - it must have the right shape
 */
 export async function readRequest<T extends z.ZodType>(request: Request, shape: T): Promise<z.infer<T>> {
+  // Same check Next.js uses for Server Actions: Origin must match the host
+  // (X-Forwarded-Host behind a proxy like Vercel, otherwise Host).
   const origin = request.headers.get("origin");
-  const host = request.headers.get("host");
+  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
   if (origin && host && new URL(origin).host !== host) throw new AiError("bad_request");
 
   const text = await request.text();

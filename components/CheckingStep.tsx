@@ -1,4 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from "react";
+import { CheckError, fetchMatches, fetchRequirements } from "@/lib/ai/api";
+import { countStatuses, orderGaps } from "@/lib/ai/counts";
+import type { Card, ErrorKind, Requirement } from "@/lib/ai/types";
 import BotLine from "./BotLine";
 import Button from "./Button";
 import Logo from "./Logo";
@@ -8,14 +11,14 @@ import {
   CHECK_TIMEOUT_MS,
   ENTER_MS,
   MIN_STEP_VISIBLE_MS,
-  PLACEHOLDER_STEP_MS,
-  PREVIEW_TIMEOUT_MS,
+  MOCK_SLOW_TIMEOUT_MS,
   STEP_ENTER_DELAY_MS,
   TYPE_MS_PER_LETTER,
+  X1_COPY,
   checkingSteps,
   contactQuestion,
   findContactDetails,
-  placeholderRequirementCount,
+  hideContactDetails,
   privacyStep,
 } from "./s2s3Copy";
 import { useReducedMotion, useReveal } from "./useTypewriter";
@@ -24,16 +27,22 @@ export type ContactChoice = "hide" | "keep" | null;
 
 // S3 "Checking": one AI message. Header (icon + "Checking your resume"),
 // the steps below it, and the privacy question as the next block.
-// The stop icon freezes checking right here (inputs kept, "Check again").
+// The steps follow the two real AI stages (lib/ai): requirements, then matching.
+// The stop icon cancels the request and freezes right here (inputs kept, "Check again").
 // The pencil on the chip above (StartFlow) is for changing the inputs.
 type CheckingStepProps = {
   jobPost: string;
   resumeText: string;
   contactChoice: ContactChoice;
-  previewTooLong: boolean; // from ?preview=too-long, for testing
+  mock: string; // from ?mock=… in the address: picks a saved AI answer (testing only)
   headingRef?: Ref<HTMLHeadingElement>;
   onContactChoice: (choice: "hide" | "keep") => void;
 };
+
+// Turns any failure into what the person sees. Unknown problems count as a bad answer.
+function errorKind(error: unknown): ErrorKind {
+  return error instanceof CheckError ? error.kind : "bad_answer";
+}
 
 function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -73,20 +82,26 @@ export default function CheckingStep({
   jobPost,
   resumeText,
   contactChoice,
-  previewTooLong,
+  mock,
   headingRef,
   onContactChoice,
 }: CheckingStepProps) {
-  // Progress reported by the (placeholder) AI.
-  const [jobPostDone, setJobPostDone] = useState(false);
-  const [matchingStepsDone, setMatchingStepsDone] = useState(0); // 0, 1 or 2
+  // Results of the two real AI stages (null = not finished yet).
+  const [requirements, setRequirements] = useState<Requirement[] | null>(null); // stage 1
+  const [cards, setCards] = useState<Card[] | null>(null); // stage 2
+  const [, setGapOrder] = useState<string[] | null>(null); // for the gap loop (S5, later)
   // How many steps show a ✓ on screen. Catches up with the real progress,
   // but each step stays visible at least MIN_STEP_VISIBLE_MS first.
   const [shownDone, setShownDone] = useState(0);
   // Text for screen readers: the step that just finished.
   const [announcement, setAnnouncement] = useState("");
-  const [tooLong, setTooLong] = useState(false);
+  // What went wrong: "timeout" → "That took too long"; anything else → X1.
+  const [error, setError] = useState<ErrorKind | null>(null);
+  const tooLong = error === "timeout";
   const [attempt, setAttempt] = useState(0); // goes up on "Try again" / "Check again"
+  // Testing: the saved answer from ?mock=… is used on the first try only,
+  // so "Try again" then works normally.
+  const mockNow = attempt === 0 ? mock : "";
   const [stopped, setStopped] = useState(false); // stop icon pressed: everything freezes
   const retryRef = useRef<HTMLButtonElement>(null);
   const checkAgainRef = useRef<HTMLButtonElement>(null);
@@ -99,24 +114,29 @@ export default function CheckingStep({
   const hasContacts = contacts.phone || contacts.email;
 
   // The rows: job post, resume, [privacy], matching, grouping.
+  // The job-post row uses the REAL number of requirements (after the never-invent guard).
   // Memoized so the ✓ timer below isn't restarted on every render.
+  const requirementCount = requirements?.length ?? 0;
   const steps = useMemo(() => {
-    const { before, after } = checkingSteps(placeholderRequirementCount(jobPost));
+    const { before, after } = checkingSteps(requirementCount);
     return hasContacts ? [...before, privacyStep(contactChoice), ...after] : [...before, ...after];
-  }, [jobPost, hasContacts, contactChoice]);
+  }, [requirementCount, hasContacts, contactChoice]);
   const privacyIndex = hasContacts ? 2 : -1;
   const matchIndex = hasContacts ? 3 : 2; // first step that may use the resume
   const allDone = shownDone >= steps.length;
 
   // How many steps are really finished.
-  // Job post (AI) → resume (browser, instant) → [privacy answer] → matching steps (AI).
-  const finished = !jobPostDone
-    ? 0
-    : hasContacts
-      ? contactChoice === null
-        ? 2
-        : 3 + matchingStepsDone
-      : 2 + matchingStepsDone;
+  // Job post (stage 1) → resume (browser, instant) → [privacy answer] →
+  // matching (stage 2) → grouping (our own code, instant once matching is back).
+  const matchingStepsDone = cards ? 2 : 0;
+  const finished =
+    requirements === null
+      ? 0
+      : hasContacts
+        ? contactChoice === null
+          ? 2
+          : 3 + matchingStepsDone
+        : 2 + matchingStepsDone;
 
   const waitingForAnswer = hasContacts && contactChoice === null && shownDone === privacyIndex;
   // Matching may start only once the privacy row shows ✓ (or there was no question).
@@ -125,67 +145,80 @@ export default function CheckingStep({
   const working = !allDone && !waitingForAnswer && !stopped;
 
   /*
-    TODO(AI): PLACEHOLDER for the job-post step. This timer pretends the AI read
-    the job post. Replace it with the real call. Send ONLY the job post here,
-    never the resume.
+    STAGE 1: requirements. Sends ONLY the job post, never the resume.
+    Stop / leaving / "Check again" abort the request (the cleanup below), and the
+    server passes that on, so the AI call is cancelled too.
   */
+  const hasRequirements = requirements !== null;
   useEffect(() => {
-    if (tooLong || stopped) return; // stopped: the cleanup below cancels the timers
+    if (stopped || error || hasRequirements) return;
     stepShownAt.current = performance.now();
-    // Preview mode stalls only on the first try, so "Try again" then works.
-    const simulateStall = previewTooLong && attempt === 0;
-    let finishedJobPost = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    if (!simulateStall) {
-      timers.push(
-        setTimeout(() => {
-          finishedJobPost = true;
-          setJobPostDone(true);
-        }, PLACEHOLDER_STEP_MS),
-      );
-    }
-    // If it isn't finished in time, show "That took too long".
-    timers.push(
-      setTimeout(
-        () => {
-          if (!finishedJobPost) setTooLong(true);
-        },
-        simulateStall ? PREVIEW_TIMEOUT_MS : CHECK_TIMEOUT_MS,
-      ),
+    const controller = new AbortController();
+    // If it isn't finished in time, cancel it and show "That took too long".
+    const limit = setTimeout(
+      () => {
+        controller.abort();
+        setError("timeout");
+      },
+      mockNow === "slow" ? MOCK_SLOW_TIMEOUT_MS : CHECK_TIMEOUT_MS,
     );
-    return () => timers.forEach(clearTimeout);
-  }, [attempt, tooLong, stopped, previewTooLong]);
+    fetchRequirements(jobPost, mockNow, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setRequirements(result.requirements);
+      })
+      .catch((failure) => {
+        if (!controller.signal.aborted) setError(errorKind(failure)); // aborted on purpose: ignore
+      })
+      .finally(() => clearTimeout(limit));
+    return () => {
+      clearTimeout(limit);
+      controller.abort();
+    };
+  }, [attempt, stopped, error, hasRequirements, jobPost, mockNow]);
 
   /*
-    TODO(AI): PLACEHOLDER for the matching and grouping steps.
-
-    PRIVACY (keep this rule when the real AI is wired):
-    - This is the FIRST moment the resume may leave the browser. It runs only
+    STAGE 2: matching.
+    PRIVACY:
+    - This is the FIRST moment the resume leaves the browser. It runs only
       after the privacy answer (matchingAllowed), never before.
-    - If the person chose "Hide while checking", remove the phone number and
-      email from the text BEFORE sending it. Put them back in the final resume.
-    - Send only the text the person checked in S2 (CLAUDE.md).
+    - "Hide while checking": phone and email are replaced by [hidden] HERE,
+      before sending. The person's own text is not changed (final resume keeps them).
+    - Only the text the person checked in S2 is sent (resumeText).
   */
+  const hasCards = cards !== null;
   useEffect(() => {
-    if (tooLong || stopped || !matchingAllowed) return;
-    let finishedMatching = false;
-    const timers = [
-      setTimeout(() => setMatchingStepsDone(1), PLACEHOLDER_STEP_MS),
-      setTimeout(() => {
-        finishedMatching = true;
-        setMatchingStepsDone(2);
-      }, 2 * PLACEHOLDER_STEP_MS),
-      setTimeout(() => {
-        if (!finishedMatching) setTooLong(true);
-      }, CHECK_TIMEOUT_MS),
-    ];
-    return () => timers.forEach(clearTimeout);
-  }, [matchingAllowed, tooLong, stopped, attempt]);
+    if (stopped || error || hasCards || !matchingAllowed || !requirements) return;
+    const resumeToSend = contactChoice === "hide" ? hideContactDetails(resumeText) : resumeText;
+    const controller = new AbortController();
+    const limit = setTimeout(
+      () => {
+        controller.abort();
+        setError("timeout");
+      },
+      mockNow === "match-slow" ? MOCK_SLOW_TIMEOUT_MS : CHECK_TIMEOUT_MS,
+    );
+    fetchMatches(resumeToSend, requirements, mockNow, controller.signal)
+      .then((result) => {
+        if (controller.signal.aborted) return;
+        countStatuses(result.cards); // stops here if the numbers don't add up
+        // "Grouping gaps": our own code puts the gaps in the order the gap loop asks them.
+        setGapOrder(orderGaps(result.cards));
+        setCards(result.cards);
+      })
+      .catch((failure) => {
+        if (!controller.signal.aborted) setError(errorKind(failure));
+      })
+      .finally(() => clearTimeout(limit));
+    return () => {
+      clearTimeout(limit);
+      controller.abort();
+    };
+  }, [attempt, stopped, error, hasCards, matchingAllowed, requirements, contactChoice, resumeText, mockNow]);
 
   // Show the next ✓ once that step is really finished AND it has been on
   // screen for MIN_STEP_VISIBLE_MS. This is the only waiting we add.
   useEffect(() => {
-    if (tooLong || stopped || shownDone >= steps.length || finished <= shownDone) return;
+    if (error || stopped || shownDone >= steps.length || finished <= shownDone) return;
     const wait = Math.max(0, stepShownAt.current + MIN_STEP_VISIBLE_MS - performance.now());
     const timer = setTimeout(() => {
       const nextDelay = prefersReducedMotion() ? 0 : STEP_ENTER_DELAY_MS;
@@ -194,12 +227,12 @@ export default function CheckingStep({
       setShownDone((n) => n + 1);
     }, wait);
     return () => clearTimeout(timer);
-  }, [finished, shownDone, tooLong, stopped, steps]);
+  }, [finished, shownDone, error, stopped, steps]);
 
-  // When "That took too long" appears, put keyboard focus on the retry button.
+  // When an error screen appears ("took too long" or X1), focus its retry button.
   useEffect(() => {
-    if (tooLong) retryRef.current?.focus();
-  }, [tooLong]);
+    if (error) retryRef.current?.focus();
+  }, [error]);
 
   // The card (and the button just pressed) disappears, so keep keyboard focus
   // inside the message instead of losing it to the page.
@@ -209,7 +242,7 @@ export default function CheckingStep({
   }
 
   // Stop icon: freeze right here. Nothing is cleared; the inputs stay as they are.
-  // TODO(AI): also cancel the request to the backend here.
+  // "stopped" makes the stage effects above clean up, which aborts the running request.
   function handleStop() {
     setStopped(true);
   }
@@ -236,9 +269,10 @@ export default function CheckingStep({
   // "Try again" (took too long) and "Check again" (stopped): a fresh check, same inputs.
   function handleRetry() {
     setStopped(false);
-    setTooLong(false);
-    setJobPostDone(false);
-    setMatchingStepsDone(0);
+    setError(null);
+    setRequirements(null);
+    setCards(null);
+    setGapOrder(null);
     setShownDone(0);
     setAnnouncement("");
     setAttempt((n) => n + 1);
@@ -277,6 +311,25 @@ export default function CheckingStep({
             Try again
           </span>
         </div>
+      </section>
+    );
+  }
+
+  // ---------- X1: AI busy, credits finished, or an unusable answer ----------
+  // Copy from prototype-v2 (X1). Shown in place: the job post and resume are kept.
+  if (error) {
+    return (
+      <section className="w-full max-w-[480px]">
+        <h1 ref={headingRef} tabIndex={-1} className="text-base text-primary focus:outline-none">
+          {X1_COPY.title}
+        </h1>
+        <div role="alert">
+          <BotLine className="mt-4">{X1_COPY.body}</BotLine>
+        </div>
+        {/* ml-7: lines up with the text after the 20px icon + 8px gap */}
+        <Button ref={retryRef} onClick={handleRetry} className="ml-7 mt-3">
+          {X1_COPY.button}
+        </Button>
       </section>
     );
   }
