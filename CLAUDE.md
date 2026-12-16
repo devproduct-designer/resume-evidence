@@ -13,7 +13,7 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - No level inflation: "led", "owned", "managed a team" only if the user used those words.
 - No match score or percentage. Use "shown", never "proven".
 - Never promise "ATS pass" or shortlisting. "ATS-friendly format" is fine.
-- Must-have tags only when the job post itself says "must have" or "required". Never guessed.
+- Must-have tags only when the job post itself says "must have", "required", "mandatory" or "essential" (in the line or in the nearest heading above it). Never guessed. "Additional" / "nice to have" sections are not must-have.
 - Do not store resumes or job posts. Track only anonymous counts.
 - Phone and email are hidden while checking and always put back in the final resume.
 - Highlights and NEW tags are preview only. Never in the downloaded PDF or copied text.

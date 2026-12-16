@@ -14,8 +14,9 @@ import { MAX_REQUIREMENTS } from "./schemas";
 
 // A bullet sign at the start of a line: "• ", "- ", "* ", "1. ", "2) " …
 const BULLET = /^\s*(?:[•●◦▪‣*–-]|\d+[.)])\s+/;
-// "must have", "must-have", "Must Have", "required" (not "requirements")
-const MUST_HAVE = /must[\s-]*have|\brequired\b/i;
+// The job post's own must-have words (CLAUDE.md): "must have" / "must-have",
+// "required" (not "requirements"), "mandatory", "essential". Any capitals.
+const MUST_HAVE = /must[\s-]*have|\brequired\b|\bmandatory\b|\bessential\b/i;
 
 // "  •  Built   weekly trackers " → "Built weekly trackers"
 export function cleanLine(line: string): string {

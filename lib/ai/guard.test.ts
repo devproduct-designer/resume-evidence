@@ -84,6 +84,43 @@ describe("must-have", () => {
     expect(saysMustHave(post, duty, lineOf(duty))).toBe(false);
   });
 
+  it("'Mandatory Requirement' is must-have, 'Additional Requirement' is not (Scrubsy layout)", () => {
+    // Pasted list: empty "*" lines, lines with only spaces, trailing spaces.
+    const post = [
+      "Requirements",
+      "",
+      "What We Are Looking For",
+      "  ",
+      "Mandatory Requirement",
+      "",
+      "*  ",
+      "* 2 to 5 years of experience in warehouse operations, e-commerce fulfilment, or logistics – any hands-on ops role count  ",
+      " ",
+      "* Proficiency in Google Workspace and Microsoft Office  ",
+      " ",
+      "*  Comfortable working in warehouse environment  ",
+      "",
+      "  ",
+      "Additional Requirement",
+      "",
+      "*  ",
+      "* Prior experience in D2C, e-commerce or startup  ",
+      " ",
+      "* AI Adaptability",
+    ].join("\n");
+    const mustHave = (text: string) => saysMustHave(post, text, findJobPostSpan(post, text));
+    expect(mustHave("2 to 5 years of experience in warehouse operations, e-commerce fulfilment, or logistics – any hands-on ops role count")).toBe(true);
+    expect(mustHave("Proficiency in Google Workspace and Microsoft Office")).toBe(true);
+    expect(mustHave("Comfortable working in warehouse environment")).toBe(true);
+    expect(mustHave("Prior experience in D2C, e-commerce or startup")).toBe(false);
+    expect(mustHave("AI Adaptability")).toBe(false);
+  });
+
+  it("'essential' counts; 'requirements' alone does not", () => {
+    expect(saysMustHave("Essential skills:\n• SQL", "SQL", 1)).toBe(true);
+    expect(saysMustHave("Requirements:\n• SQL", "SQL", 1)).toBe(false);
+  });
+
   it("a later heading ends the must-have section", () => {
     const post = "Required:\nExcel\nSQL\n\nNice to have:\nPython";
     expect(saysMustHave(post, "SQL", 2)).toBe(true);
@@ -101,6 +138,10 @@ describe("resume line", () => {
   it("accepts a whole line, with or without the bullet sign", () => {
     expect(isWholeResumeLine(SAMPLE_RESUME, "Scheduled shifts and daily handovers for 5 warehouse associates.")).toBe(true);
     expect(isWholeResumeLine(SAMPLE_RESUME, "• Scheduled shifts and daily handovers for 5 warehouse associates.")).toBe(true);
+  });
+
+  it("accepts the job title line with dates (used for years of experience)", () => {
+    expect(isWholeResumeLine(SAMPLE_RESUME, "EXPERIENCE — Operations Executive, Northstar Retail (2022–Present)")).toBe(true);
   });
 
   it("accepts one bullet that the PDF wrapped onto two lines", () => {
