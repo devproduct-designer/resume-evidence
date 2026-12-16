@@ -80,8 +80,11 @@ describe("errors keep a clear kind", () => {
   it("refuses other sites, huge job posts and wrong shapes", async () => {
     const other = await call(requirementsPOST, { jobPost: SAMPLE_JOB_POST }, { origin: "https://evil.example" });
     expect(other.status).toBe(400);
-    const huge = await call(requirementsPOST, { jobPost: "x".repeat(16_000) });
+    const long = await call(requirementsPOST, { jobPost: SAMPLE_JOB_POST + " ".repeat(35_000) });
+    expect(long.status).toBe(200); // under 40,000 characters: fine
+    const huge = await call(requirementsPOST, { jobPost: "x".repeat(40_001) });
     expect(huge.status).toBe(413);
+    expect(await huge.json()).toEqual({ ok: false, error: "too_large" });
     const wrong = await call(matchPOST, { resume: "hi", requirements: [] });
     expect(wrong.status).toBe(400);
   });

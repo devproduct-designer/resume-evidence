@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { CheckError, fetchMatches, fetchRequirements } from "@/lib/ai/api";
 import { countStatuses, orderGaps } from "@/lib/ai/counts";
+import { MAX_JOB_POST_CHARS } from "@/lib/ai/limits";
+import { checkJobPost } from "./s1Copy";
+import FieldError from "./FieldError";
 import type { Card, ErrorKind, Requirement } from "@/lib/ai/types";
 import BotLine from "./BotLine";
 import Button from "./Button";
@@ -14,6 +17,7 @@ import {
   MOCK_SLOW_TIMEOUT_MS,
   STEP_ENTER_DELAY_MS,
   TYPE_MS_PER_LETTER,
+  JOB_POST_TOO_LONG,
   X1_COPY,
   checkingSteps,
   contactQuestion,
@@ -37,7 +41,70 @@ type CheckingStepProps = {
   mock: string; // from ?mock=… in the address: picks a saved AI answer (testing only)
   headingRef?: Ref<HTMLHeadingElement>;
   onContactChoice: (choice: "hide" | "keep") => void;
+  onJobPostChange: (jobPost: string) => void; // the job post was shortened in place
 };
+
+/*
+  Job post over 40,000 characters: its own message, in place (not X1).
+  The job post is editable right here; the resume is kept as it is.
+  Nothing is sent until the job post is short enough.
+*/
+function JobPostTooLong({
+  jobPost,
+  headingRef,
+  onCheck,
+}: {
+  jobPost: string;
+  headingRef?: Ref<HTMLHeadingElement>;
+  onCheck: (jobPost: string) => void;
+}) {
+  const [draft, setDraft] = useState(jobPost);
+  const [error, setError] = useState<string>(JOB_POST_TOO_LONG);
+  const boxRef = useRef<HTMLTextAreaElement>(null);
+
+  // Focus the box so the person can start trimming straight away.
+  useEffect(() => {
+    boxRef.current?.focus();
+  }, []);
+
+  function handleCheck() {
+    const text = draft.trim();
+    // Still too long → same message. Otherwise the normal S1 job-post checks.
+    const problem = text.length > MAX_JOB_POST_CHARS ? JOB_POST_TOO_LONG : checkJobPost(text);
+    setError(problem ?? "");
+    if (problem) {
+      boxRef.current?.focus();
+      return;
+    }
+    onCheck(text);
+  }
+
+  return (
+    <section className="w-full max-w-[456px]">
+      <h1 ref={headingRef} tabIndex={-1} className="text-base text-primary focus:outline-none">
+        Checking
+      </h1>
+      <label htmlFor="long-job-post" className="mt-4 block text-sm text-secondary">
+        Job post
+      </label>
+      <textarea
+        ref={boxRef}
+        id="long-job-post"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? "long-job-post-error" : undefined}
+        className={`mt-2 block h-[170px] w-full resize-none rounded-lg border bg-surface px-3 py-3 text-sm text-primary ${
+          error ? "border-error" : "border-default"
+        }`}
+      />
+      <FieldError id="long-job-post-error" message={error || null} />
+      <div className="mt-4 flex justify-end">
+        <Button onClick={handleCheck}>Looks good, check</Button>
+      </div>
+    </section>
+  );
+}
 
 // Turns any failure into what the person sees. Unknown problems count as a bad answer.
 function errorKind(error: unknown): ErrorKind {
@@ -85,6 +152,7 @@ export default function CheckingStep({
   mock,
   headingRef,
   onContactChoice,
+  onJobPostChange,
 }: CheckingStepProps) {
   // Results of the two real AI stages (null = not finished yet).
   const [requirements, setRequirements] = useState<Requirement[] | null>(null); // stage 1
@@ -150,8 +218,12 @@ export default function CheckingStep({
     server passes that on, so the AI call is cancelled too.
   */
   const hasRequirements = requirements !== null;
+  // Over 40,000 characters: checked here first, so nothing is sent at all.
+  // The server checks again (too_large) in case this check is ever skipped.
+  const jobPostTooLong =
+    jobPost.length > MAX_JOB_POST_CHARS || (error === "too_large" && !hasRequirements);
   useEffect(() => {
-    if (stopped || error || hasRequirements) return;
+    if (stopped || error || hasRequirements || jobPostTooLong) return;
     stepShownAt.current = performance.now();
     const controller = new AbortController();
     // If it isn't finished in time, cancel it and show "That took too long".
@@ -174,7 +246,7 @@ export default function CheckingStep({
       clearTimeout(limit);
       controller.abort();
     };
-  }, [attempt, stopped, error, hasRequirements, jobPost, mockNow]);
+  }, [attempt, stopped, error, hasRequirements, jobPostTooLong, jobPost, mockNow]);
 
   /*
     STAGE 2: matching.
@@ -276,6 +348,20 @@ export default function CheckingStep({
     setShownDone(0);
     setAnnouncement("");
     setAttempt((n) => n + 1);
+  }
+
+  // ---------- Job post too long (own message, job post editable here) ----------
+  if (jobPostTooLong) {
+    return (
+      <JobPostTooLong
+        jobPost={jobPost}
+        headingRef={headingRef}
+        onCheck={(shorter) => {
+          onJobPostChange(shorter); // new job post, same resume
+          handleRetry(); // fresh check
+        }}
+      />
+    );
   }
 
   // ---------- "That took too long" ----------

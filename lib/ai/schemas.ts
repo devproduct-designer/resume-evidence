@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_REQUIREMENTS } from "./limits";
 
 /*
   zod describes the SHAPE of data, like a form with required fields.
@@ -40,9 +41,7 @@ export type MatchAnswer = z.infer<typeof MatchAnswer>;
 
 // ---------- What the browser sends to our routes ----------
 
-export const MAX_JOB_POST_CHARS = 15_000;
-export const MAX_RESUME_CHARS = 20_000;
-export const MAX_REQUIREMENTS = 40;
+export { MAX_JOB_POST_CHARS, MAX_RESUME_CHARS, MAX_REQUIREMENTS } from "./limits";
 
 // "mock" picks a saved answer (tests only). See mock.ts.
 const mock = z.string().max(40).optional();

@@ -3,7 +3,9 @@ import type { z } from "zod";
 import { AiError, toAiError } from "./run";
 import type { ErrorKind } from "./types";
 
-const MAX_BODY_CHARS = 60_000; // job post + resume + requirements, with room to spare
+// Whole request: up to a 30,000-character resume + 40 requirements, with room to spare.
+// The job post and resume have their own, smaller limits (limits.ts).
+const MAX_BODY_CHARS = 200_000;
 
 // HTTP status for each error kind (the browser reads the JSON, not the status).
 const STATUS: Record<ErrorKind, number> = {

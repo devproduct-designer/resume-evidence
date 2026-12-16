@@ -59,6 +59,10 @@ export function contactQuestion({ phone, email }: ContactDetails): string {
 export const CHECK_TIMEOUT_MS = 60_000; // per stage; after this, show "That took too long"
 export const MOCK_SLOW_TIMEOUT_MS = 3_000; // testing: ?mock=slow shows "took too long" after 3s
 
+// Job post over 40,000 characters (Dev's copy). Shown in place, job post editable.
+export const JOB_POST_TOO_LONG =
+  "This job post is too long to check. Remove the company info and benefits, and keep the role and requirements.";
+
 // X1 (prototype-v2): AI busy, credits finished, or an answer we can't use.
 export const X1_COPY = {
   title: "Too many requests",

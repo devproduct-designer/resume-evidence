@@ -357,6 +357,7 @@ export default function StartFlow() {
                   mock={mock}
                   headingRef={headingRef}
                   onContactChoice={setContactChoice}
+                  onJobPostChange={setJobPost}
                 />
               )}
             </div>
