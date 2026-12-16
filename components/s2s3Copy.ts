@@ -63,6 +63,10 @@ export const MOCK_SLOW_TIMEOUT_MS = 3_000; // testing: ?mock=slow shows "took to
 export const JOB_POST_TOO_LONG =
   "This job post is too long to check. Remove the company info and benefits, and keep the role and requirements.";
 
+// Resume over 30,000 characters (Dev's copy). Shown in place, resume editable.
+export const RESUME_TOO_LONG =
+  "This resume is too long to check. Remove older roles or extra sections, and keep your recent experience.";
+
 // X1 (prototype-v2): AI busy, credits finished, or an answer we can't use.
 export const X1_COPY = {
   title: "Too many requests",
@@ -121,7 +125,7 @@ export function checkingSteps(requirementCount: number): {
       active: "Pulling requirements from the job post...",
       done:
         requirementCount > 0
-          ? `Pulled ${requirementCount} requirements from the job post`
+          ? `Pulled ${requirementCount} ${requirementCount === 1 ? "requirement" : "requirements"} from the job post`
           : "Pulled the requirements from the job post",
     },
     {

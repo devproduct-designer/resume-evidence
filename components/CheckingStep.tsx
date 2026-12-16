@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { CheckError, fetchMatches, fetchRequirements } from "@/lib/ai/api";
 import { countStatuses, orderGaps } from "@/lib/ai/counts";
-import { MAX_JOB_POST_CHARS } from "@/lib/ai/limits";
+import { MAX_JOB_POST_CHARS, MAX_RESUME_CHARS } from "@/lib/ai/limits";
 import { checkJobPost } from "./s1Copy";
 import FieldError from "./FieldError";
 import type { Card, ErrorKind, Requirement } from "@/lib/ai/types";
@@ -18,6 +18,8 @@ import {
   STEP_ENTER_DELAY_MS,
   TYPE_MS_PER_LETTER,
   JOB_POST_TOO_LONG,
+  RESUME_TOO_LONG,
+  S2_ERRORS,
   X1_COPY,
   checkingSteps,
   contactQuestion,
@@ -42,24 +44,37 @@ type CheckingStepProps = {
   headingRef?: Ref<HTMLHeadingElement>;
   onContactChoice: (choice: "hide" | "keep") => void;
   onJobPostChange: (jobPost: string) => void; // the job post was shortened in place
+  onResumeChange: (resumeText: string) => void; // the resume was shortened in place
 };
 
 /*
-  Job post over 40,000 characters: its own message, in place (not X1).
-  The job post is editable right here; the resume is kept as it is.
-  Nothing is sent until the job post is short enough.
+  Job post over 40,000 / resume over 30,000 characters: its own message, in
+  place (not X1). That text is editable right here; the other one is kept.
+  Nothing is sent until it is short enough.
 */
-function JobPostTooLong({
-  jobPost,
+function TooLongInput({
+  id,
+  label,
+  value,
+  tooLongMessage,
+  maxChars,
+  check,
+  mono,
   headingRef,
   onCheck,
 }: {
-  jobPost: string;
+  id: string;
+  label: string;
+  value: string;
+  tooLongMessage: string;
+  maxChars: number;
+  check: (text: string) => string | null; // the normal checks (empty, too short…)
+  mono?: boolean; // resume text: same small monospace look as the S2 review box
   headingRef?: Ref<HTMLHeadingElement>;
-  onCheck: (jobPost: string) => void;
+  onCheck: (text: string) => void;
 }) {
-  const [draft, setDraft] = useState(jobPost);
-  const [error, setError] = useState<string>(JOB_POST_TOO_LONG);
+  const [draft, setDraft] = useState(value);
+  const [error, setError] = useState<string>(tooLongMessage);
   const boxRef = useRef<HTMLTextAreaElement>(null);
 
   // Focus the box so the person can start trimming straight away.
@@ -69,8 +84,8 @@ function JobPostTooLong({
 
   function handleCheck() {
     const text = draft.trim();
-    // Still too long → same message. Otherwise the normal S1 job-post checks.
-    const problem = text.length > MAX_JOB_POST_CHARS ? JOB_POST_TOO_LONG : checkJobPost(text);
+    // Still too long → same message. Otherwise the normal checks.
+    const problem = text.length > maxChars ? tooLongMessage : check(text);
     setError(problem ?? "");
     if (problem) {
       boxRef.current?.focus();
@@ -79,26 +94,28 @@ function JobPostTooLong({
     onCheck(text);
   }
 
+  const look = mono ? "px-2.5 font-mono text-[11px] leading-[14px]" : "px-3 text-sm";
   return (
     <section className="w-full max-w-[456px]">
       <h1 ref={headingRef} tabIndex={-1} className="text-base text-primary focus:outline-none">
         Checking
       </h1>
-      <label htmlFor="long-job-post" className="mt-4 block text-sm text-secondary">
-        Job post
+      <label htmlFor={id} className="mt-4 block text-sm text-secondary">
+        {label}
       </label>
       <textarea
         ref={boxRef}
-        id="long-job-post"
+        id={id}
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
+        spellCheck={mono ? false : undefined}
         aria-invalid={error ? true : undefined}
-        aria-describedby={error ? "long-job-post-error" : undefined}
-        className={`mt-2 block h-[170px] w-full resize-none rounded-lg border bg-surface px-3 py-3 text-sm text-primary ${
+        aria-describedby={error ? `${id}-error` : undefined}
+        className={`mt-2 block h-[170px] w-full resize-none rounded-lg border bg-surface py-3 text-primary ${look} ${
           error ? "border-error" : "border-default"
         }`}
       />
-      <FieldError id="long-job-post-error" message={error || null} />
+      <FieldError id={`${id}-error`} message={error || null} />
       <div className="mt-4 flex justify-end">
         <Button onClick={handleCheck}>Looks good, check</Button>
       </div>
@@ -153,6 +170,7 @@ export default function CheckingStep({
   headingRef,
   onContactChoice,
   onJobPostChange,
+  onResumeChange,
 }: CheckingStepProps) {
   // Results of the two real AI stages (null = not finished yet).
   const [requirements, setRequirements] = useState<Requirement[] | null>(null); // stage 1
@@ -222,8 +240,13 @@ export default function CheckingStep({
   // The server checks again (too_large) in case this check is ever skipped.
   const jobPostTooLong =
     jobPost.length > MAX_JOB_POST_CHARS || (error === "too_large" && !hasRequirements);
+  // Same for the resume (30,000). Checked before stage 1 too, so the job post
+  // isn't sent for a check that can't finish.
+  const resumeTooLong =
+    !jobPostTooLong &&
+    (resumeText.length > MAX_RESUME_CHARS || (error === "too_large" && hasRequirements));
   useEffect(() => {
-    if (stopped || error || hasRequirements || jobPostTooLong) return;
+    if (stopped || error || hasRequirements || jobPostTooLong || resumeTooLong) return;
     stepShownAt.current = performance.now();
     const controller = new AbortController();
     // If it isn't finished in time, cancel it and show "That took too long".
@@ -246,7 +269,7 @@ export default function CheckingStep({
       clearTimeout(limit);
       controller.abort();
     };
-  }, [attempt, stopped, error, hasRequirements, jobPostTooLong, jobPost, mockNow]);
+  }, [attempt, stopped, error, hasRequirements, jobPostTooLong, resumeTooLong, jobPost, mockNow]);
 
   /*
     STAGE 2: matching.
@@ -353,11 +376,36 @@ export default function CheckingStep({
   // ---------- Job post too long (own message, job post editable here) ----------
   if (jobPostTooLong) {
     return (
-      <JobPostTooLong
-        jobPost={jobPost}
+      <TooLongInput
+        id="long-job-post"
+        label="Job post"
+        value={jobPost}
+        tooLongMessage={JOB_POST_TOO_LONG}
+        maxChars={MAX_JOB_POST_CHARS}
+        check={checkJobPost}
         headingRef={headingRef}
         onCheck={(shorter) => {
           onJobPostChange(shorter); // new job post, same resume
+          handleRetry(); // fresh check
+        }}
+      />
+    );
+  }
+
+  // ---------- Resume too long (own message, resume text editable here) ----------
+  if (resumeTooLong) {
+    return (
+      <TooLongInput
+        id="long-resume"
+        label="Resume text"
+        value={resumeText}
+        tooLongMessage={RESUME_TOO_LONG}
+        maxChars={MAX_RESUME_CHARS}
+        check={(text) => (text ? null : S2_ERRORS.pasteEmpty)}
+        mono
+        headingRef={headingRef}
+        onCheck={(shorter) => {
+          onResumeChange(shorter); // new resume text, same job post
           handleRetry(); // fresh check
         }}
       />

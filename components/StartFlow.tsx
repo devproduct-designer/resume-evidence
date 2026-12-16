@@ -358,6 +358,7 @@ export default function StartFlow() {
                   headingRef={headingRef}
                   onContactChoice={setContactChoice}
                   onJobPostChange={setJobPost}
+                  onResumeChange={setCheckedText}
                 />
               )}
             </div>
