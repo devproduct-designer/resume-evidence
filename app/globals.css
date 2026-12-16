@@ -103,12 +103,50 @@ body {
 }
 
 /*
-  Field with an error + focus: red ring drawn on top of the red border,
-  so there's one red border (slightly thicker), not red + black.
+  Text boxes (textarea, text input): no ring with a gap (it looked like a double border).
+  Instead the box's own border turns 2px #211F1E. The 2px line is drawn inside the box,
+  on top of the 1px border (offset -2px), so the box keeps its size and nothing moves.
+  Buttons and links keep the ring with the 2px gap above.
 */
-[aria-invalid="true"]:focus-visible {
+:is(textarea, input:not([type="file"])):focus-visible {
+  border-color: var(--text-primary);
+  outline: 2px solid var(--text-primary);
+  outline-offset: -2px;
+}
+/* Box with an error + focus: the same 2px border, in red */
+:is(textarea, input:not([type="file"]))[aria-invalid="true"]:focus-visible {
+  border-color: var(--text-error);
   outline-color: var(--text-error);
-  outline-offset: -1px;
+}
+
+/*
+  Scrollbar inside text boxes: thin and inset, so it never cuts the rounded corners.
+  12px track with a 4px clear edge around the thumb = a 4px thumb, 4px in from the border.
+  margin-block keeps it inside the straight part of the side (radius 8px).
+  Thumb colour: text/secondary (4.95:1 on white, easy to see).
+*/
+textarea::-webkit-scrollbar {
+  width: 12px;
+}
+textarea::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 8px;
+}
+textarea::-webkit-scrollbar-thumb {
+  background-color: var(--text-secondary);
+  background-clip: padding-box;
+  border: 4px solid transparent;
+  border-radius: 9999px;
+}
+textarea::-webkit-scrollbar-button {
+  display: none; /* no arrow buttons */
+}
+/* Firefox has no ::-webkit-scrollbar: use its own thin scrollbar */
+@supports not selector(::-webkit-scrollbar) {
+  textarea {
+    scrollbar-width: thin;
+    scrollbar-color: var(--text-secondary) transparent;
+  }
 }
 
 /*
