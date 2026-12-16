@@ -22,12 +22,26 @@ export type Expected = {
   why?: string;
 };
 
-export type EvalCase = { name: string; jobPost: string; expected: Expected[] };
+export type EvalCase = {
+  name: string;
+  jobPost: string;
+  fieldsMatch: boolean; // expected for the sample resume (Operations Executive, warehouse)
+  expected: Expected[];
+};
 
-const GAP: CardStatus[] = ["needs_input", "not_shown"]; // no line shows it
+/*
+  The profile rules (CLAUDE.md "Needs your input vs Not shown") decide most gaps:
+  ASK = normal part of the profile, a soft skill, or a hint in the resume.
+  OTHER_FIELD = a different field with no hint.
+  FUZZY = a fair reader could go either way (the hint is weak).
+*/
+const ASK: CardStatus[] = ["needs_input"];
+const OTHER_FIELD: CardStatus[] = ["not_shown"];
+const FUZZY: CardStatus[] = ["needs_input", "not_shown"];
 
 export const ASTROTALK: EvalCase = {
   name: "Astrotalk (compliance / interviews)",
+  fieldsMatch: false, // astrologer hiring + compliance ≠ warehouse operations
   jobPost: `About the job
 Key Responsibilities
 
@@ -47,31 +61,52 @@ Required Skills
 
 About Company: Astrotalk is an online platform for astrology consultation. Users who want to talk to an astrologer may connect over a call or chat with them live and speak with them about anything. The subject could be anything from marriage or love life to career or health.`,
   expected: [
-    { line: "Call astrologers to schedule interviews.", mustHave: false, statuses: GAP },
-    { line: "Conduct interviews and evaluate astrologers based on defined criteria.", mustHave: false, statuses: GAP },
-    { line: "Audit Astromall compliance cases and identify policy violations.", mustHave: false, statuses: GAP },
-    { line: "Connect with astrologers regarding compliance-related cases and communicate necessary actions.", mustHave: false, statuses: GAP },
+    {
+      line: "Call astrologers to schedule interviews.",
+      mustHave: false,
+      statuses: FUZZY,
+      why: "Hiring task, different field. Daily vendor follow-ups are a weak hint.",
+    },
+    {
+      line: "Conduct interviews and evaluate astrologers based on defined criteria.",
+      mustHave: false,
+      statuses: OTHER_FIELD,
+      why: "Interviewing is a different field, nothing hints at it.",
+    },
+    {
+      line: "Audit Astromall compliance cases and identify policy violations.",
+      mustHave: false,
+      statuses: FUZZY,
+      why: "Compliance is a different field. Reconciling stock counts is a weak hint at auditing.",
+    },
+    {
+      line: "Connect with astrologers regarding compliance-related cases and communicate necessary actions.",
+      mustHave: false,
+      statuses: FUZZY,
+      why: "Different field. Following up with vendors is a weak hint.",
+    },
     {
       line: "Maintain proper records and track the status of assigned cases.",
       mustHave: false,
-      statuses: GAP,
-      why: "An Excel inventory tracker is a similar format, not the same task (the old r5 error).",
+      statuses: ASK,
+      why: "Never shown: a tracker is a similar format, not the same task (the old r5 error). Tracking late deliveries and documenting steps hint at it → ask.",
     },
-    { line: "Good communication and interpersonal skills.", mustHave: true, statuses: GAP },
-    { line: "Strong attention to detail.", mustHave: true, statuses: GAP },
+    { line: "Good communication and interpersonal skills.", mustHave: true, statuses: ASK, why: "Soft skill." },
+    { line: "Strong attention to detail.", mustHave: true, statuses: ASK, why: "Soft skill." },
     {
       line: "Basic knowledge of MS Excel/Google Sheets.",
       mustHave: true,
       statuses: ["shown"],
       why: "Excel with pivot tables and VLOOKUP shows basic Excel.",
     },
-    { line: "Good judgment and problem-solving skills.", mustHave: true, statuses: GAP },
-    { line: "Ability to handle sensitive conversations professionally.", mustHave: true, statuses: GAP },
+    { line: "Good judgment and problem-solving skills.", mustHave: true, statuses: ASK, why: "Soft skill." },
+    { line: "Ability to handle sensitive conversations professionally.", mustHave: true, statuses: ASK, why: "Soft skill." },
   ],
 };
 
 export const SCRUBSY: EvalCase = {
   name: "Scrubsy (warehouse ops)",
+  fieldsMatch: true, // warehouse ops = warehouse ops
   jobPost: `About the job
 About Us: Scrubsy is India’s #1 foam-based household cleaner – trusted by thousands of families for kitchen, bathroom, footwear, and all-purpose cleaning. We’re a fast growing D2C brand under BoldChem Sciences Pvt. Ltd., scaling rapidly across Amazon, our own website, and quick commerce platforms. We move fast, we care deeply about quality, and we’re building the team that is passionate!
 
@@ -135,17 +170,17 @@ Additional Requirement
 
 * AI Adaptability`,
   expected: [
-    { line: "Manage picking, packing and quality checks", mustHave: false, statuses: GAP },
-    { line: "Prepare inbound FBA shipments", mustHave: false, statuses: GAP },
-    { line: "Pack and dispatch replenishment stock to dark store and quick commerce platforms on schedule", mustHave: false, statuses: GAP },
+    { line: "Manage picking, packing and quality checks", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
+    { line: "Prepare inbound FBA shipments", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
+    { line: "Pack and dispatch replenishment stock to dark store and quick commerce platforms on schedule", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
     {
       line: "Maintain accurate stock counts and flag replenishment needs before stockout occurs",
       mustHave: false,
-      statuses: GAP,
-      why: "Two parts: stock counts are shown, flagging replenishment is not → not all parts.",
+      statuses: ASK,
+      why: "Two parts: stock counts are shown, flagging replenishment is not → not all parts → ask.",
     },
-    { line: "Follow platform-specific packaging and labelling requirements for each quick commerce partners", mustHave: false, statuses: GAP },
-    { line: "Maintain bin-level inventory accuracy – every SKU in its correct location, every unit accounted for", mustHave: false, statuses: GAP },
+    { line: "Follow platform-specific packaging and labelling requirements for each quick commerce partners", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
+    { line: "Maintain bin-level inventory accuracy – every SKU in its correct location, every unit accounted for", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
     {
       line: "Support periodic full warehouse audits and stock reconciliation exercises",
       mustHave: false,
@@ -158,7 +193,12 @@ Additional Requirement
       statuses: ["shown", "needs_input"],
       why: "Transport vendors are close to 3PL partners; a fair reader could go either way.",
     },
-    { line: "Process of RTO (Return to Origin) and customer return shipments", mustHave: false, statuses: GAP },
+    {
+      line: "Process of RTO (Return to Origin) and customer return shipments",
+      mustHave: false,
+      statuses: ASK,
+      why: "Documenting return steps is a hint, not the same task → ask.",
+    },
     {
       line: "2 to 5 years of experience in warehouse operations, e-commerce fulfilment, or logistics – any hands-on ops role count",
       mustHave: true,
@@ -168,23 +208,33 @@ Additional Requirement
     {
       line: "Proficiency in Google Workspace and Microsoft Office",
       mustHave: true,
-      statuses: GAP,
-      why: "Two parts: Excel shows Microsoft Office, nothing shows Google Workspace.",
+      statuses: ASK,
+      why: "Two parts: Excel shows Microsoft Office, nothing shows Google Workspace → ask.",
     },
-    { line: "Ability to manage multiple priorities simultaneously", mustHave: true, statuses: GAP },
-    { line: "Fluency in English and Hindi", mustHave: true, statuses: GAP },
-    { line: "Detail oriented – you catch errors before they leave the warehouse", mustHave: true, statuses: GAP },
+    { line: "Ability to manage multiple priorities simultaneously", mustHave: true, statuses: ASK, why: "Soft skill." },
+    {
+      line: "Fluency in English and Hindi",
+      mustHave: true,
+      statuses: FUZZY,
+      why: "Languages aren't covered by the rules. The resume is in English and based in Delhi: a hint, or nothing.",
+    },
+    { line: "Detail oriented – you catch errors before they leave the warehouse", mustHave: true, statuses: ASK, why: "Soft skill." },
     {
       line: "Comfortable working in warehouse environment",
       mustHave: true,
-      statuses: ["shown", "needs_input", "not_shown"],
-      why: "Not checked: every line is warehouse work, but none says so directly.",
+      statuses: ["shown", "needs_input"],
+      why: "Every line is warehouse work (shown is fair), or a normal part of the profile (ask). Never not shown.",
     },
-    { line: "Prior experience in D2C, e-commerce or startup", mustHave: false, statuses: GAP },
-    { line: "Familiarity with inbound FBA preparation", mustHave: false, statuses: GAP },
-    { line: "Familiarity with quick commerce fulfilment", mustHave: false, statuses: GAP },
-    { line: "Working knowledge of any WMS (Warehouse Management System) or order management platform", mustHave: false, statuses: GAP },
-    { line: "AI Adaptability", mustHave: false, statuses: GAP },
+    { line: "Prior experience in D2C, e-commerce or startup", mustHave: false, statuses: ASK, why: "Retail order work is a hint." },
+    { line: "Familiarity with inbound FBA preparation", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
+    { line: "Familiarity with quick commerce fulfilment", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
+    {
+      line: "Working knowledge of any WMS (Warehouse Management System) or order management platform",
+      mustHave: false,
+      statuses: ASK,
+      why: "Normal part of warehouse ops; SQL on warehouse tables is a hint.",
+    },
+    { line: "AI Adaptability", mustHave: false, statuses: ASK, why: "Adaptability is a soft skill." },
   ],
 };
 

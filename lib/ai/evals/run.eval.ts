@@ -13,7 +13,7 @@ import { expect, it } from "vitest";
 import { hideContactDetails } from "../../../components/s2s3Copy";
 import { countStatuses } from "../counts";
 import { coversLine, uncoveredRequirementLines } from "../guard";
-import type { Blocker, Card, Requirement } from "../types";
+import type { Blocker, Card, Fit, Requirement } from "../types";
 import { EVAL_CASES, EVAL_RESUME, type EvalCase } from "./evalSet";
 
 const RUNS = Number(process.env.EVAL_RUNS ?? 3);
@@ -30,17 +30,26 @@ async function post<T>(path: string, body: object): Promise<T> {
   return data as T;
 }
 
+// One requirement line in one run: what the check said.
+type LineResult = {
+  line: string; // expected job-post line
+  status: string; // "missing" if no requirement quoted it
+  resumeLine: string | null; // Shown: the quoted line
+  ok: boolean; // status is one the eval set accepts
+};
+
 type RunReport = {
   case: string;
   run: number;
   requirementsFound: number;
   counts: ReturnType<typeof countStatuses>;
-  missing: string[]; // expected requirement lines no requirement quotes
+  fit: Fit;
+  fitOk: boolean;
+  lines: LineResult[];
   extra: string[]; // requirements that match no expected line
   uncoveredByCode: number; // what the in-app coverage check would log
   blockers: Blocker[];
-  wrong: { line: string; got: string; accepted: string; why?: string }[];
-  mustHaveWrong: { line: string; got: boolean }[];
+  mustHaveWrong: string[];
 };
 
 async function runOnce(c: EvalCase, run: number): Promise<RunReport> {
@@ -49,43 +58,36 @@ async function runOnce(c: EvalCase, run: number): Promise<RunReport> {
     "/api/requirements",
     { jobPost: c.jobPost },
   );
-  const { cards } = await post<{ cards: Card[] }>("/api/match", {
+  const { cards, fit } = await post<{ cards: Card[]; fit: Fit }>("/api/match", {
     resume: hideContactDetails(EVAL_RESUME),
     requirements,
   });
 
-  const report: RunReport = {
+  const lines: LineResult[] = [];
+  const mustHaveWrong: string[] = [];
+  for (const e of c.expected) {
+    const card = cards.find((k) => coversLine(k.jobPostLine, e.line));
+    if (!card) {
+      lines.push({ line: e.line, status: "missing", resumeLine: null, ok: false });
+      continue;
+    }
+    lines.push({ line: e.line, status: card.status, resumeLine: card.resumeLine, ok: e.statuses.includes(card.status) });
+    if (card.mustHave !== e.mustHave) mustHaveWrong.push(e.line);
+  }
+
+  return {
     case: c.name,
     run,
     requirementsFound: requirements.length,
     counts: countStatuses(cards),
-    missing: [],
-    extra: cards.filter((card) => !c.expected.some((e) => coversLine(card.jobPostLine, e.line))).map((card) => card.jobPostLine),
+    fit,
+    fitOk: fit.fieldsMatch === c.fieldsMatch,
+    lines,
+    extra: cards.filter((k) => !c.expected.some((e) => coversLine(k.jobPostLine, e.line))).map((k) => k.jobPostLine),
     uncoveredByCode: uncoveredRequirementLines(c.jobPost, [...requirements, ...blockers].map((r) => r.jobPostLine)).length,
     blockers,
-    wrong: [],
-    mustHaveWrong: [],
+    mustHaveWrong,
   };
-
-  for (const e of c.expected) {
-    const matching = cards.filter((card) => coversLine(card.jobPostLine, e.line));
-    if (matching.length === 0) {
-      report.missing.push(e.line);
-      continue;
-    }
-    for (const card of matching) {
-      if (!e.statuses.includes(card.status)) {
-        report.wrong.push({
-          line: e.line,
-          got: card.status + (card.resumeLine ? ` · "${card.resumeLine}"` : ""),
-          accepted: e.statuses.join(" / "),
-          why: e.why,
-        });
-      }
-      if (card.mustHave !== e.mustHave) report.mustHaveWrong.push({ line: e.line, got: card.mustHave });
-    }
-  }
-  return report;
 }
 
 it(
@@ -96,12 +98,24 @@ it(
       for (let run = 1; run <= RUNS; run++) reports.push(await runOnce(c, run));
     }
     if (process.env.EVAL_OUT) writeFileSync(process.env.EVAL_OUT, JSON.stringify(reports, null, 2));
+
     // Short summary in the test output.
-    for (const r of reports) {
-      const { shown, needsInput, notShown, total } = r.counts;
-      process.stdout.write(
-        `EVAL ${r.case} #${r.run}: ${r.requirementsFound} found · ${shown} shown / ${needsInput} needs input / ${notShown} not shown (total ${total}) · missing ${r.missing.length} · wrong ${r.wrong.length} · must-have wrong ${r.mustHaveWrong.length}\n`,
-      );
+    const out = (s: string) => process.stdout.write(s + "\n");
+    for (const c of EVAL_CASES) {
+      const runs = reports.filter((r) => r.case === c.name);
+      for (const r of runs) {
+        const { shown, needsInput, notShown, total } = r.counts;
+        out(
+          `EVAL ${r.case} #${r.run}: ${r.requirementsFound} found · ${shown}/${needsInput}/${notShown} (total ${total}) · ` +
+            `fields_match ${r.fit.fieldsMatch} (${r.fit.resumeField} vs ${r.fit.jobField}) ${r.fitOk ? "ok" : "WRONG"} · ` +
+            `note ${r.fit.showFieldNote} · wrong ${r.lines.filter((l) => !l.ok).length} · must-have wrong ${r.mustHaveWrong.length}`,
+        );
+      }
+      // Flips: the same requirement got different statuses across runs.
+      c.expected.forEach((e, i) => {
+        const statuses = runs.map((r) => r.lines[i].status);
+        if (new Set(statuses).size > 1) out(`FLIP ${c.name} · ${e.line} · ${statuses.join(" / ")}`);
+      });
     }
     expect(reports.length).toBe(EVAL_CASES.length * RUNS);
   },
