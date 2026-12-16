@@ -52,6 +52,44 @@ describe("must-have", () => {
     expect(saysMustHave(SAMPLE_JOB_POST, "Tableau dashboards for weekly ops reviews", 6)).toBe(false);
   });
 
+  it("a heading covers every item under it, even without bullet signs (Astrotalk layout)", () => {
+    // Pasted list: no bullet signs, a leading space, blank line after the heading.
+    const post = [
+      "Key Responsibilities",
+      "",
+      " Call astrologers to schedule interviews.",
+      " Maintain proper records and track the status of assigned cases.",
+      "",
+      "Required Skills",
+      "",
+      " Good communication and interpersonal skills.",
+      " Strong attention to detail.",
+      " Basic knowledge of MS Excel/Google Sheets.",
+      " Good judgment and problem-solving skills.",
+      " Ability to handle sensitive conversations professionally.",
+      "",
+      "About Company: Astrotalk is an online platform for astrology consultation.",
+    ].join("\n");
+    const lineOf = (text: string) => findJobPostSpan(post, text);
+    const required = [
+      "Good communication and interpersonal skills.",
+      "Strong attention to detail.",
+      "Basic knowledge of MS Excel/Google Sheets.",
+      "Good judgment and problem-solving skills.",
+      "Ability to handle sensitive conversations professionally.",
+    ];
+    for (const item of required) expect(saysMustHave(post, item, lineOf(item))).toBe(true);
+    // Responsibilities are not must-have.
+    const duty = "Maintain proper records and track the status of assigned cases.";
+    expect(saysMustHave(post, duty, lineOf(duty))).toBe(false);
+  });
+
+  it("a later heading ends the must-have section", () => {
+    const post = "Required:\nExcel\nSQL\n\nNice to have:\nPython";
+    expect(saysMustHave(post, "SQL", 2)).toBe(true);
+    expect(saysMustHave(post, "Python", 5)).toBe(false);
+  });
+
   it("reads a must-have heading above a list", () => {
     const post = "Role\n\nMust have:\n• Excel\n• SQL\n\nNice to have:\n• Python";
     expect(saysMustHave(post, "SQL", 4)).toBe(true);

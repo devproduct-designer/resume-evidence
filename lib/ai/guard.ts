@@ -66,26 +66,36 @@ export function findJobPostSpan(jobPost: string, span: string): number {
   return -1;
 }
 
-// Is this line a heading like "Requirements:" or "Must have"?
-function isHeading(line: string): boolean {
+/*
+  Is line i a heading like "Requirements:", "Must have:" or "Required Skills"?
+  - ends with ":"  → heading
+  - or: short (8 words or fewer), no full stop at the end, and it starts its
+    own block (the line above is empty, or it's the first line).
+  List items are never headings: they have a bullet sign, or they follow
+  another line directly (like " Strong attention to detail." under a heading).
+*/
+function isHeading(lines: string[], i: number): boolean {
+  const line = lines[i];
   const text = line.trim();
   if (!text || BULLET.test(line)) return false;
-  return text.endsWith(":") || (text.split(/\s+/).length <= 8 && !/[.!?]$/.test(text));
+  if (text.endsWith(":")) return true;
+  const startsBlock = i === 0 || !lines[i - 1].trim();
+  return startsBlock && text.split(/\s+/).length <= 8 && !/[.!?]$/.test(text);
 }
 
 /*
   Must-have only if the job post itself says so: in the quoted text, or in the
-  heading above it (e.g. "Must have:" over a list of bullets). Never guessed.
+  nearest heading above it (e.g. "Required Skills" over a list). Never guessed.
+  We walk up past blank lines and the other items of the same list, to the
+  first heading. That heading decides for every item under it.
 */
 export function saysMustHave(jobPost: string, span: string, lineIndex: number): boolean {
   if (MUST_HAVE.test(span)) return true;
   const lines = jobPost.split(/\r?\n/);
   for (let i = lineIndex - 1; i >= 0; i--) {
-    const line = lines[i];
-    if (!line.trim() || BULLET.test(line)) continue; // skip blank lines and sibling bullets
-    return isHeading(line) && MUST_HAVE.test(line); // the first other line decides
+    if (isHeading(lines, i)) return MUST_HAVE.test(lines[i]); // nearest heading decides
   }
-  return false;
+  return false; // no heading above
 }
 
 // ---------- Resume: whole lines only ----------
