@@ -8,6 +8,7 @@ import {
   guardRequirements,
   isWholeResumeLine,
   saysMustHave,
+  toFit,
   uncoveredRequirementLines,
 } from "./guard";
 import { EVAL_CASES } from "./evals/evalSet";
@@ -204,6 +205,14 @@ describe("guardRequirements", () => {
   });
 });
 
+const PROFILE = {
+  current_role: "Operations Executive",
+  profile_clear: true,
+  resume_field: "warehouse operations",
+  job_field: "warehouse operations",
+  fields_match: true,
+};
+
 describe("guardMatches", () => {
   const reqs: Requirement[] = [
     { id: "r1", requirement: "Excel", jobPostLine: "x", mustHave: true },
@@ -215,6 +224,7 @@ describe("guardMatches", () => {
 
   it("keeps real lines, turns related into a suggestion, rejects invented lines", () => {
     const { cards, rejections } = guardMatches(SAMPLE_RESUME, reqs, {
+      profile: PROFILE,
       matches: [
         { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses." },
         { requirement_id: "r2", status: "related", resume_line: "Scheduled shifts and daily handovers for 5 warehouse associates." },
@@ -233,6 +243,13 @@ describe("guardMatches", () => {
     expect(countStatuses(cards)).toEqual({ shown: 1, related: 0, needsInput: 2, notShown: 2, total: 5 });
     // Gaps: must-haves first, then needs input before not shown.
     expect(orderGaps(cards)).toEqual(["r4", "r2", "r5", "r3"]);
+  });
+
+  it("field note: only when fields differ AND the profile is clear", () => {
+    expect(toFit(PROFILE)).toMatchObject({ fieldsMatch: true, showFieldNote: false });
+    expect(toFit({ ...PROFILE, fields_match: false })).toMatchObject({ fieldsMatch: false, showFieldNote: true });
+    // Fresher / unclear profile: never a field note, even if the AI says "no match".
+    expect(toFit({ ...PROFILE, profile_clear: false, fields_match: false }).showFieldNote).toBe(false);
   });
 
   it("checks lines against the text that was sent (contacts hidden)", () => {

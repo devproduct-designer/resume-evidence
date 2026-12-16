@@ -27,8 +27,15 @@ export const RequirementsAnswer = z.object({
 });
 export type RequirementsAnswer = z.infer<typeof RequirementsAnswer>;
 
-// Stage 2: one match per requirement.
+// Stage 2: who the resume is for (profile), then one match per requirement.
 export const MatchAnswer = z.object({
+  profile: z.object({
+    current_role: z.string(), // the current designation as written, "" if none
+    profile_clear: z.boolean(), // false for freshers / unclear profiles
+    resume_field: z.string(), // e.g. "warehouse operations"
+    job_field: z.string(), // e.g. "recruitment and compliance"
+    fields_match: z.boolean(),
+  }),
   matches: z.array(
     z.object({
       requirement_id: z.string(),

@@ -41,6 +41,13 @@ export const REQUIREMENTS_INVENTED: RequirementsAnswer = {
 
 // Requirement ids are given by our code in order: r1 = the first item above.
 export const MATCH_GOOD: MatchAnswer = {
+  profile: {
+    current_role: "Operations Executive",
+    profile_clear: true,
+    resume_field: "warehouse operations",
+    job_field: "supply chain operations",
+    fields_match: true,
+  },
   matches: [
     { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses." },
     { requirement_id: "r2", status: "shown", resume_line: "Followed up with 12 transport vendors daily to track late deliveries." },
@@ -59,6 +66,7 @@ export const MATCH_GOOD: MatchAnswer = {
 
 // One invented resume line (r4) and one missing answer (r12): both become Not shown.
 export const MATCH_INVENTED: MatchAnswer = {
+  profile: MATCH_GOOD.profile,
   matches: [
     ...MATCH_GOOD.matches.slice(0, 3),
     { requirement_id: "r4", status: "shown", resume_line: "Built Tableau dashboards for weekly ops reviews." },

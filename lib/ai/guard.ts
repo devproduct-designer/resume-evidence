@@ -1,5 +1,5 @@
 import type { MatchAnswer, RequirementsAnswer } from "./schemas";
-import type { Blocker, Card, Requirement } from "./types";
+import type { Blocker, Card, Fit, Requirement } from "./types";
 import { MAX_REQUIREMENTS } from "./schemas";
 
 /*
@@ -228,6 +228,19 @@ export function guardRequirements(
   - needs_input            → Needs your input, no line
   - invented line, missing answer, not_shown → Not shown
 */
+// The field note shows only when the fields don't match AND the profile is
+// clear. Freshers / unclear profiles never get it (Dev's rule).
+export function toFit(profile: MatchAnswer["profile"]): Fit {
+  return {
+    currentRole: profile.current_role.trim(),
+    profileClear: profile.profile_clear,
+    resumeField: profile.resume_field.trim(),
+    jobField: profile.job_field.trim(),
+    fieldsMatch: profile.fields_match,
+    showFieldNote: profile.profile_clear && !profile.fields_match,
+  };
+}
+
 export function guardMatches(
   resumeSent: string,
   requirements: Requirement[],

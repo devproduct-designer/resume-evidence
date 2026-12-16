@@ -26,8 +26,23 @@ export type Card = Requirement & {
   suggestion: string | null;
 };
 
+/*
+  Does the resume fit this kind of job? From stage 2. Never changes a card's
+  status and never blocks results (like the blocker flags).
+  showFieldNote is decided by our code: fields don't match AND the profile is
+  clear (never for freshers / unclear profiles). S4 shows the note at the top.
+*/
+export type Fit = {
+  currentRole: string;
+  profileClear: boolean;
+  resumeField: string;
+  jobField: string;
+  fieldsMatch: boolean;
+  showFieldNote: boolean;
+};
+
 export type RequirementsResult = { requirements: Requirement[]; blockers: Blocker[] };
-export type MatchResult = { cards: Card[] };
+export type MatchResult = { cards: Card[]; fit: Fit };
 
 // What can go wrong, as the browser sees it.
 // busy → X1 screen · timeout → "That took too long" · the rest → X1 too.
