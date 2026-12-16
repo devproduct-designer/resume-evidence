@@ -11,7 +11,7 @@
   Dev reviews them. "related" is never expected: v1 turns it into needs_input.
 */
 import { SAMPLE_RESUME } from "../../../components/s1Copy";
-import type { CardStatus } from "../types";
+import type { CardStatus, GapCategory } from "../types";
 
 export const EVAL_RESUME = SAMPLE_RESUME;
 
@@ -19,6 +19,7 @@ export type Expected = {
   line: string; // the job-post line (bullet text, without the bullet sign)
   mustHave: boolean;
   statuses: CardStatus[];
+  categories?: GapCategory[]; // accepted gap categories (checked when the card isn't Shown)
   why?: string;
 };
 
@@ -36,6 +37,10 @@ export type EvalCase = {
 */
 const ASK: CardStatus[] = ["needs_input"];
 const OTHER_FIELD: CardStatus[] = ["not_shown"];
+const NORMAL: GapCategory[] = ["profile_normal"];
+const SOFT: GapCategory[] = ["soft_skill"];
+const HINT: GapCategory[] = ["other_field_with_hint"];
+const NO_HINT: GapCategory[] = ["other_field_no_hint"];
 
 export const ASTROTALK: EvalCase = {
   name: "Astrotalk (compliance / interviews)",
@@ -63,42 +68,47 @@ About Company: Astrotalk is an online platform for astrology consultation. Users
       line: "Call astrologers to schedule interviews.",
       mustHave: false,
       statuses: ASK,
+      categories: HINT,
       why: "Hiring task, different field. Daily vendor follow-ups are a weak hint → ask.",
     },
     {
       line: "Conduct interviews and evaluate astrologers based on defined criteria.",
       mustHave: false,
       statuses: OTHER_FIELD,
+      categories: NO_HINT,
       why: "Interviewing is a different field, nothing hints at it.",
     },
     {
       line: "Audit Astromall compliance cases and identify policy violations.",
       mustHave: false,
       statuses: ASK,
+      categories: HINT,
       why: "Compliance is a different field. Reconciling stock counts is a weak hint at auditing → ask.",
     },
     {
       line: "Connect with astrologers regarding compliance-related cases and communicate necessary actions.",
       mustHave: false,
       statuses: ASK,
+      categories: HINT,
       why: "Different field. Following up with vendors is a weak hint → ask.",
     },
     {
       line: "Maintain proper records and track the status of assigned cases.",
       mustHave: false,
       statuses: ASK,
+      categories: ["profile_normal", "other_field_with_hint"],
       why: "Never shown: a tracker is a similar format, not the same task (the old r5 error). Tracking late deliveries and documenting steps hint at it → ask.",
     },
-    { line: "Good communication and interpersonal skills.", mustHave: true, statuses: ASK, why: "Soft skill." },
-    { line: "Strong attention to detail.", mustHave: true, statuses: ASK, why: "Soft skill." },
+    { line: "Good communication and interpersonal skills.", mustHave: true, statuses: ASK, categories: SOFT, why: "Soft skill." },
+    { line: "Strong attention to detail.", mustHave: true, statuses: ASK, categories: SOFT, why: "Soft skill." },
     {
       line: "Basic knowledge of MS Excel/Google Sheets.",
       mustHave: true,
       statuses: ["shown"],
       why: "Excel with pivot tables and VLOOKUP shows basic Excel.",
     },
-    { line: "Good judgment and problem-solving skills.", mustHave: true, statuses: ASK, why: "Soft skill." },
-    { line: "Ability to handle sensitive conversations professionally.", mustHave: true, statuses: ASK, why: "Soft skill." },
+    { line: "Good judgment and problem-solving skills.", mustHave: true, statuses: ASK, categories: SOFT, why: "Soft skill." },
+    { line: "Ability to handle sensitive conversations professionally.", mustHave: true, statuses: ASK, categories: SOFT, why: "Soft skill." },
   ],
 };
 
@@ -168,33 +178,37 @@ Additional Requirement
 
 * AI Adaptability`,
   expected: [
-    { line: "Manage picking, packing and quality checks", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
-    { line: "Prepare inbound FBA shipments", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
-    { line: "Pack and dispatch replenishment stock to dark store and quick commerce platforms on schedule", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
+    { line: "Manage picking, packing and quality checks", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
+    { line: "Prepare inbound FBA shipments", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
+    { line: "Pack and dispatch replenishment stock to dark store and quick commerce platforms on schedule", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
     {
       line: "Maintain accurate stock counts and flag replenishment needs before stockout occurs",
       mustHave: false,
       statuses: ASK,
+      categories: NORMAL,
       why: "Two parts: stock counts are shown, flagging replenishment is not → not all parts → ask.",
     },
-    { line: "Follow platform-specific packaging and labelling requirements for each quick commerce partners", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
-    { line: "Maintain bin-level inventory accuracy – every SKU in its correct location, every unit accounted for", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
+    { line: "Follow platform-specific packaging and labelling requirements for each quick commerce partners", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
+    { line: "Maintain bin-level inventory accuracy – every SKU in its correct location, every unit accounted for", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
     {
       line: "Support periodic full warehouse audits and stock reconciliation exercises",
       mustHave: false,
       statuses: ["shown", "needs_input"],
+      categories: NORMAL,
       why: "Reconciling monthly stock counts = stock reconciliation; audits are not shown. Either is fair.",
     },
     {
       line: "Coordinate with 3PL partners",
       mustHave: false,
       statuses: ["shown", "needs_input"],
+      categories: NORMAL,
       why: "Transport vendors are close to 3PL partners; a fair reader could go either way.",
     },
     {
       line: "Process of RTO (Return to Origin) and customer return shipments",
       mustHave: false,
       statuses: ASK,
+      categories: NORMAL,
       why: "Documenting return steps is a hint, not the same task → ask.",
     },
     {
@@ -207,32 +221,35 @@ Additional Requirement
       line: "Proficiency in Google Workspace and Microsoft Office",
       mustHave: true,
       statuses: ASK,
+      categories: NORMAL,
       why: "Two parts: Excel shows Microsoft Office, nothing shows Google Workspace → ask.",
     },
-    { line: "Ability to manage multiple priorities simultaneously", mustHave: true, statuses: ASK, why: "Soft skill." },
+    { line: "Ability to manage multiple priorities simultaneously", mustHave: true, statuses: ASK, categories: SOFT, why: "Soft skill." },
     {
       line: "Fluency in English and Hindi",
       mustHave: true,
       statuses: ASK,
       why: "Languages aren't covered by the rules. The resume is in English and based in Delhi: a hint; unsure → ask.",
     },
-    { line: "Detail oriented – you catch errors before they leave the warehouse", mustHave: true, statuses: ASK, why: "Soft skill." },
+    { line: "Detail oriented – you catch errors before they leave the warehouse", mustHave: true, statuses: ASK, categories: SOFT, why: "Soft skill." },
     {
       line: "Comfortable working in warehouse environment",
       mustHave: true,
       statuses: ["shown", "needs_input"],
+      categories: NORMAL,
       why: "Every line is warehouse work (shown is fair), or a normal part of the profile (ask). Never not shown.",
     },
-    { line: "Prior experience in D2C, e-commerce or startup", mustHave: false, statuses: ASK, why: "Retail order work is a hint." },
-    { line: "Familiarity with inbound FBA preparation", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
-    { line: "Familiarity with quick commerce fulfilment", mustHave: false, statuses: ASK, why: "Normal part of warehouse ops." },
+    { line: "Prior experience in D2C, e-commerce or startup", mustHave: false, statuses: ASK, categories: ["profile_normal", "other_field_with_hint"], why: "Retail order work: normal, or a hint." },
+    { line: "Familiarity with inbound FBA preparation", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
+    { line: "Familiarity with quick commerce fulfilment", mustHave: false, statuses: ASK, categories: NORMAL, why: "Normal part of warehouse ops." },
     {
       line: "Working knowledge of any WMS (Warehouse Management System) or order management platform",
       mustHave: false,
       statuses: ASK,
+      categories: NORMAL,
       why: "Normal part of warehouse ops; SQL on warehouse tables is a hint.",
     },
-    { line: "AI Adaptability", mustHave: false, statuses: ASK, why: "Adaptability is a soft skill." },
+    { line: "AI Adaptability", mustHave: false, statuses: ASK, categories: SOFT, why: "Adaptability is a soft skill." },
   ],
 };
 

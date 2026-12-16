@@ -36,7 +36,8 @@ type LineResult = {
   status: string; // "missing" if no requirement quoted it
   resumeLine: string | null; // Shown: the quoted line
   suggestion: string | null; // AI "related" line (data only, never shown in v1)
-  ok: boolean; // status is one the eval set accepts
+  category: string | null; // the AI's gap category (null for Shown / missing)
+  ok: boolean; // status (and category, if the eval set gives one) is accepted
 };
 
 type RunReport = {
@@ -69,10 +70,18 @@ async function runOnce(c: EvalCase, run: number): Promise<RunReport> {
   for (const e of c.expected) {
     const card = cards.find((k) => coversLine(k.jobPostLine, e.line));
     if (!card) {
-      lines.push({ line: e.line, status: "missing", resumeLine: null, suggestion: null, ok: false });
+      lines.push({ line: e.line, status: "missing", resumeLine: null, suggestion: null, category: null, ok: false });
       continue;
     }
-    lines.push({ line: e.line, status: card.status, resumeLine: card.resumeLine, suggestion: card.suggestion, ok: e.statuses.includes(card.status) });
+    const categoryOk = !card.gapCategory || !e.categories || e.categories.includes(card.gapCategory);
+    lines.push({
+      line: e.line,
+      status: card.status,
+      resumeLine: card.resumeLine,
+      suggestion: card.suggestion,
+      category: card.gapCategory,
+      ok: e.statuses.includes(card.status) && categoryOk,
+    });
     if (card.mustHave !== e.mustHave) mustHaveWrong.push(e.line);
   }
 
@@ -112,10 +121,13 @@ it(
             `note ${r.fit.showFieldNote} · wrong ${r.lines.filter((l) => !l.ok).length} · must-have wrong ${r.mustHaveWrong.length}`,
         );
       }
-      // Flips: the same requirement got different statuses across runs.
+      // Every line, every run: status (category). Flips are marked.
       c.expected.forEach((e, i) => {
         const statuses = runs.map((r) => r.lines[i].status);
-        if (new Set(statuses).size > 1) out(`FLIP ${c.name} · ${e.line} · ${statuses.join(" / ")}`);
+        const categories = runs.map((r) => r.lines[i].category ?? "-");
+        const flip = new Set(statuses).size > 1 ? "FLIP-STATUS " : new Set(categories).size > 1 ? "FLIP-CATEGORY " : "";
+        const okMarks = runs.map((r) => (r.lines[i].ok ? "" : "✗")).join("");
+        out(`LINE ${flip}${c.name} · ${e.line.slice(0, 60)} · ${runs.map((r) => `${r.lines[i].status} (${r.lines[i].category ?? "-"})`).join(" / ")} ${okMarks}`);
       });
     }
     expect(reports.length).toBe(EVAL_CASES.length * RUNS);
