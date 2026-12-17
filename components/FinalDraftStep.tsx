@@ -146,6 +146,13 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, h
         >
           <ResumePreview lines={built.lines} highlight={highlight} />
         </section>
+
+        {/* Desktop only: back to S6 (mobile has the back arrow at the top, M5). Nothing is lost. */}
+        <div className="mt-4 hidden sm:block">
+          <Button variant="text" onClick={onBack}>
+            {FINAL.backLink}
+          </Button>
+        </div>
       </div>
     </div>
   );

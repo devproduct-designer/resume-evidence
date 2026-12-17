@@ -43,6 +43,7 @@ export const FINAL = {
   newTag: "NEW",
   relatedTag: "RELATED",
   back: "Back to the summary", // mobile back arrow (M5), screen readers
+  backLink: "Back", // desktop text link under the preview (Dev, not in JPG 7)
   previewLabel: "Preview of your resume",
 };
 

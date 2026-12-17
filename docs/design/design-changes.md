@@ -6,6 +6,7 @@ When Figma is updated, tick the last column.
 
 | Date | Screen | Change in the app | Why | Figma updated |
 | --- | --- | --- | --- | --- |
+| 2026-12-17 | 7 Final draft (desktop) | New "Back" text link (text button, text/secondary, 14px) under the resume preview, left-aligned, 16px below it. Goes back to S6 with nothing lost (lines, edits, top/end choice); focus goes to the S6 title. Desktop only: mobile keeps the M5 back arrow. | Dev: desktop had no way back to S6 except browser back or Start over. | ☐ |
 | 2026-12-17 | 4a Follow-ups (no role) | Resumes with no role (freshers, unclear): "Which project should this go under?" with one pill per project found in the resume + "None of these". Same look as the role pills. Must be picked ("Pick the project this goes under."). "None of these", or no projects at all → the line goes in the Skills / Key Skills section, else at the end of the resume. | Dev D2. No JPG. | ☐ |
 | 2026-12-17 | 6a / 6d Resume ready | New lines are listed with a tick: green for Shown, blue (status/related-work) for related work, no quotes (D3 #6). Each has a "Change" text link (D3 #5, not a pencil) that opens an edit box in place: box + "Cancel" (text) + "Save line" (black), same checks as S5. | Dev; D3 #5, #6. | ☐ |
 | 2026-12-17 | 6a / 6b / 6d Resume ready | New question above the list, only when 1+ line was added: "Where should new lines go?" with two pills "Top of the role" (default) / "End of the role" (picked = black). Asked once, for all lines. Kept when going back to the gaps. | Dev (S6 plan). No JPG. | ☐ |
