@@ -274,6 +274,11 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
           setStep(key, { name: "declined" });
           return;
         }
+        // Too little to write from, or the AI wrote nothing: ask for more, answers kept in the boxes.
+        if (result.outcome === "need_more") {
+          setStep(key, { name: "form", path, values, role, error: GAP.errors.tellMore });
+          return;
+        }
         const base = { name: "draft" as const, path, values, role, sources: answers, editing: false };
         if (result.outcome === "needs_edit") {
           // No checked line: the edit box opens, empty. Unsure → the lower status for own words.

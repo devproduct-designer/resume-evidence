@@ -17,6 +17,7 @@ import {
   requirementsMessage,
   translateMessage,
 } from "./prompts";
+import { isLive } from "./mode"; // mock by default; AI_MODE=live only (also used by the layout)
 import { track, trackUsage } from "./track";
 import type { ErrorKind, Requirement } from "./types";
 
@@ -24,13 +25,6 @@ export const MODEL = "claude-haiku-5-5";
 const MAX_TOKENS = 8000; // room for thinking + the JSON answer
 const TRY_TIMEOUT_MS = 25_000; // per try; 2 tries stay under the 60s limit
 
-/*
-  Mock by default. The real API is used only when AI_MODE=live is set
-  (by Dev, in .env.local or Vercel). A missing setting never spends money.
-*/
-export function isLive(): boolean {
-  return process.env.AI_MODE === "live";
-}
 
 // Today's date as "2026-12-16" (server clock, UTC), so date ranges become years.
 function today(): string {
@@ -205,6 +199,7 @@ export function askMatches(resume: string, requirements: Requirement[], mock: st
     gap-busy / gap-slow / gap-bad_json      the questions call fails → fixed questions
     draft-busy / draft-slow / draft-bad_json the draft call fails → "Couldn't draft that"
     draft-inflated  the first draft adds "Led" and a number → the guard asks again
+    draft-empty     the AI writes an empty line (found nothing usable) → "Tell me a bit more"
   The mock drafter can't translate: it repeats the user's answer, cleaned up.
   So an English answer passes, and a Hinglish one fails every try → edit box.
 */
@@ -238,6 +233,7 @@ export async function askDraft(
 ): Promise<DraftAnswer> {
   if (isLive()) return askLive("draft", DRAFT_SYSTEM, draftMessage(req.path, req.qa, retry), DraftAnswer, signal);
   await mockTrouble("draft", mock, signal);
+  if (mock === "draft-empty") return { line: "", left_out: [], kind: "same" };
   return fixtures.mockDraft(req, { inflate: mock === "draft-inflated" && !retry });
 }
 

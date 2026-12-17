@@ -1,4 +1,5 @@
 // SERVER ONLY (uses run.ts). The draft step of the gap loop, with the guard.
+import { needsMore } from "./answerCheck";
 import { checkDraft, stem, wordsOf, type DraftProblem, type DraftSources } from "./draftGuard";
 import { askDraft, askTranslate } from "./run";
 import type { DraftRequest } from "./schemas";
@@ -12,6 +13,8 @@ import type { DraftResult } from "./types";
   3. Fails again → one "translate only" try: plain English of the answer. Guard again.
   4. Still fails → "needs_edit": the browser opens the edit box and asks for
      the user's own English. The user's raw Hinglish never goes into the resume.
+  Before all this: too little in the answer, or an empty first draft → "need_more"
+  ("Tell me a bit more…", answer kept). Nothing is drafted from "Hey".
 
   Each AI call can take a while, so if the first two already took too long,
   we skip to step 4 instead of running past the 60-second limit.
@@ -65,11 +68,23 @@ export async function draftLine(req: DraftRequest, mock: string, signal: AbortSi
   // "I've used it": the user confirmed the requirement itself, so its name words count.
   const sources: DraftSources = { answers, confirmedNames: req.path === "used" ? req.requirement : "" };
 
+  // 0. Too little to write from ("Hey", "ok", "abc"): no AI call, ask for more.
+  //    The browser checks this too; this covers old pages and direct calls.
+  if (needsMore(req.path, answers)) {
+    track("draft_need_more");
+    return { outcome: "need_more" };
+  }
+
   // 1. First draft
   const first = await askDraft(req, undefined, mock, signal);
   if (req.path === "other" && first.kind === "none") {
     track("draft_declined");
     return { outcome: "declined" };
+  }
+  // The AI found nothing usable and wrote an empty line: ask for more (no retries).
+  if (!oneLine(first.line)) {
+    track("draft_need_more");
+    return { outcome: "need_more" };
   }
   // Similar work → Related work added. "Type something else" that shows only similar work → related too.
   const status = req.path === "similar" || (req.path === "other" && first.kind === "similar") ? "related" : "shown";

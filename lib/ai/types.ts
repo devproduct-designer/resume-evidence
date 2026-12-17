@@ -61,11 +61,14 @@ export type GapQuestions = {
   - ok: a clean English line, checked. "via" says which try passed.
   - needs_edit: no try passed the guard. The edit box opens for the user's own English.
   - declined: "Type something else" and the answer says they haven't done it.
+  - need_more: too little in the answer ("Hey", "ok"), or the AI wrote an empty line.
+    The browser asks "Tell me a bit more…" and keeps the answer in the box.
 */
 export type DraftResult =
   | { outcome: "ok"; line: string; leftOut: string[]; status: "shown" | "related"; via: "first" | "redraft" | "translate" }
   | { outcome: "needs_edit" }
-  | { outcome: "declined" };
+  | { outcome: "declined" }
+  | { outcome: "need_more" };
 
 /*
   Does the resume fit this kind of job? From stage 2. Never changes a card's
