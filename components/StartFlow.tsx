@@ -275,9 +275,8 @@ export default function StartFlow() {
   // ---------- Screens ----------
 
   const isS1 = screen === "s1-job" || screen === "s1-resume";
-  // Green "I'm done" in the header: on S4 while there is still something to look at (not JPG 4b).
-  const showDone =
-    screen === "s4" && results !== null && countStatuses(results.cards).shown < results.cards.length;
+  // Green "I'm done" in the header: on S4/S5 while a gap still needs input (not JPG 4b, gone in 5d).
+  const showDone = screen === "s4" && results !== null && countStatuses(results.cards).needsInput > 0;
 
   return (
     <>
@@ -293,6 +292,8 @@ export default function StartFlow() {
             cards={results.cards}
             blockers={results.blockers}
             fit={results.fit}
+            roles={results.roles}
+            mock={mock}
             resumeLabel={resumeLabel}
             headingRef={headingRef}
             onCardsChange={(cards) => setResults({ ...results, cards })}
