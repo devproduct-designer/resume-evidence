@@ -10,7 +10,7 @@ import { CARD, COMING_SOON } from "./s4Copy";
   - Not shown: grey row with a border + grey "Not shown" pill.
     The whole ROW is the button ("I've done this").
   - Shown: white card with a border, the resume line word for word,
-    then "Why?" and "This is wrong" as small text links.
+    then "Job post line" and "Not a match?" as small text links.
   Must have pill only where the data says mustHave (never guessed).
   No AI suggestion is ever shown here (card.suggestion / card.hintLine are data only).
 
@@ -19,7 +19,7 @@ import { CARD, COMING_SOON } from "./s4Copy";
 */
 type RequirementCardProps = {
   card: Card;
-  onWrong: (id: string) => void; // "This is wrong" (Shown cards only)
+  onWrong: (id: string) => void; // "Not a match?" (Shown cards only)
 };
 
 // An invisible 44px tap area around a small button (CLAUDE.md: padding only, the look doesn't change).
@@ -46,7 +46,7 @@ export default function RequirementCard({ card, onWrong }: RequirementCardProps)
   const titleId = `title-${card.id}`;
   const whyId = `why-${card.id}`;
 
-  // id + tabIndex -1: after "This is wrong", focus can move to this card in its new place.
+  // id + tabIndex -1: after "Not a match?", focus can move to this card in its new place.
   const cardProps = { id: `card-${card.id}`, tabIndex: -1, "aria-labelledby": titleId };
 
   // ---------- Needs your input (and related work, until S5 shows it differently) ----------
@@ -132,7 +132,7 @@ export default function RequirementCard({ card, onWrong }: RequirementCardProps)
         </button>
       </div>
 
-      {/* "Why?": the exact job-post line this card came from */}
+      {/* "Job post line": the exact job-post line this card came from */}
       <p id={whyId} hidden={!whyOpen} className="mt-2 text-sm leading-5 text-secondary">
         {CARD.whyFrom} &quot;{card.jobPostLine}&quot;
       </p>

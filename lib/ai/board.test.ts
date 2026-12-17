@@ -41,14 +41,14 @@ describe("S4 board", () => {
     expect(all).toEqual(CARDS.map((c) => c.id).sort());
   });
 
-  it('"This is wrong" moves a Shown card to Needs your input, and the counts follow', () => {
+  it('"Not a match?" moves a Shown card to Needs your input, and the counts follow', () => {
     const after = markWrong(CARDS, "r1");
     expect(after.find((c) => c.id === "r1")?.status).toBe("needs_input");
     expect(countStatuses(after)).toEqual({ shown: 1, related: 0, needsInput: 3, notShown: 2, total: 6 });
     expect(CARDS[0].status).toBe("shown"); // the old list is not changed
   });
 
-  it('"This is wrong" does nothing to a card that is not Shown', () => {
+  it('"Not a match?" does nothing to a card that is not Shown', () => {
     expect(markWrong(CARDS, "r2")).toEqual(CARDS);
     expect(markWrong(CARDS, "nope")).toEqual(CARDS);
   });

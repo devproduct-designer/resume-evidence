@@ -8,6 +8,7 @@ import FlowChip from "./FlowChip";
 import Logo from "./Logo";
 import ResultsBoard, { blockerWords, FieldNote } from "./ResultsBoard";
 import SummaryCard from "./SummaryCard";
+import Toast, { type ToastData } from "./Toast";
 import { QuestionIcon } from "./icons";
 import { CARD, CHAT, COMING_SOON, IM_DONE, SUMMARY } from "./s4Copy";
 import { useIsDesktop } from "./useIsDesktop";
@@ -65,16 +66,21 @@ export default function ResultsStep({
   const [doneSoon, setDoneSoon] = useState(false); // mobile "I'm done" link pressed
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetTab, setSheetTab] = useState<GroupKey>("needsInput"); // Dev: Needs your input opens first
-  const [announcement, setAnnouncement] = useState("");
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const toastId = useRef(0);
   const focusAfterMove = useRef<string | null>(null);
 
-  // "This is wrong": the card moves to Needs your input, counted anonymously (name only).
+  function showToast(message: string, action?: ToastData["action"]) {
+    setToast({ id: ++toastId.current, message, action });
+  }
+
+  // "Not a match?": the card moves to Needs your input, counted anonymously (name only).
   function handleWrong(id: string) {
     const card = cards.find((c) => c.id === id);
     if (!card || card.status !== "shown") return;
     onCardsChange(markWrong(cards, id));
     sendEvent("wrong_match");
-    setAnnouncement(CARD.movedToNeedsInput(card.requirement));
+    showToast(CARD.movedToNeedsInput);
     focusAfterMove.current = id;
   }
 
@@ -244,10 +250,8 @@ export default function ResultsStep({
 
   return (
     <>
-      {/* Screen readers: "SQL queries moved to Needs your input." */}
-      <div role="status" className="sr-only">
-        {announcement}
-      </div>
+      {/* "Moved to Needs your input. I'll ask you about it." (read out by screen readers too) */}
+      <Toast toast={toast} onClose={() => setToast(null)} duration={5000} />
 
       {isDesktop ? (
         <div className="grid flex-1 grid-cols-2">

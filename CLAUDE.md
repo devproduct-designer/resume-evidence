@@ -60,8 +60,8 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 1. S3 shows live steps that follow the real backend stages (no fake animation).
 2. S3: a stop icon stops checking in place, inputs kept, with Check again.
    The pencil on the chip opens the job post and resume for editing on the same screen.
-3. "Why?" on each card shows the job-post line it matched.
-4. "This is wrong" moves a card back to Needs your input; count it anonymously (wrong-match rate).
+3. "Job post line" on each Shown card shows the job-post line it matched.
+4. "Not a match?" moves a card back to Needs your input, with the toast "Moved to Needs your input. I'll ask you about it."; count it anonymously (wrong-match rate).
 5. After "Looks right ✓", a toast "Line added · Undo" removes the line and returns the card.
 
 ## Not in v1

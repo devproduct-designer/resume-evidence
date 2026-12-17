@@ -88,11 +88,11 @@ export const CARD = {
   // Accessible names (the arrow and the Not shown row have no visible words)
   addThis: (name: string) => `Add this: ${name}`,
   doneThis: (name: string) => `I've done this: ${name}`,
-  why: "Why?", // CLAUDE.md D9
-  hideWhy: "Hide",
+  why: "Job post line", // CLAUDE.md D9 (Dev renamed "Why?" in S5)
+  hideWhy: "Hide job post line",
   whyFrom: "From the job post:",
-  wrong: "This is wrong", // CLAUDE.md D9
-  movedToNeedsInput: (name: string) => `${name} moved to Needs your input.`,
+  wrong: "Not a match?", // CLAUDE.md D9 (Dev renamed "This is wrong" in S5)
+  movedToNeedsInput: "Moved to Needs your input. I'll ask you about it.", // toast (Dev)
 };
 
 // Buttons that open the gap loop (S5) or the final steps (S6) before they exist.

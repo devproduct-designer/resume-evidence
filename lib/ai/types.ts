@@ -5,7 +5,7 @@
 export type Requirement = {
   id: string; // "r1", "r2"… given by our code, not by the AI
   requirement: string; // short name, in the job post's own words
-  jobPostLine: string; // the exact job-post text it came from (shown by "Why?")
+  jobPostLine: string; // the exact job-post text it came from (shown by "Job post line")
   mustHave: boolean; // only true if the job post says "must have" / "required"
 };
 

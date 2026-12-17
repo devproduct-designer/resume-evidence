@@ -5,7 +5,7 @@ import { z } from "zod";
 import { errorResponse, readRequest } from "@/lib/ai/http";
 import { track } from "@/lib/ai/track";
 
-// "wrong_match": the person pressed "This is wrong" on a Shown card (decision D9, point 4).
+// "wrong_match": the person pressed "Not a match?" on a Shown card (decision D9, point 4).
 const BrowserEvent = z.object({ event: z.enum(["wrong_match"]) }).strict();
 
 export async function POST(request: Request) {

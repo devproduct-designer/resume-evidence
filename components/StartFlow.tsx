@@ -65,7 +65,7 @@ export default function StartFlow() {
   const [checkRun, setCheckRun] = useState(0); // new number = fresh check
   const [mock, setMock] = useState(""); // testing only: ?mock=… picks a saved AI answer
 
-  // S4: the checked cards (changed by "This is wrong"), blocker flags and field match
+  // S4: the checked cards (changed by "Not a match?" and the gap loop), blocker flags and field match
   const [results, setResults] = useState<CheckResults | null>(null);
   const [doneSoon, setDoneSoon] = useState(false); // "I'm done, build my resume" pressed (S6 not built)
 

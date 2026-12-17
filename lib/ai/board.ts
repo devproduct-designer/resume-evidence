@@ -28,7 +28,7 @@ export function groupCards(cards: Card[]): BoardGroups {
 }
 
 /*
-  "This is wrong" on a Shown card: it moves to Needs your input.
+  "Not a match?" on a Shown card: it moves to Needs your input.
   Returns a NEW list (the old one is not changed), so React sees the change.
   Only a Shown card can be marked wrong; anything else is left as it is.
 */
