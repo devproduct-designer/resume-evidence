@@ -191,7 +191,16 @@ export function mockQuestions(requirement: string): GapQuestionsAnswer {
 */
 export function echoAnswer(answers: string[]): string {
   const parts = answers
-    .map((a) => a.replace(/\s+/g, " ").trim().replace(/[.!]+$/, "").replace(/^i\s+/i, ""))
+    .map((a) =>
+      a
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/[.!]+$/, "")
+        // Like a real draft: no "I" / "me", and "my" becomes "the" (the guard blocks them).
+        .replace(/\bi\s+/gi, "")
+        .replace(/\s*\bme\b/gi, "")
+        .replace(/\bmy\b/gi, "the"),
+    )
     .filter(Boolean)
     .map((a, i) => (i === 0 ? a[0].toUpperCase() + a.slice(1) : a[0].toLowerCase() + a.slice(1)));
   return parts.length ? `${parts.join(" and ")}.` : "";

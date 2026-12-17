@@ -9,12 +9,25 @@
   3. level words        "led", "managed", "trained" → the user must have used a word of the same family
   4. result words       "reduced", "improved" → same (Hinglish "kam hua", "badhaya", "bachaya" count)
   And: the line must be English, not empty, and not too long.
+  Two more (Dev 2026-12-17), for AI drafts only:
+  5. every number the user typed in digits is still in the line ("5 logon" → "a team of 5")
+  6. no "I", "my" or "me"
+  A line the user writes or edits in "Change" is NOT checked here (see checkEditedLine).
 
   Joining words and ordinary verbs ("updated", "built", "checked") are not
   checked: the AI may turn the user's meaning into clean English.
 */
 
-export type ProblemKind = "number" | "name" | "level" | "outcome" | "not_english" | "empty" | "too_long";
+export type ProblemKind =
+  | "number"
+  | "name"
+  | "level"
+  | "outcome"
+  | "dropped_number"
+  | "pronoun"
+  | "not_english"
+  | "empty"
+  | "too_long";
 export type DraftProblem = { kind: ProblemKind; word: string };
 
 export const MAX_LINE_CHARS = 300;
@@ -209,6 +222,18 @@ export function checkDraft(line: string, sources: DraftSources): DraftProblem[] 
       if (!said) add("outcome", word);
     }
   });
+
+  // 5. Dropped numbers: every number the user typed in DIGITS must be in the line
+  //    (as digits or a word: "5" or "five"). Only digits, because words like
+  //    "do" (Hinglish 2) or "one" are often not numbers at all.
+  const lineNumbers = numbersOf(text, false);
+  for (const m of answerText.matchAll(/\d+(?:[.,]\d+)*/g)) {
+    const n = String(Number(m[0].replace(/,/g, "")));
+    if (!lineNumbers.has(n)) add("dropped_number", n);
+  }
+
+  // 6. No "I", "my" or "me" in a resume line ("I've" and "I'm" count too).
+  for (const m of text.matchAll(/\b(i|my|me)\b/gi)) add("pronoun", m[0]);
 
   return problems;
 }

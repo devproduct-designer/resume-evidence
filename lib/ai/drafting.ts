@@ -29,6 +29,10 @@ function describe(p: DraftProblem): string {
       return `"${p.word}" raises their level, and the user never said it. Use their own level.`;
     case "outcome":
       return `"${p.word}" is a result the user never said. Remove it.`;
+    case "dropped_number":
+      return `The user said "${p.word}". Keep this number in the line.`;
+    case "pronoun":
+      return `Remove "${p.word}". A resume line never uses "I", "my" or "me".`;
     case "not_english":
       return "The line is not in English. Write it in English.";
     case "empty":

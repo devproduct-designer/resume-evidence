@@ -46,7 +46,8 @@ describe("draft guard: numbers", () => {
     expect(problems("Worked with a team of 5 people.", ["paanch logon ki team ke saath kaam kiya"])).toEqual([]);
     expect(problems("Trained five new staff.", ["trained 5 new staff"])).toEqual([]);
     expect(problems("Followed up with 20–25 vendors.", ["approx 20-25 vendors follow up"])).toEqual([]);
-    expect(problems("Followed up with 25+ vendors.", ["approx 20 vendors follow up"])).toEqual(["number:25"]);
+    // 25 is new, and the user's 20 is gone
+    expect(problems("Followed up with 25+ vendors.", ["approx 20 vendors follow up"])).toEqual(["number:25", "dropped_number:20"]);
   });
 
   it("'delay kam hua' can't become 'Reduced delays by 30%'", () => {
@@ -136,5 +137,47 @@ describe("underline: the user's own words", () => {
   it("translated words are not underlined", () => {
     const parts = userWordParts("Built a weekly report in Excel.", ["maine excel mein weekly report banaya"]);
     expect(parts.filter((p) => p.mine).map((p) => p.text)).toEqual(["weekly report in Excel"]);
+  });
+});
+
+describe("draft guard: numbers the user gave must stay (Dev 2026-12-17)", () => {
+  it("'5 logon' can't become 'a team of people'", () => {
+    expect(problems("Built a shift schedule for a team of people.", ["maine 5 logon ki shift ka schedule banaya"])).toEqual([
+      "dropped_number:5",
+    ]);
+  });
+
+  it("kept as digits or as a word is fine", () => {
+    expect(problems("Built a shift schedule for a team of 5.", ["maine 5 logon ki shift ka schedule banaya"])).toEqual([]);
+    expect(problems("Built a shift schedule for a team of five.", ["maine 5 logon ki shift ka schedule banaya"])).toEqual([]);
+    expect(problems("Checked 1,200 orders a week.", ["checked 1200 orders a week"])).toEqual([]);
+  });
+
+  it("every number counts, from every answer", () => {
+    expect(problems("Checked 40 orders a day.", ["I checked 40 orders a day", "for 2 warehouses"])).toEqual(["dropped_number:2"]);
+  });
+
+  it("number WORDS in the answer are not required ('do', 'one' are often not numbers)", () => {
+    expect(problems("Built a shift schedule.", ["paanch logon ki shift ka schedule banaya"])).toEqual([]);
+    expect(problems("Built the report for the team.", ["I made one report for the team"])).toEqual([]);
+  });
+});
+
+describe("draft guard: no I / my / me in an AI draft (Dev 2026-12-17)", () => {
+  it("blocks I, my, me, also when the user wrote them", () => {
+    expect(problems("Built a weekly Excel report for my manager.", ["weekly excel report for my manager"])).toEqual(["pronoun:my"]);
+    expect(problems("I updated the weekly board.", ["I updated the weekly board"])).toEqual(["pronoun:I"]);
+    expect(problems("Helped the supervisor, who asked me to plan shifts.", ["helped the supervisor, he asked me to plan shifts"])).toEqual([
+      "pronoun:me",
+    ]);
+    expect(problems("I've updated the board.", ["I've updated the board"])).toEqual(["pronoun:I"]);
+  });
+
+  it("words that only contain the letters are fine", () => {
+    expect(problems("Mentioned items in the weekly summary email.", ["mentioned items in the weekly summary email"])).toEqual([]);
+  });
+
+  it("the user's own edit may use I / my / me (checkEditedLine)", () => {
+    expect(checkEditedLine("I built the weekly report for my manager.")).toBeNull();
   });
 });
