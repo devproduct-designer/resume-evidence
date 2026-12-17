@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { userWordParts } from "@/lib/ai/draftGuard";
+import type { Place } from "@/lib/ai/types";
 import BotLine from "./BotLine";
 import Button from "./Button";
 import FieldError from "./FieldError";
 import { QuestionIcon, StopIcon } from "./icons";
-import { COMING_SOON } from "./s4Copy";
 import { GAP } from "./s5Copy";
 import { answeredBodies, formLabel, questionsFor, type ActiveGap, type EntryBody, type FormPath, type GapLoop } from "./useGapLoop";
 
@@ -146,14 +146,32 @@ function Entry({ body }: { body: EntryBody }) {
 
 // ---------- The open gap ----------
 
-// The answer boxes (+ the role question when the resume has more than one role).
-function AnswerForm({ loop, gap, path, roles }: { loop: GapLoop; gap: ActiveGap; path: FormPath; roles: string[] }) {
+/*
+  Where the new line will go (Dev A + D2):
+  - 2+ roles → "Which role should this go under?" (role buttons)
+  - 1 role → that role, no question
+  - no role, but projects → "Which project should this go under?" (project buttons + "None of these")
+  - nothing → no question ("" = S6 puts it in Skills, or at the end)
+*/
+export type Places = { roles: Place[]; projects: Place[] };
+type PlaceChoice = { ask: "role" | "project" | null; options: string[]; fixed: string };
+function placeChoice({ roles, projects }: Places): PlaceChoice {
+  if (roles.length > 1) return { ask: "role", options: roles.map((r) => r.label), fixed: "" };
+  if (roles.length === 1) return { ask: null, options: [], fixed: roles[0].label };
+  if (projects.length > 0) return { ask: "project", options: [...projects.map((p) => p.label), GAP.noProject], fixed: "" };
+  return { ask: null, options: [], fixed: "" };
+}
+
+// The answer boxes (+ the role or project question).
+function AnswerForm({ loop, gap, path, places }: { loop: GapLoop; gap: ActiveGap; path: FormPath; places: Places }) {
   const step = gap.step.name === "form" ? gap.step : null;
   const questions = questionsFor(gap, path);
+  const choice = placeChoice(places);
   const [values, setValues] = useState<string[]>(() => step?.values ?? questions.map(() => ""));
-  const [role, setRole] = useState(() => step?.role ?? (roles.length === 1 ? roles[0] : ""));
+  // The picked button. "None of these" is a real pick (→ Skills), so "" means "not picked yet".
+  const [picked, setPicked] = useState(() => (step?.role && choice.options.includes(step.role) ? step.role : ""));
   const [error, setError] = useState<string | null>(step?.error ?? null);
-  const askRole = roles.length > 1; // one role (or none found): no question (Dev, A)
+  const pickError = choice.ask === "project" ? GAP.errors.project : GAP.errors.role;
   const errorId = `${gap.key}-error`;
 
   function send() {
@@ -161,12 +179,14 @@ function AnswerForm({ loop, gap, path, roles }: { loop: GapLoop; gap: ActiveGap;
       setError(path === "similar" ? GAP.errors.emptySimilar : GAP.errors.empty);
       return;
     }
-    if (askRole && !role) {
-      setError(GAP.errors.role);
+    if (choice.ask && !picked) {
+      setError(pickError);
       return;
     }
     setError(null);
-    loop.submitForm(path, values, role);
+    // The card keeps the place's label; "None of these" is kept as "" (→ Skills in S6).
+    const place = choice.ask ? (picked === GAP.noProject ? "" : picked) : choice.fixed;
+    loop.submitForm(path, values, place);
   }
 
   const boxes = questions.map((q, i) => {
@@ -182,30 +202,30 @@ function AnswerForm({ loop, gap, path, roles }: { loop: GapLoop; gap: ActiveGap;
           data-focus={i === 0 || undefined}
           aria-labelledby={path === "other" ? undefined : qid}
           aria-label={path === "other" ? GAP.otherQuestion : undefined}
-          aria-invalid={error && error !== GAP.errors.role ? true : undefined}
+          aria-invalid={error && error !== pickError ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           placeholder={path === "other" ? GAP.otherPlaceholder : GAP.placeholder}
           maxLength={800}
-          className={`${BOX} ${error && error !== GAP.errors.role ? "border-error" : "border-default"}`}
+          className={`${BOX} ${error && error !== pickError ? "border-error" : "border-default"}`}
         />
       </div>
     );
   });
 
-  const roleChoice = askRole && (
+  const roleChoice = choice.ask && (
     <fieldset className="mt-4">
       <legend className="flex gap-2 text-base text-primary">
         <QuestionIcon className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
-        {GAP.roleQuestion}
+        {choice.ask === "project" ? GAP.projectQuestion : GAP.roleQuestion}
       </legend>
-      {/* Native radio buttons, drawn as pills: only roles from the resume can be picked (Dev, A) */}
+      {/* Native radio buttons, drawn as pills: only roles / projects from the resume can be picked (Dev A, D2) */}
       <div className="mt-2 flex flex-wrap gap-2">
-        {roles.map((r) => (
+        {choice.options.map((r) => (
           <label
             key={r}
             className={`${PILL} cursor-pointer ${PILL_OFF} has-[input:checked]:border-action has-[input:checked]:bg-action has-[input:checked]:text-white has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-action`}
           >
-            <input type="radio" name={`${gap.key}-role`} value={r} checked={role === r} onChange={() => setRole(r)} className="sr-only" />
+            <input type="radio" name={`${gap.key}-role`} value={r} checked={picked === r} onChange={() => setPicked(r)} className="sr-only" />
             {r}
           </label>
         ))}
@@ -346,7 +366,7 @@ function DraftCard({ loop, gap }: { loop: GapLoop; gap: ActiveGap }) {
   );
 }
 
-function OpenGap({ loop, gap, roles }: { loop: GapLoop; gap: ActiveGap; roles: string[] }) {
+function OpenGap({ loop, gap, places }: { loop: GapLoop; gap: ActiveGap; places: Places }) {
   const s = gap.step;
   switch (s.name) {
     case "loading":
@@ -372,7 +392,7 @@ function OpenGap({ loop, gap, roles }: { loop: GapLoop; gap: ActiveGap; roles: s
       );
     case "form":
       // key: a fresh form (and its boxes) for each path
-      return <AnswerForm key={`${gap.key}-${s.path}`} loop={loop} gap={gap} path={s.path} roles={roles} />;
+      return <AnswerForm key={`${gap.key}-${s.path}`} loop={loop} gap={gap} path={s.path} places={places} />;
     case "havent":
       // JPG 5c
       return (
@@ -425,9 +445,8 @@ function OpenGap({ loop, gap, roles }: { loop: GapLoop; gap: ActiveGap; roles: s
 
 // ---------- The whole chat ----------
 
-export default function GapChat({ loop, roles }: { loop: GapLoop; roles: string[] }) {
+export default function GapChat({ loop, places, onBuild }: { loop: GapLoop; places: Places; onBuild: () => void }) {
   const { entries, active } = loop;
-  const [buildSoon, setBuildSoon] = useState(false); // S6 not built yet
   const openRef = useRef<HTMLDivElement>(null);
 
   // A new open piece: keyboard focus goes to it (the old buttons are gone), and it scrolls into view.
@@ -441,14 +460,9 @@ export default function GapChat({ loop, roles }: { loop: GapLoop; roles: string[
   }, [stepKey]);
 
   const buildButton = (
-    <Button variant="confirm" onClick={() => setBuildSoon(true)}>
+    <Button variant="confirm" onClick={onBuild}>
       {GAP.buildYourResume}
     </Button>
-  );
-  const soonLine = (
-    <p role="status" className={buildSoon ? "mt-2 text-right text-sm text-secondary" : ""}>
-      {buildSoon ? COMING_SOON : ""}
-    </p>
   );
 
   return (
@@ -458,7 +472,7 @@ export default function GapChat({ loop, roles }: { loop: GapLoop; roles: string[
       ))}
 
       <div ref={openRef}>
-        {active?.kind === "gap" && <OpenGap loop={loop} gap={active} roles={roles} />}
+        {active?.kind === "gap" && <OpenGap loop={loop} gap={active} places={places} />}
 
         {/* Every 5 gaps (Dev decision 2) */}
         {active?.kind === "checkpoint" && (
@@ -468,7 +482,6 @@ export default function GapChat({ loop, roles }: { loop: GapLoop; roles: string[
               <Button onClick={loop.checkpointContinue}>{GAP.continue}</Button>
               {buildButton}
             </div>
-            {soonLine}
           </div>
         )}
 
@@ -482,7 +495,6 @@ export default function GapChat({ loop, roles }: { loop: GapLoop; roles: string[
               </p>
               <p className="mt-1 text-sm leading-5 text-secondary">{GAP.allDoneSub(loop.added.lines, loop.added.related)}</p>
               <div className="mt-4 flex justify-end">{buildButton}</div>
-              {soonLine}
             </div>
           </div>
         )}

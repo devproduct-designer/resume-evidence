@@ -36,6 +36,8 @@ First, fill in "profile":
 
 Then fill "roles": every work role in the resume (jobs and internships), newest first. Copy title, company and dates exactly as written in the resume. Leave a field empty if the resume doesn't have it.
 
+Then fill "projects": every project in the resume (college, personal or work projects), in resume order. Copy each project's name exactly as written. Empty if there are none.
+
 Then, for each requirement, pick one status:
 - shown: one resume line shows the SAME task or skill. Copy that line exactly into resume_line.
 - related: no line shows the same task, but one line shows the same kind of task in a different setting. Copy that line exactly into resume_line.

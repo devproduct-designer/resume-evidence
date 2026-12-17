@@ -303,7 +303,7 @@ describe("guardMatches", () => {
   it("keeps real lines, turns related into a suggestion, rejects invented lines", () => {
     const { cards, rejections } = guardMatches(SAMPLE_RESUME, reqs, {
       profile: PROFILE,
-      roles: [],
+      roles: [], projects: [],
       matches: [
         { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.", gap_category: "profile_normal", hint_line: "" },
         { requirement_id: "r2", status: "related", resume_line: "Scheduled shifts and daily handovers for 5 warehouse associates.", gap_category: "profile_normal", hint_line: "" },
@@ -329,7 +329,7 @@ describe("guardMatches", () => {
     const sql = "Wrote SQL queries to pull daily order delays and stockout reports from warehouse tables.";
     const { cards, rejections } = guardMatches(SAMPLE_RESUME, reqs.slice(0, 3), {
       profile: PROFILE,
-      roles: [],
+      roles: [], projects: [],
       matches: [
         { requirement_id: "r1", status: "gap", resume_line: "", gap_category: "named_item", hint_line: sql },
         { requirement_id: "r2", status: "gap", resume_line: "", gap_category: "named_item", hint_line: "Ran the SAP rollout." }, // invented

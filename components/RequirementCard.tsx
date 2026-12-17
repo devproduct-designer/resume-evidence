@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Card } from "@/lib/ai/types";
 import { ChevronDownIcon } from "./icons";
-import { CARD, COMING_SOON } from "./s4Copy";
+import { CARD } from "./s4Copy";
 import { GAP_BOARD } from "./s5Copy";
 
 /*
@@ -54,21 +54,11 @@ function MustHavePill() {
   return <span className="shrink-0 rounded bg-action px-2 py-0.5 text-xs leading-5 text-white">{CARD.mustHave}</span>;
 }
 
-// "Coming soon" under a card. Present from the start (empty), so screen readers announce it.
-function Soon({ on }: { on: boolean }) {
-  return (
-    <p role="status" className={on ? "mt-1 text-sm leading-5 text-secondary" : ""}>
-      {on ? COMING_SOON : ""}
-    </p>
-  );
-}
-
 export default function RequirementCard({ card, onWrong, onOpen, open }: RequirementCardProps) {
   const [whyOpen, setWhyOpen] = useState(false);
-  const [soon, setSoon] = useState(false); // only if no gap loop is attached
   const titleId = `title-${card.id}`;
   const whyId = `why-${card.id}`;
-  const openGap = () => (onOpen ? onOpen(card) : setSoon(true));
+  const openGap = () => onOpen?.(card);
 
   // id + tabIndex -1: after "Not a match?", focus can move to this card in its new place.
   const cardProps = { id: `card-${card.id}`, tabIndex: -1, "aria-labelledby": titleId };
@@ -97,7 +87,6 @@ export default function RequirementCard({ card, onWrong, onOpen, open }: Require
             </button>
           </div>
         </div>
-        <Soon on={soon} />
       </article>
     );
   }
@@ -142,7 +131,6 @@ export default function RequirementCard({ card, onWrong, onOpen, open }: Require
           </span>
         </button>
         <div className="px-4">
-          <Soon on={soon} />
         </div>
       </article>
     );

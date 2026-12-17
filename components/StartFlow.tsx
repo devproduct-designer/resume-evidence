@@ -9,6 +9,7 @@ import FlowChip from "./FlowChip";
 import JobPostChip from "./JobPostChip";
 import JobPostStep from "./JobPostStep";
 import ProgressBar from "./ProgressBar";
+import ReadyStep from "./ReadyStep";
 import ResultsStep from "./ResultsStep";
 import ResumeStep from "./ResumeStep";
 import ReviewTextStep from "./ReviewTextStep";
@@ -24,7 +25,7 @@ import {
   jobPostTitle,
 } from "./s1Copy";
 import { S2_ERRORS } from "./s2s3Copy";
-import { COMING_SOON } from "./s4Copy";
+import type { Placement } from "@/lib/resume/build";
 
 // Which screen is showing.
 type Screen =
@@ -34,7 +35,8 @@ type Screen =
   | "s2-review" // S2a: check the text read from the PDF
   | "s2-unreadable" // S2c: no text could be read
   | "s3" // checking
-  | "s4"; // results
+  | "s4" // results + gap loop (S5)
+  | "s6"; // resume ready
 
 // The whole flow S1 → S2 → S3 → S4.
 // This component remembers everything ("state") and passes it down to each screen.
@@ -67,7 +69,8 @@ export default function StartFlow() {
 
   // S4: the checked cards (changed by "Not a match?" and the gap loop), blocker flags and field match
   const [results, setResults] = useState<CheckResults | null>(null);
-  const [doneSoon, setDoneSoon] = useState(false); // "I'm done, build my resume" pressed (S6 not built)
+  // S6: where new lines go, asked once for all of them (Dev). Kept if the user goes back to the gaps.
+  const [placement, setPlacement] = useState<Placement>("top");
 
   const [startOverOpen, setStartOverOpen] = useState(false);
 
@@ -243,12 +246,10 @@ export default function StartFlow() {
     setScreen("s4");
   }, []);
 
-  // "I'm done" toast: hides itself after a few seconds.
-  useEffect(() => {
-    if (!doneSoon) return;
-    const timer = setTimeout(() => setDoneSoon(false), 3000);
-    return () => clearTimeout(timer);
-  }, [doneSoon]);
+  // "Build your resume" / "I'm done, build my resume" → S6. The gap loop stays as it is (Back to gaps).
+  function handleBuild() {
+    goTo("s6");
+  }
 
   // ---------- Start over ----------
 
@@ -266,6 +267,7 @@ export default function StartFlow() {
     setResumeLabel("");
     setContactChoice(null);
     setResults(null);
+    setPlacement("top");
     setEditing(false);
     setReadingInPlace(false);
     setStartOverOpen(false);
@@ -282,25 +284,43 @@ export default function StartFlow() {
     <>
       <AppHeader
         onStartOver={isS1 ? undefined : () => setStartOverOpen(true)}
-        onDone={showDone ? () => setDoneSoon(true) : undefined}
+        onDone={showDone ? handleBuild : undefined}
       />
 
       <main className="flex flex-1 flex-col">
-        {screen === "s4" && results ? (
-          // S4: full width, two columns on desktop (Figma 3a), chat + board sheet on mobile.
-          <ResultsStep
+        {/*
+          S4/S5 stays mounted (only hidden) while S6 shows, so "Back to gaps"
+          returns to the same chat, with nothing lost.
+        */}
+        {results && (screen === "s4" || screen === "s6") && (
+          <div hidden={screen !== "s4"} className="flex flex-1 flex-col">
+            {/* S4: full width, two columns on desktop (Figma 3a), chat + board sheet on mobile. */}
+            <ResultsStep
+              cards={results.cards}
+              blockers={results.blockers}
+              fit={results.fit}
+              places={{ roles: results.roles, projects: results.projects }}
+              mock={mock}
+              resumeLabel={resumeLabel}
+              headingRef={screen === "s4" ? headingRef : undefined}
+              onCardsChange={(cards) => setResults({ ...results, cards })}
+              onEdit={handleEdit}
+              onStartOver={() => setStartOverOpen(true)}
+              onBuild={handleBuild}
+            />
+          </div>
+        )}
+        {screen === "s6" && results ? (
+          <ReadyStep
             cards={results.cards}
-            blockers={results.blockers}
-            fit={results.fit}
-            roles={results.roles}
-            mock={mock}
-            resumeLabel={resumeLabel}
+            placement={placement}
             headingRef={headingRef}
             onCardsChange={(cards) => setResults({ ...results, cards })}
-            onEdit={handleEdit}
-            onStartOver={() => setStartOverOpen(true)}
+            onPlacement={setPlacement}
+            onBack={() => goTo("s4")}
+            onNext={() => goTo("s6")}
           />
-        ) : isS1 ? (
+        ) : screen === "s4" ? null : isS1 ? (
           // flex-1 + flex-col: this area fills all the height between header and footer.
           // max-w 532px = 500px content (Figma) + 16px side padding on each side.
           <div className="mx-auto flex w-full max-w-[532px] flex-1 flex-col px-4 pt-12 sm:pt-[84px]">
@@ -412,15 +432,6 @@ export default function StartFlow() {
           </div>
         )}
       </main>
-
-      {/* "I'm done" before S6 exists. role="status": screen readers read it out. */}
-      <div role="status" className="pointer-events-none fixed bottom-6 right-6 z-20">
-        {doneSoon && (
-          <p className="rounded-xl border border-default border-l-4 border-l-shown bg-surface px-4 py-3 text-sm text-primary shadow-md">
-            {COMING_SOON}
-          </p>
-        )}
-      </div>
 
       <StartOverDialog
         open={startOverOpen}

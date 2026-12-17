@@ -43,6 +43,8 @@ export const MatchAnswer = z.object({
   // Every work role, newest first, copied exactly. Checked by code (guard.ts guardRoles).
   // Used only for the S5 question "Which role should this go under?".
   roles: z.array(z.object({ title: z.string(), company: z.string(), dates: z.string() })),
+  // Every project in the resume (name copied exactly). Used only when there is no role (Dev D2).
+  projects: z.array(z.object({ name: z.string() })),
   matches: z.array(
     z.object({
       requirement_id: z.string(),
