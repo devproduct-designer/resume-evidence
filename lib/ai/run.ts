@@ -17,6 +17,7 @@ import {
   requirementsMessage,
   translateMessage,
 } from "./prompts";
+import { isLive } from "./mode"; // mock by default; AI_MODE=live only (also used by the layout)
 import { track, trackUsage } from "./track";
 import type { ErrorKind, Requirement } from "./types";
 
@@ -24,13 +25,6 @@ export const MODEL = "claude-haiku-5-5";
 const MAX_TOKENS = 8000; // room for thinking + the JSON answer
 const TRY_TIMEOUT_MS = 25_000; // per try; 2 tries stay under the 60s limit
 
-/*
-  Mock by default. The real API is used only when AI_MODE=live is set
-  (by Dev, in .env.local or Vercel). A missing setting never spends money.
-*/
-export function isLive(): boolean {
-  return process.env.AI_MODE === "live";
-}
 
 // Today's date as "2026-12-16" (server clock, UTC), so date ranges become years.
 function today(): string {
