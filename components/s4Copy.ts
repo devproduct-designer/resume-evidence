@@ -29,7 +29,7 @@ export const CHAT = {
   allShownBold: (total: number) => `all ${total}`,
   allShownAfter: " requirements using your exact words. Nothing to add.",
   allShownMobile: "Nothing to add.", // mobile: the summary card above already says "6 of 6" (Dev)
-  // JPG 4c: Shown is less than 1/4 of the total (Dev's rule)
+  // JPG 4c: Shown is 1/4 of the total or less (Dev's rule)
   fewShownAfter: " requirements. This role may not be a close fit.",
   fewShownMobile: "This role may not be a close fit.",
   fewShownQuestion: "You can still fill the gaps you've really worked on, or try another job post.",

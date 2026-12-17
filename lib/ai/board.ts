@@ -44,7 +44,7 @@ export function firstGap(cards: Card[]): Card | null {
 /*
   Which version of the results message to show:
   - "all_shown": every requirement is shown (JPG 4b). Nothing to add.
-  - "few_shown": Shown is less than 1/4 of the total (JPG 4c, Dev's rule).
+  - "few_shown": Shown is 1/4 of the total or less (JPG 4c, Dev's rule).
     "This role may not be a close fit." Related work is never counted as shown.
   - "gaps": at least one gap to look at.
 */
@@ -53,8 +53,8 @@ export type ResultsKind = "all_shown" | "few_shown" | "gaps";
 export function resultsKind(counts: StatusCounts): ResultsKind {
   if (counts.total === 0) return "gaps";
   if (counts.shown === counts.total) return "all_shown";
-  // shown < total / 4, written without fractions: 3 of 12 → 12 < 12 → no; 2 of 12 → 8 < 12 → yes
-  if (counts.shown * 4 < counts.total) return "few_shown";
+  // shown ≤ total / 4, written without fractions: 3 of 12 → 12 ≤ 12 → yes; 4 of 12 → 16 ≤ 12 → no
+  if (counts.shown * 4 <= counts.total) return "few_shown";
   return "gaps";
 }
 

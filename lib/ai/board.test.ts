@@ -64,13 +64,15 @@ describe("S4 board", () => {
     expect(resultsKind(countStatuses([]))).toBe("gaps");
   });
 
-  it("few shown (4c) only when Shown is less than 1/4 of the total", () => {
+  it("few shown (4c) only when Shown is 1/4 of the total or less", () => {
     const of = (shown: number, total: number) =>
       Array.from({ length: total }, (_, i) => card(`r${i + 1}`, i < shown ? "shown" : "needs_input"));
     expect(resultsKind(countStatuses(of(2, 12)))).toBe("few_shown");
-    expect(resultsKind(countStatuses(of(3, 12)))).toBe("gaps"); // exactly 1/4 is not less
+    expect(resultsKind(countStatuses(of(3, 12)))).toBe("few_shown"); // exactly 1/4 counts (JPG 4c)
+    expect(resultsKind(countStatuses(of(4, 12)))).toBe("gaps");
     expect(resultsKind(countStatuses(of(0, 5)))).toBe("few_shown");
-    expect(resultsKind(countStatuses(of(1, 4)))).toBe("gaps");
+    expect(resultsKind(countStatuses(of(1, 4)))).toBe("few_shown");
+    expect(resultsKind(countStatuses(of(2, 5)))).toBe("gaps");
     // Related work is not shown: 1 shown + 3 related of 12 is still few
     const related = of(1, 12).map((c, i) => (i >= 1 && i <= 3 ? { ...c, status: "related" as const } : c));
     expect(resultsKind(countStatuses(related))).toBe("few_shown");

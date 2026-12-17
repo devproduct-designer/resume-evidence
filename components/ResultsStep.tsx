@@ -20,7 +20,7 @@ import { useIsDesktop } from "./useIsDesktop";
   Three versions of the message (lib/ai/board.ts resultsKind):
   - gaps (3a): "Let's fill the 3 gaps. Start with …?"
   - all_shown (4b): "Nothing to add." + Build my resume
-  - few_shown (4c): Shown is less than 1/4 → "This role may not be a close fit."
+  - few_shown (4c): Shown is 1/4 or less → "This role may not be a close fit."
   Buttons that start the gap loop say "Coming soon" until S5 is built.
 */
 type ResultsStepProps = {

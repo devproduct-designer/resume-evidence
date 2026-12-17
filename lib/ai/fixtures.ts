@@ -79,7 +79,7 @@ export const MATCH_INVENTED: MatchAnswer = {
   - all-shown: 6 requirements the sample resume really shows, no blocker (JPG 4b)
   - no-blockers: the normal answer without the location flag
   - match-other-field: the resume is for a different field (field note shows)
-  - match-few-shown: only 2 of 12 shown, less than 1/4 (JPG 4c "may not be a close fit")
+  - match-few-shown: only 2 of 12 shown, 1/4 or less (JPG 4c "may not be a close fit")
 */
 const R = REQUIREMENTS_GOOD.requirements;
 export const REQUIREMENTS_ALL_SHOWN: RequirementsAnswer = {
