@@ -4,8 +4,19 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
 import * as fixtures from "./fixtures";
-import { MatchAnswer, RequirementsAnswer } from "./schemas";
-import { MATCH_SYSTEM, REQUIREMENTS_SYSTEM, matchMessage, requirementsMessage } from "./prompts";
+import { DraftAnswer, GapQuestionsAnswer, MatchAnswer, RequirementsAnswer, TranslateAnswer, type DraftRequest } from "./schemas";
+import {
+  DRAFT_SYSTEM,
+  MATCH_SYSTEM,
+  QUESTIONS_SYSTEM,
+  REQUIREMENTS_SYSTEM,
+  TRANSLATE_SYSTEM,
+  draftMessage,
+  matchMessage,
+  questionsMessage,
+  requirementsMessage,
+  translateMessage,
+} from "./prompts";
 import { track, trackUsage } from "./track";
 import type { ErrorKind, Requirement } from "./types";
 
@@ -31,8 +42,12 @@ function today(): string {
   - requirements: low. Listed every requirement; medium once skipped one.
   - match: medium. Fixed the over-generous and over-strict matches.
   Fixed in code on purpose; AI_EFFORT is no longer read.
+  Gap loop (S5), first guess; the draft eval (npm run eval:draft) checks it:
+  - questions: low. Short questions, no judging.
+  - draft: medium. Must keep meaning and level, also from Hinglish.
+  - translate: low. Plain translation, last try only.
 */
-const EFFORT = { requirements: "low", match: "medium" } as const;
+const EFFORT = { requirements: "low", match: "medium", questions: "low", draft: "medium", translate: "low" } as const;
 type Stage = keyof typeof EFFORT;
 
 // An error the browser understands. Never carries user text.
@@ -136,7 +151,8 @@ export function toAiError(error: unknown): AiError {
     bad_json  broken answer       slow      never answers → "took too long"
     match-busy / match-bad_json / match-slow: same, but in stage 2
   S4 states (fixtures.ts): all-shown (both stages), no-blockers (stage 1),
-  match-other-field (stage 2).
+  match-other-field, match-few-shown, match-two-roles (stage 2).
+  S5 (gap loop) scenarios: see "Stage 3" below.
 */
 const BOTH_STAGES = new Set(["invented", "all-shown"]);
 const MOCK_DELAY_MS = { requirements: 1200, match: 1600 };
@@ -180,4 +196,53 @@ export function askRequirements(jobPost: string, mock: string, signal: AbortSign
 export function askMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal): Promise<MatchAnswer> {
   if (!isLive()) return askMock("match", mock, fixtures.MATCH_GOOD, fixtures.MATCH_SCENARIOS, signal);
   return askLive("match", MATCH_SYSTEM, matchMessage(resume, requirements, today()), MatchAnswer, signal);
+}
+
+// ---------- Stage 3: the gap loop (S5) ----------
+
+/*
+  Mock scenarios for S5 (?mock=… in the address, mock mode only):
+    gap-busy / gap-slow / gap-bad_json      the questions call fails → fixed questions
+    draft-busy / draft-slow / draft-bad_json the draft call fails → "Couldn't draft that"
+    draft-inflated  the first draft adds "Led" and a number → the guard asks again
+  The mock drafter can't translate: it repeats the user's answer, cleaned up.
+  So an English answer passes, and a Hinglish one fails every try → edit box.
+*/
+const GAP_MOCK_DELAY_MS = { questions: 500, draft: 900, translate: 500 };
+
+async function mockTrouble(stage: "questions" | "draft" | "translate", mock: string, signal: AbortSignal) {
+  const prefix = stage === "questions" ? "gap-" : "draft-";
+  const pick = mock.startsWith(prefix) ? mock.slice(prefix.length) : "";
+  if (pick === "slow") await wait(10 * 60_000, signal);
+  await wait(process.env.AI_MOCK_DELAY === "0" ? 0 : GAP_MOCK_DELAY_MS[stage], signal);
+  if (pick === "busy") throw new AiError("busy");
+  if (pick === "bad_json") {
+    track("ai_bad_json");
+    throw new AiError("bad_answer");
+  }
+}
+
+export async function askGapQuestions(requirement: string, jobPostLine: string, mock: string, signal: AbortSignal): Promise<GapQuestionsAnswer> {
+  if (isLive()) {
+    return askLive("questions", QUESTIONS_SYSTEM, questionsMessage(requirement, jobPostLine), GapQuestionsAnswer, signal);
+  }
+  await mockTrouble("questions", mock, signal);
+  return fixtures.mockQuestions(requirement);
+}
+
+export async function askDraft(
+  req: DraftRequest,
+  retry: { previous: string; problems: string[] } | undefined,
+  mock: string,
+  signal: AbortSignal,
+): Promise<DraftAnswer> {
+  if (isLive()) return askLive("draft", DRAFT_SYSTEM, draftMessage(req.path, req.qa, retry), DraftAnswer, signal);
+  await mockTrouble("draft", mock, signal);
+  return fixtures.mockDraft(req, { inflate: mock === "draft-inflated" && !retry });
+}
+
+export async function askTranslate(answers: string[], mock: string, signal: AbortSignal): Promise<TranslateAnswer> {
+  if (isLive()) return askLive("translate", TRANSLATE_SYSTEM, translateMessage(answers), TranslateAnswer, signal);
+  await mockTrouble("translate", mock, signal);
+  return { line: fixtures.echoAnswer(answers) };
 }
