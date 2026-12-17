@@ -13,6 +13,10 @@ export type Requirement = {
 export type Blocker = {
   kind: "location" | "work_authorisation" | "level";
   jobPostLine: string;
+  // The words inside jobPostLine that say it ("On-site, Berlin"), so S4 can show
+  // "Location — On-site, Berlin" instead of the whole job title. "" if the AI's
+  // words were not found in the line (then S4 shows the whole line).
+  detail?: string;
 };
 
 // The 4 card statuses from CLAUDE.md. "related" is only set later, in the gap loop.

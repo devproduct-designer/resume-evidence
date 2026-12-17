@@ -36,7 +36,9 @@ export async function POST(request: Request) {
     // Re-ask ONCE, with only the skipped lines. If that fails, keep what we have.
     if (missed.length > 0) {
       try {
-        const retry = await askRequirements(skippedLinesAsJobPost(missed), "", request.signal);
+        // Same mock scenario as the first ask (mock mode only; live mode ignores it),
+        // so a saved test state like "all-shown" stays as it is.
+        const retry = await askRequirements(skippedLinesAsJobPost(missed), mock, request.signal);
         const merged = addMissedRequirements(jobPost, result, retry);
         trackAll(merged.rejections);
         result = { requirements: merged.requirements, blockers: merged.blockers };

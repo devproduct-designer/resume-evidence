@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as matchPOST } from "../../app/api/match/route";
 import { POST as requirementsPOST } from "../../app/api/requirements/route";
+import { POST as eventPOST } from "../../app/api/event/route";
 import { SAMPLE_JOB_POST, SAMPLE_RESUME } from "../../components/s1Copy";
 import { hideContactDetails } from "../../components/s2s3Copy";
 import { countStatuses } from "./counts";
-import type { Card, Requirement } from "./types";
+import type { Blocker, Card, Requirement } from "./types";
 
 // These tests use the saved answers only. They must never reach the real API.
 beforeEach(() => {
@@ -66,6 +67,43 @@ describe("mock flow, both stages", () => {
   });
 });
 
+describe("S4 test states (mock only)", () => {
+  async function run(mock: string) {
+    const reqRes = await (await call(requirementsPOST, { jobPost: SAMPLE_JOB_POST, mock })).json();
+    const match = await (await call(matchPOST, { resume: SAMPLE_RESUME, requirements: reqRes.requirements, mock })).json();
+    return { blockers: reqRes.blockers, cards: match.cards as Card[], fit: match.fit };
+  }
+
+  it("all-shown: every card Shown, no blocker", async () => {
+    const { cards, blockers } = await run("all-shown");
+    expect(countStatuses(cards)).toEqual({ shown: 6, related: 0, needsInput: 0, notShown: 0, total: 6 });
+    expect(blockers).toEqual([]);
+  });
+
+  it("no-blockers: normal cards, no location flag", async () => {
+    const { cards, blockers } = await run("no-blockers");
+    expect(cards).toHaveLength(12);
+    expect(blockers).toEqual([]);
+  });
+
+  it("match-other-field: field note on, core work of the job's field Not shown", async () => {
+    const { cards, fit } = await run("match-other-field");
+    expect(fit.showFieldNote).toBe(true);
+    expect(cards.find((c) => c.id === "r5")?.status).toBe("not_shown");
+  });
+
+  it("match-few-shown: 2 of 12 shown (JPG 4c)", async () => {
+    const { cards } = await run("match-few-shown");
+    expect(countStatuses(cards).shown).toBe(2);
+    expect(cards).toHaveLength(12);
+  });
+
+  it("the location blocker shows its own words, not the job title", async () => {
+    const { blockers } = await run(""); // the normal sample answer
+    expect((blockers as Blocker[]).map((b) => [b.kind, b.detail])).toEqual([["location", "On-site, Berlin"]]);
+  });
+});
+
 describe("errors keep a clear kind", () => {
   it.each([
     ["busy", 503, "busy"],
@@ -94,6 +132,17 @@ describe("errors keep a clear kind", () => {
     expect(await huge.json()).toEqual({ ok: false, error: "too_large" });
     const wrong = await call(matchPOST, { resume: "hi", requirements: [] });
     expect(wrong.status).toBe(400);
+  });
+
+  it("event route: only wrong_match, no text, logs just the count", async () => {
+    const ok = await call(eventPOST, { event: "wrong_match" });
+    expect(await ok.json()).toEqual({ ok: true });
+    const logged = vi.mocked(console.info).mock.calls.map((c) => String(c[0]));
+    expect(logged).toContain(JSON.stringify({ event: "wrong_match", n: 1 }));
+    // Unknown names, extra fields (like card text) and other sites are refused.
+    expect((await call(eventPOST, { event: "anything" })).status).toBe(400);
+    expect((await call(eventPOST, { event: "wrong_match", text: "Tableau" })).status).toBe(400);
+    expect((await call(eventPOST, { event: "wrong_match" }, { origin: "https://evil.example" })).status).toBe(400);
   });
 
   it("stop: an aborted request ends without an answer", async () => {
