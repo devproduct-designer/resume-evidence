@@ -3,6 +3,7 @@ import { sendEvent } from "@/lib/ai/api";
 import { countStatuses, firstGap, groupCards, markWrong, resultsKind, type GroupKey } from "@/lib/ai/board";
 import type { Blocker, Card, Fit } from "@/lib/ai/types";
 import BoardSheet from "./BoardSheet";
+import type { Places } from "./GapChat";
 import Button from "./Button";
 import FlowChip from "./FlowChip";
 import Logo from "./Logo";
@@ -10,7 +11,7 @@ import ResultsBoard, { blockerWords, FieldNote } from "./ResultsBoard";
 import SummaryCard from "./SummaryCard";
 import Toast, { type ToastData } from "./Toast";
 import { QuestionIcon } from "./icons";
-import { BOARD, CARD, CHAT, COMING_SOON, IM_DONE, SUMMARY } from "./s4Copy";
+import { BOARD, CARD, CHAT, IM_DONE, SUMMARY } from "./s4Copy";
 import { GAP_BAR, GAP_BOARD } from "./s5Copy";
 import GapChat from "./GapChat";
 import { useGapLoop } from "./useGapLoop";
@@ -26,32 +27,34 @@ import { useIsDesktop } from "./useIsDesktop";
   - all_shown (4b): "Nothing to add." + Build my resume
   - few_shown (4c): Shown is 1/4 or less → "This role may not be a close fit."
   S5: the gap loop runs in the same chat, under the S4 messages (GapChat).
-  "Build your resume" says "Coming soon" until S6 is built.
+  "Build your resume" / "I'm done, build my resume" go to S6 (onBuild).
 */
 type ResultsStepProps = {
   cards: Card[];
   blockers: Blocker[];
   fit: Fit;
-  roles: string[]; // the resume's roles, for "Which role should this go under?"
+  places: Places; // the resume's roles and projects, for "Which role / project should this go under?"
   mock: string; // testing only: the ?mock= scenario, also for the gap loop
   resumeLabel: string;
   headingRef?: Ref<HTMLHeadingElement>;
   onCardsChange: (cards: Card[]) => void;
   onEdit: () => void; // pencil on the chip
   onStartOver: () => void; // 4c "Try another post": the same Start over question
+  onBuild: () => void; // "Build your resume" / "I'm done, build my resume" → S6
 };
 
 export default function ResultsStep({
   cards,
   blockers,
   fit,
-  roles,
+  places,
   mock,
   resumeLabel,
   headingRef,
   onCardsChange,
   onEdit,
   onStartOver,
+  onBuild,
 }: ResultsStepProps) {
   const isDesktop = useIsDesktop();
   const counts = countStatuses(cards); // every number on this screen comes from here
@@ -70,8 +73,6 @@ export default function ResultsStep({
           ? SUMMARY.nextGap(gap.requirement, isDesktop)
           : SUMMARY.nextBuild;
 
-  const [chatSoon, setChatSoon] = useState(false); // a chat button was pressed (S5 / S6 not built)
-  const [doneSoon, setDoneSoon] = useState(false); // mobile "I'm done" link pressed
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetTab, setSheetTab] = useState<GroupKey>("needsInput"); // Dev: Needs your input opens first
   const [toast, setToast] = useState<ToastData | null>(null);
@@ -177,12 +178,11 @@ export default function ResultsStep({
   // The question card: words + buttons for each version.
   // Its words are fixed when the results first show (they stay in the chat as said).
   type QuestionButton = { label: string; variant: "primary" | "confirm" | "outline"; onClick: () => void };
-  const soon = () => setChatSoon(true); // S6 not built yet
   // "Fill my gaps" / "Start with …": the button's words go in as the user's message, then the first gap opens.
   const begin = (label: string) => () => openingGap && loop.begin(label, cards.find((c) => c.id === openingGap.id) ?? openingGap);
   let question: { text: string; buttons: QuestionButton[] } | null = null;
   if (firstKind === "all_shown") {
-    question = { text: CHAT.allShownQuestion, buttons: [{ label: CHAT.buildMyResume, variant: "confirm", onClick: soon }] };
+    question = { text: CHAT.allShownQuestion, buttons: [{ label: CHAT.buildMyResume, variant: "confirm", onClick: onBuild }] };
   } else if (firstKind === "few_shown") {
     question = {
       text: CHAT.fewShownQuestion,
@@ -281,14 +281,11 @@ export default function ResultsStep({
               ),
             )}
           </div>
-          <p role="status" className={chatSoon ? "mt-2 text-right text-sm text-secondary" : ""}>
-            {chatSoon ? COMING_SOON : ""}
-          </p>
         </div>
       )}
 
       {/* S5: the gap loop, under the first messages */}
-      <GapChat loop={loop} roles={roles} />
+      <GapChat loop={loop} places={places} onBuild={onBuild} />
 
       {/* Mobile only, for now: "I'm done" as a text link (desktop has it in the header).
           Dev decides the final place after testing. Gone once every gap is done (JPG 5d). */}
@@ -296,14 +293,11 @@ export default function ResultsStep({
         <div className="mt-4">
           <button
             type="button"
-            onClick={() => setDoneSoon(true)}
+            onClick={onBuild}
             className="rounded-sm text-base text-primary underline underline-offset-2"
           >
             {IM_DONE}
           </button>
-          <p role="status" className={doneSoon ? "mt-1 text-sm text-secondary" : ""}>
-            {doneSoon ? COMING_SOON : ""}
-          </p>
         </div>
       )}
     </div>

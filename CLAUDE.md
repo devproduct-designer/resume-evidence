@@ -57,6 +57,7 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - These two checks are for AI drafts only. A line the user writes or edits in "Change" may use "I", "my" or "me": it's their own edit.
 - A line the user types or edits is their own words: checked only for empty, one line ≤300 characters, English.
 - Role: buttons with the roles found in the resume (each part checked to be real resume text). Asked only with 2+ roles. Never free text.
+- No role (freshers, unclear resumes): "Which project should this go under?" with buttons for the resume's projects (names checked to be real resume text) + "None of these". None of these, or no projects → the Skills / Key Skills section → else the end of the resume.
 - Similar work → Related work added (blue), never Shown. "Type something else" that says the user hasn't done it → stays Not shown.
 - Live draft eval: `lib/ai/evals/draftEvalSet.ts`, run with `npm run eval:draft` (dev server with AI_MODE=live).
 
@@ -66,6 +67,14 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - Gap loop: question → quick replies (I've used it / Similar work / I haven't done this / Type something else) → 1–2 follow-ups → drafting loader → draft with the user's words underlined → "Looks right ✓" or "Change" (inline edit).
 - "I'm done, build my resume" is available during the gap loop.
 - Every error keeps the job post and resume the user already entered.
+
+## Building the resume (S6–S8)
+- `lib/resume/build.ts` builds the final text in the browser: the text checked in S2 (contacts included) + each added line under its role / project, at the top or end ("Where should new lines go?", asked once in S6). The role's own bullet sign is used. 0 lines → the exact same text.
+- S6 lists every new line (related in blue) with "Change" (same checks as a user's own edit). "Back to gaps" returns to the same chat (S4/S5 stays mounted, hidden).
+- S7: preview with highlights ("Highlight new lines" turns them off). Copy text and the PDF never have highlights or NEW tags.
+- PDF: `lib/resume/pdf.ts`, jsPDF + Noto Sans (`public/fonts`, OFL), both loaded only on click. Made in the browser, never sent anywhere. Real selectable text, A4, one column. File name from the person's name. The test reads it back with pdf.js.
+- S8: feedback popup after the first download only, once per visit (Start over doesn't reset it). Never blocks: Skip / Esc closes. 1–5 required; comment and email optional. Nothing is saved yet: TODO(19 Dec) with the anonymous counts.
+- "Check another job post" keeps the checked resume and starts again at the job post.
 
 ## Agent-UX controls (decision D9, all in v1)
 1. S3 shows live steps that follow the real backend stages (no fake animation).

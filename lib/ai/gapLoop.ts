@@ -58,6 +58,16 @@ function withoutLine(card: Card): Card {
   return copy;
 }
 
+// S6 "Change": the user's own edit of an added line (checked with checkEditedLine before).
+export function changeLine(cards: Card[], id: string, line: string): Card[] {
+  return cards.map((c) => (c.id === id && c.addedLine ? { ...c, addedLine: line } : c));
+}
+
+// The added lines, in the order they were added (S6 list, S7 resume).
+export function addedLines(cards: Card[]): Card[] {
+  return cards.filter((c) => c.addedLine).sort((a, b) => (a.addedOrder ?? 0) - (b.addedOrder ?? 0));
+}
+
 // New lines so far, for the end of the loop (JPG 5d "You added 2 new lines…").
 export function addedCounts(cards: Card[]): { lines: number; related: number } {
   const added = cards.filter((c) => c.addedLine);

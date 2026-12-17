@@ -83,8 +83,17 @@ export type Fit = {
 };
 
 export type RequirementsResult = { requirements: Requirement[]; blockers: Blocker[] };
-// roles: the resume's work roles as button labels ("Northstar Retail (2022–Present)"), checked to be real.
-export type MatchResult = { cards: Card[]; fit: Fit; roles: string[] };
+/*
+  A place in the resume where a new line can go: a work role or a project.
+  label: the button text ("Northstar Retail (2022–Present)", or a project name).
+  parts: the exact resume text it was built from (title, company, dates / the
+  project name). Every part is real resume text (checked by guard.ts), so S6
+  can find the place in the resume and put the line under it.
+*/
+export type Place = { label: string; parts: string[] };
+
+// roles / projects: checked to be real resume text. Projects are used only when there is no role (Dev D2).
+export type MatchResult = { cards: Card[]; fit: Fit; roles: Place[]; projects: Place[] };
 
 // What can go wrong, as the browser sees it.
 // busy → X1 screen · timeout → "That took too long" · the rest → X1 too.

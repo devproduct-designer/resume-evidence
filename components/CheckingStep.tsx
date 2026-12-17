@@ -4,7 +4,7 @@ import { countStatuses, orderGaps } from "@/lib/ai/counts";
 import { MAX_JOB_POST_CHARS, MAX_RESUME_CHARS } from "@/lib/ai/limits";
 import { checkJobPost } from "./s1Copy";
 import FieldError from "./FieldError";
-import type { Blocker, Card, ErrorKind, Fit, Requirement } from "@/lib/ai/types";
+import type { Blocker, Card, ErrorKind, Fit, Place, Requirement } from "@/lib/ai/types";
 import BotLine from "./BotLine";
 import Button from "./Button";
 import Logo from "./Logo";
@@ -49,8 +49,8 @@ type CheckingStepProps = {
 };
 
 // What S4 needs from the two stages.
-// roles: button labels for S5 "Which role should this go under?" (checked resume text).
-export type CheckResults = { cards: Card[]; blockers: Blocker[]; fit: Fit; roles: string[] };
+// roles / projects: places for new lines (S5 buttons, S6 placement). Checked resume text.
+export type CheckResults = { cards: Card[]; blockers: Blocker[]; fit: Fit; roles: Place[]; projects: Place[] };
 
 // The last ✓ stays on screen this long before the results replace the steps.
 const RESULTS_PAUSE_MS = 600;
@@ -186,7 +186,7 @@ export default function CheckingStep({
   const [cards, setCards] = useState<Card[] | null>(null); // stage 2
   const [blockers, setBlockers] = useState<Blocker[]>([]); // stage 1: location, work authorisation, level
   const [fit, setFit] = useState<Fit | null>(null); // stage 2: does the resume fit this kind of job?
-  const [roles, setRoles] = useState<string[]>([]); // stage 2: the resume's roles (for S5)
+  const [places, setPlaces] = useState<{ roles: Place[]; projects: Place[] }>({ roles: [], projects: [] }); // stage 2 (S5, S6)
   const [, setGapOrder] = useState<string[] | null>(null); // for the gap loop (S5, later)
   // How many steps show a ✓ on screen. Catches up with the real progress,
   // but each step stays visible at least MIN_STEP_VISIBLE_MS first.
@@ -313,7 +313,7 @@ export default function CheckingStep({
         // "Grouping gaps": our own code puts the gaps in the order the gap loop asks them.
         setGapOrder(orderGaps(result.cards));
         setFit(result.fit);
-        setRoles(result.roles ?? []);
+        setPlaces({ roles: result.roles ?? [], projects: result.projects ?? [] });
         setCards(result.cards);
       })
       .catch((failure) => {
@@ -343,9 +343,9 @@ export default function CheckingStep({
   // All steps done: after a short pause, hand the results to S4.
   useEffect(() => {
     if (!allDone || !cards || !fit || stopped || error) return;
-    const timer = setTimeout(() => onDone({ cards, blockers, fit, roles }), RESULTS_PAUSE_MS);
+    const timer = setTimeout(() => onDone({ cards, blockers, fit, ...places }), RESULTS_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [allDone, cards, blockers, fit, roles, stopped, error, onDone]);
+  }, [allDone, cards, blockers, fit, places, stopped, error, onDone]);
 
   // When an error screen appears ("took too long" or X1), focus its retry button.
   useEffect(() => {

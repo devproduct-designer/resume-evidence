@@ -95,8 +95,5 @@ export const CARD = {
   movedToNeedsInput: "Moved to Needs your input. I'll ask you about it.", // toast (Dev)
 };
 
-// Buttons that open the gap loop (S5) or the final steps (S6) before they exist.
-export const COMING_SOON = "Coming soon";
-
 // Header (JPG 3a), green: a finishing action
 export const IM_DONE = "I'm done, build my resume";

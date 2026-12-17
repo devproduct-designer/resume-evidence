@@ -29,6 +29,8 @@ export const GAP = {
   otherPlaceholder: "Tell me in your own words…", // JPG 5a
   placeholder: "Give me a brief about it…", // JPG 4a, fixed for every box (Dev, F)
   roleQuestion: "Which role should this go under?", // JPG 4a, buttons instead of a box (Dev, A)
+  projectQuestion: "Which project should this go under?", // no role in the resume (Dev D2)
+  noProject: "None of these", // → the line goes in Skills (Dev D2)
   draftLine: "Draft line", // JPG 4a (Dev, B: the same everywhere)
   relatedDraft: "Related work draft", // JPG 4d
   send: "Send", // JPG 5a
@@ -36,6 +38,7 @@ export const GAP = {
     empty: "Write a short answer before drafting.", // v2
     emptySimilar: "Describe your similar work before drafting.", // v2
     role: "Pick the role this goes under.", // new (Dev, A)
+    project: "Pick the project this goes under.", // new (Dev D2)
     draftFailed: "Couldn't draft that. Try again.", // plan
   },
 

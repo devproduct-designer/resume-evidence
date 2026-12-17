@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { groupCards } from "./board";
 import { countStatuses } from "./counts";
-import { acceptLine, addedCounts, declineGap, gapPosition, isCheckpoint, nextGap, undoLine } from "./gapLoop";
+import { acceptLine, addedCounts, addedLines, changeLine, declineGap, gapPosition, isCheckpoint, nextGap, undoLine } from "./gapLoop";
 import type { Card, CardStatus } from "./types";
 
 function card(id: string, status: CardStatus, mustHave = false): Card {
@@ -75,5 +75,19 @@ describe("checkpoint every 5 gaps", () => {
     expect(isCheckpoint(0, many)).toBe(false);
     const allDone = many.map((c) => ({ ...c, status: "shown" as const }));
     expect(isCheckpoint(10, allDone)).toBe(false); // nothing left → the end card instead
+  });
+});
+
+describe("S6: changing and listing added lines", () => {
+  it("Change replaces only that card's line; cards without a line are untouched", () => {
+    const cards = [
+      { ...card("a", "needs_input"), status: "shown" as const, addedLine: "Old line.", addedRole: "", addedOrder: 2 },
+      { ...card("b", "needs_input"), status: "related" as const, addedLine: "Related line.", addedRole: "", addedOrder: 1 },
+      card("c", "not_shown"),
+    ];
+    const changed = changeLine(cards, "a", "New line.");
+    expect(changed[0].addedLine).toBe("New line.");
+    expect(changeLine(cards, "c", "x")[2]).toEqual(cards[2]);
+    expect(addedLines(changed).map((c) => c.id)).toEqual(["b", "a"]); // in the order added
   });
 });

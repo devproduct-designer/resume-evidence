@@ -151,7 +151,7 @@ export function toAiError(error: unknown): AiError {
     bad_json  broken answer       slow      never answers → "took too long"
     match-busy / match-bad_json / match-slow: same, but in stage 2
   S4 states (fixtures.ts): all-shown (both stages), no-blockers (stage 1),
-  match-other-field, match-few-shown, match-two-roles (stage 2).
+  match-other-field, match-few-shown, match-two-roles, match-fresher (stage 2).
   S5 (gap loop) scenarios: see "Stage 3" below.
 */
 const BOTH_STAGES = new Set(["invented", "all-shown"]);

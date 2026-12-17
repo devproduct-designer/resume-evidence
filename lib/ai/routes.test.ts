@@ -6,6 +6,7 @@ import { POST as gapPOST } from "../../app/api/gap/route";
 import { SAMPLE_JOB_POST, SAMPLE_RESUME } from "../../components/s1Copy";
 import { hideContactDetails } from "../../components/s2s3Copy";
 import { countStatuses } from "./counts";
+import { FRESHER_RESUME } from "./fixtures";
 import type { Blocker, Card, Requirement } from "./types";
 
 // These tests use the saved answers only. They must never reach the real API.
@@ -226,9 +227,20 @@ describe("S5 gap loop route (mock only)", () => {
   it("roles: only real resume text becomes a button", async () => {
     const requirements = await getRequirements();
     const one = await (await call(matchPOST, { resume: SAMPLE_RESUME, requirements, mock: "match-two-roles" })).json();
-    expect(one.roles).toEqual(["Northstar Retail (2022–Present)"]); // Metro Mart is not in the sample
+    const labels = (r: { roles: { label: string }[] }) => r.roles.map((x) => x.label);
+    expect(labels(one)).toEqual(["Northstar Retail (2022–Present)"]); // Metro Mart is not in the sample
+    expect(one.roles[0].parts).toEqual(["Operations Executive", "Northstar Retail", "2022–Present"]); // exact resume text, for S6
     const resume = `${SAMPLE_RESUME}\n\nInventory Assistant, Metro Mart (2020–2022)\n• Counted stock.`;
     const two = await (await call(matchPOST, { resume, requirements, mock: "match-two-roles" })).json();
-    expect(two.roles).toEqual(["Northstar Retail (2022–Present)", "Metro Mart (2020–2022)"]);
+    expect(labels(two)).toEqual(["Northstar Retail (2022–Present)", "Metro Mart (2020–2022)"]);
+  });
+
+  it("projects (fresher, Dev D2): only real resume text, and only from the resume sent", async () => {
+    const requirements = await getRequirements();
+    const fresher = await (await call(matchPOST, { resume: FRESHER_RESUME, requirements, mock: "match-fresher" })).json();
+    expect(fresher.roles).toEqual([]);
+    expect(fresher.projects.map((p: { label: string }) => p.label)).toEqual(["Inventory Tracker for College Canteen", "Delivery Delay Study"]);
+    const sample = await (await call(matchPOST, { resume: SAMPLE_RESUME, requirements, mock: "match-fresher" })).json();
+    expect(sample.projects).toEqual([]); // not in this resume → no buttons
   });
 });

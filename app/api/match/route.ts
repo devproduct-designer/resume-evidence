@@ -1,7 +1,7 @@
 // POST /api/match — Stage 2. Called only after the privacy answer.
 // Receives the reviewed resume text (phone/email already replaced by [hidden]
 // in the browser if the user chose Hide) and the requirements from stage 1.
-import { guardMatches, guardRoles, toFit } from "@/lib/ai/guard";
+import { guardMatches, guardProjects, guardRoles, toFit } from "@/lib/ai/guard";
 import { errorResponse, readRequest } from "@/lib/ai/http";
 import { AiError, askMatches } from "@/lib/ai/run";
 import { MAX_RESUME_CHARS, MatchRequest } from "@/lib/ai/schemas";
@@ -27,8 +27,11 @@ export async function POST(request: Request) {
     // Roles for the S5 question "Which role should this go under?": real resume text only.
     const { roles, rejected } = guardRoles(resume, answer.roles);
     track("role_rejected", rejected);
+    // Projects: the places for new lines when there is no role (Dev D2). Real resume text only.
+    const projects = guardProjects(resume, answer.projects);
+    track("project_rejected", projects.rejected);
 
-    return Response.json({ ok: true, cards, fit, roles });
+    return Response.json({ ok: true, cards, fit, roles, projects: projects.places });
   } catch (error) {
     return errorResponse(error);
   }

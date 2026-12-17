@@ -1,5 +1,5 @@
 import type { MatchAnswer, RequirementsAnswer } from "./schemas";
-import type { Blocker, Card, Fit, GapCategory, Requirement } from "./types";
+import type { Blocker, Card, Fit, GapCategory, Place, Requirement } from "./types";
 import { MAX_REQUIREMENTS } from "./schemas";
 
 /*
@@ -361,10 +361,10 @@ export function toFit(profile: MatchAnswer["profile"]): Fit {
   fails is dropped. The button shows "Company (dates)", or the title when there
   is no company. Max 8, no repeats.
 */
-export function guardRoles(resumeSent: string, roles: MatchAnswer["roles"]): { roles: string[]; rejected: number } {
+export function guardRoles(resumeSent: string, roles: MatchAnswer["roles"]): { roles: Place[]; rejected: number } {
   const flat = resumeSent.replace(/\s+/g, " ");
   const inResume = (text: string) => !text || flat.includes(text);
-  const labels: string[] = [];
+  const places: Place[] = [];
   let rejected = 0;
   for (const r of roles) {
     const title = cleanLine(r.title);
@@ -376,9 +376,28 @@ export function guardRoles(resumeSent: string, roles: MatchAnswer["roles"]): { r
     }
     const name = company || title;
     const label = dates ? `${name} (${dates})` : name;
-    if (!labels.includes(label) && labels.length < 8) labels.push(label);
+    if (!places.some((p) => p.label === label) && places.length < 8) places.push({ label, parts: [title, company, dates].filter(Boolean) });
   }
-  return { roles: labels, rejected };
+  return { roles: places, rejected };
+}
+
+/*
+  Projects (Dev D2): when the resume has no role, the user picks the project a
+  new line goes under. The name must be real resume text. Max 8, no repeats.
+*/
+export function guardProjects(resumeSent: string, projects: MatchAnswer["projects"]): { places: Place[]; rejected: number } {
+  const flat = resumeSent.replace(/\s+/g, " ");
+  const places: Place[] = [];
+  let rejected = 0;
+  for (const p of projects) {
+    const name = cleanLine(p.name);
+    if (!name || !flat.includes(name)) {
+      rejected++;
+      continue;
+    }
+    if (!places.some((x) => x.label === name) && places.length < 8) places.push({ label: name, parts: [name] });
+  }
+  return { places, rejected };
 }
 
 export function guardMatches(

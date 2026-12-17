@@ -50,6 +50,7 @@ export const MATCH_GOOD: MatchAnswer = {
     fields_match: true,
   },
   roles: [{ title: "Operations Executive", company: "Northstar Retail", dates: "2022–Present" }],
+  projects: [],
   matches: [
     { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.", gap_category: "profile_normal", hint_line: "" },
     { requirement_id: "r2", status: "shown", resume_line: "Followed up with 12 transport vendors daily to track late deliveries.", gap_category: "profile_normal", hint_line: "" },
@@ -70,6 +71,7 @@ export const MATCH_GOOD: MatchAnswer = {
 export const MATCH_INVENTED: MatchAnswer = {
   profile: MATCH_GOOD.profile,
   roles: MATCH_GOOD.roles,
+  projects: [],
   matches: [
     ...MATCH_GOOD.matches.slice(0, 3),
     { requirement_id: "r4", status: "shown", resume_line: "Built Tableau dashboards for weekly ops reviews.", gap_category: "named_item", hint_line: "" },
@@ -92,6 +94,7 @@ export const REQUIREMENTS_ALL_SHOWN: RequirementsAnswer = {
 export const MATCH_ALL_SHOWN: MatchAnswer = {
   profile: MATCH_GOOD.profile,
   roles: MATCH_GOOD.roles,
+  projects: [],
   matches: [
     { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.", gap_category: "profile_normal", hint_line: "" },
     { requirement_id: "r2", status: "shown", resume_line: "Followed up with 12 transport vendors daily to track late deliveries.", gap_category: "profile_normal", hint_line: "" },
@@ -105,6 +108,7 @@ export const REQUIREMENTS_NO_BLOCKERS: RequirementsAnswer = { ...REQUIREMENTS_GO
 export const MATCH_OTHER_FIELD: MatchAnswer = {
   profile: { ...MATCH_GOOD.profile, resume_field: "warehouse operations", job_field: "data analytics", fields_match: false },
   roles: MATCH_GOOD.roles,
+  projects: [],
   matches: MATCH_GOOD.matches.map((m) =>
     // Forecasting and automation scripts: core work of the job's field → Not shown (code rule).
     m.requirement_id === "r5" || m.requirement_id === "r6" ? { ...m, gap_category: "job_field_core" as const } : m,
@@ -115,6 +119,7 @@ export const MATCH_OTHER_FIELD: MatchAnswer = {
 export const MATCH_FEW_SHOWN: MatchAnswer = {
   profile: MATCH_GOOD.profile,
   roles: MATCH_GOOD.roles,
+  projects: [],
   matches: MATCH_GOOD.matches.map((m) =>
     m.requirement_id === "r1" || m.requirement_id === "r2" ? m : { ...m, status: "gap" as const, resume_line: "" },
   ),
@@ -137,12 +142,48 @@ export const MATCH_TWO_ROLES: MatchAnswer = {
   roles: [...MATCH_GOOD.roles, { title: "Inventory Assistant", company: "Metro Mart", dates: "2020–2022" }],
 };
 
+/*
+  A fresher (Dev D2): no work role, two projects. New lines go under a project
+  the user picks, or in Skills. The guard keeps the projects only if the pasted
+  resume has them, so paste FRESHER_RESUME (below) to try it.
+*/
+export const FRESHER_RESUME = `AARAV MEHTA
+Pune, India · +91 90000 00000 · aarav.mehta@sample-mail.com
+
+EDUCATION
+B.Com, Pune University (2021–2024)
+
+PROJECTS
+Inventory Tracker for College Canteen
+• Built an Excel tracker with pivot tables and VLOOKUP for daily stock.
+• Wrote SQL queries to list items running low.
+Delivery Delay Study
+• Followed up with 6 local vendors daily to note late deliveries.
+
+SKILLS
+Excel, SQL, Google Sheets`;
+
+export const MATCH_FRESHER: MatchAnswer = {
+  ...MATCH_GOOD,
+  profile: { current_role: "", profile_clear: false, resume_field: "", job_field: "supply chain operations", fields_match: true },
+  roles: [],
+  projects: [{ name: "Inventory Tracker for College Canteen" }, { name: "Delivery Delay Study" }],
+  matches: MATCH_GOOD.matches.map((m) =>
+    m.status === "shown" || m.status === "related" ? { ...m, status: "gap" as const, resume_line: "" } : m,
+  ).map((m) =>
+    m.requirement_id === "r1"
+      ? { ...m, status: "shown" as const, resume_line: "Built an Excel tracker with pivot tables and VLOOKUP for daily stock." }
+      : m,
+  ),
+};
+
 export const MATCH_SCENARIOS: Record<string, MatchAnswer> = {
   invented: MATCH_INVENTED,
   "all-shown": MATCH_ALL_SHOWN,
   "other-field": MATCH_OTHER_FIELD,
   "few-shown": MATCH_FEW_SHOWN,
   "two-roles": MATCH_TWO_ROLES,
+  fresher: MATCH_FRESHER,
 };
 
 // ---------- S5 gap loop (mock mode) ----------
