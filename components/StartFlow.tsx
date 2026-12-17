@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { countStatuses } from "@/lib/ai/counts";
 import AppHeader from "./AppHeader";
 import BotLine from "./BotLine";
-import CheckingStep, { type ContactChoice } from "./CheckingStep";
+import CheckingStep, { type CheckResults, type ContactChoice } from "./CheckingStep";
 import FlowChip from "./FlowChip";
 import JobPostChip from "./JobPostChip";
 import JobPostStep from "./JobPostStep";
 import ProgressBar from "./ProgressBar";
+import ResultsStep from "./ResultsStep";
 import ResumeStep from "./ResumeStep";
 import ReviewTextStep from "./ReviewTextStep";
 import StartOverDialog from "./StartOverDialog";
@@ -22,6 +24,7 @@ import {
   jobPostTitle,
 } from "./s1Copy";
 import { S2_ERRORS } from "./s2s3Copy";
+import { COMING_SOON } from "./s4Copy";
 
 // Which screen is showing.
 type Screen =
@@ -30,9 +33,10 @@ type Screen =
   | "s2-reading" // reading the PDF (a moment)
   | "s2-review" // S2a: check the text read from the PDF
   | "s2-unreadable" // S2c: no text could be read
-  | "s3"; // checking
+  | "s3" // checking
+  | "s4"; // results
 
-// The whole flow S1 → S2 → S3.
+// The whole flow S1 → S2 → S3 → S4.
 // This component remembers everything ("state") and passes it down to each screen.
 // Nothing is sent or saved anywhere: it all stays in this browser tab.
 export default function StartFlow() {
@@ -60,6 +64,10 @@ export default function StartFlow() {
   const [contactChoice, setContactChoice] = useState<ContactChoice>(null);
   const [checkRun, setCheckRun] = useState(0); // new number = fresh check
   const [mock, setMock] = useState(""); // testing only: ?mock=… picks a saved AI answer
+
+  // S4: the checked cards (changed by "This is wrong"), blocker flags and field match
+  const [results, setResults] = useState<CheckResults | null>(null);
+  const [doneSoon, setDoneSoon] = useState(false); // "I'm done, build my resume" pressed (S6 not built)
 
   const [startOverOpen, setStartOverOpen] = useState(false);
 
@@ -200,7 +208,7 @@ export default function StartFlow() {
   function handleEdit() {
     readToken.current++; // cancel a PDF read still running
     setReadingInPlace(false);
-    if (screen === "s3") setPdfText(checkedText);
+    if (screen === "s3" || screen === "s4") setPdfText(checkedText);
     if (screen === "s2-unreadable") setPdfText(pastedText);
     setJobPostError(null);
     setS2Error(null);
@@ -215,6 +223,7 @@ export default function StartFlow() {
     setCheckedText(text);
     setResumeLabel(label);
     setContactChoice(null);
+    setResults(null);
     setCheckRun((n) => n + 1);
     // For testing: ?mock=busy / credits / bad_json / slow / invented (match-… for stage 2)
     // picks a saved AI answer. Only works while the server is in mock mode.
@@ -223,6 +232,23 @@ export default function StartFlow() {
     setMock(params.get("preview") === "too-long" ? "slow" : (params.get("mock") ?? ""));
     goTo("s3");
   }
+
+  // ---------- S4 ----------
+
+  // Checking finished: show the results. useCallback keeps the same function
+  // between renders, so CheckingStep's "all done" timer isn't restarted.
+  const handleResults = useCallback((checked: CheckResults) => {
+    setResults(checked);
+    focusHeadingNext.current = true;
+    setScreen("s4");
+  }, []);
+
+  // "I'm done" toast: hides itself after a few seconds.
+  useEffect(() => {
+    if (!doneSoon) return;
+    const timer = setTimeout(() => setDoneSoon(false), 3000);
+    return () => clearTimeout(timer);
+  }, [doneSoon]);
 
   // ---------- Start over ----------
 
@@ -239,6 +265,7 @@ export default function StartFlow() {
     setCheckedText("");
     setResumeLabel("");
     setContactChoice(null);
+    setResults(null);
     setEditing(false);
     setReadingInPlace(false);
     setStartOverOpen(false);
@@ -248,13 +275,31 @@ export default function StartFlow() {
   // ---------- Screens ----------
 
   const isS1 = screen === "s1-job" || screen === "s1-resume";
+  // Green "I'm done" in the header: on S4 while there is still something to look at (not JPG 4b).
+  const showDone =
+    screen === "s4" && results !== null && countStatuses(results.cards).shown < results.cards.length;
 
   return (
     <>
-      <AppHeader onStartOver={isS1 ? undefined : () => setStartOverOpen(true)} />
+      <AppHeader
+        onStartOver={isS1 ? undefined : () => setStartOverOpen(true)}
+        onDone={showDone ? () => setDoneSoon(true) : undefined}
+      />
 
       <main className="flex flex-1 flex-col">
-        {isS1 ? (
+        {screen === "s4" && results ? (
+          // S4: full width, two columns on desktop (Figma 3a), chat + board sheet on mobile.
+          <ResultsStep
+            cards={results.cards}
+            blockers={results.blockers}
+            fit={results.fit}
+            resumeLabel={resumeLabel}
+            headingRef={headingRef}
+            onCardsChange={(cards) => setResults({ ...results, cards })}
+            onEdit={handleEdit}
+            onStartOver={() => setStartOverOpen(true)}
+          />
+        ) : isS1 ? (
           // flex-1 + flex-col: this area fills all the height between header and footer.
           // max-w 532px = 500px content (Figma) + 16px side padding on each side.
           <div className="mx-auto flex w-full max-w-[532px] flex-1 flex-col px-4 pt-12 sm:pt-[84px]">
@@ -359,12 +404,22 @@ export default function StartFlow() {
                   onContactChoice={setContactChoice}
                   onJobPostChange={setJobPost}
                   onResumeChange={setCheckedText}
+                  onDone={handleResults}
                 />
               )}
             </div>
           </div>
         )}
       </main>
+
+      {/* "I'm done" before S6 exists. role="status": screen readers read it out. */}
+      <div role="status" className="pointer-events-none fixed bottom-6 right-6 z-20">
+        {doneSoon && (
+          <p className="rounded-xl border border-default border-l-4 border-l-shown bg-surface px-4 py-3 text-sm text-primary shadow-md">
+            {COMING_SOON}
+          </p>
+        )}
+      </div>
 
       <StartOverDialog
         open={startOverOpen}

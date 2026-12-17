@@ -135,7 +135,10 @@ export function toAiError(error: unknown): AiError {
     busy      X1 error            credits   credits finished → X1
     bad_json  broken answer       slow      never answers → "took too long"
     match-busy / match-bad_json / match-slow: same, but in stage 2
+  S4 states (fixtures.ts): all-shown (both stages), no-blockers (stage 1),
+  match-other-field (stage 2).
 */
+const BOTH_STAGES = new Set(["invented", "all-shown"]);
 const MOCK_DELAY_MS = { requirements: 1200, match: 1600 };
 
 function wait(ms: number, signal: AbortSignal): Promise<void> {
@@ -149,10 +152,10 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-async function askMock<T>(stage: "requirements" | "match", scenario: string, good: T, invented: T, signal: AbortSignal): Promise<T> {
-  // "match-busy" only affects stage 2; "busy" only stage 1; "invented" both.
+async function askMock<T>(stage: "requirements" | "match", scenario: string, good: T, saved: Record<string, T>, signal: AbortSignal): Promise<T> {
+  // "match-busy" only affects stage 2; "busy" only stage 1; "invented" / "all-shown" both.
   const own = stage === "match" ? scenario.replace(/^match-/, "") : scenario;
-  const forThisStage = stage === "match" ? scenario.startsWith("match-") || scenario === "invented" : !scenario.startsWith("match-");
+  const forThisStage = stage === "match" ? scenario.startsWith("match-") || BOTH_STAGES.has(scenario) : !scenario.startsWith("match-");
   const pick = forThisStage ? own : "";
 
   if (pick === "slow") await wait(10 * 60_000, signal); // until the browser gives up
@@ -164,17 +167,17 @@ async function askMock<T>(stage: "requirements" | "match", scenario: string, goo
     track("ai_bad_json");
     throw new AiError("bad_answer");
   }
-  return pick === "invented" ? invented : good;
+  return saved[pick] ?? good;
 }
 
 // ---------- The two stages ----------
 
 export function askRequirements(jobPost: string, mock: string, signal: AbortSignal): Promise<RequirementsAnswer> {
-  if (!isLive()) return askMock("requirements", mock, fixtures.REQUIREMENTS_GOOD, fixtures.REQUIREMENTS_INVENTED, signal);
+  if (!isLive()) return askMock("requirements", mock, fixtures.REQUIREMENTS_GOOD, fixtures.REQUIREMENTS_SCENARIOS, signal);
   return askLive("requirements", REQUIREMENTS_SYSTEM, requirementsMessage(jobPost), RequirementsAnswer, signal);
 }
 
 export function askMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal): Promise<MatchAnswer> {
-  if (!isLive()) return askMock("match", mock, fixtures.MATCH_GOOD, fixtures.MATCH_INVENTED, signal);
+  if (!isLive()) return askMock("match", mock, fixtures.MATCH_GOOD, fixtures.MATCH_SCENARIOS, signal);
   return askLive("match", MATCH_SYSTEM, matchMessage(resume, requirements, today()), MatchAnswer, signal);
 }

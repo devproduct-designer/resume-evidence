@@ -4,7 +4,7 @@ import { countStatuses, orderGaps } from "@/lib/ai/counts";
 import { MAX_JOB_POST_CHARS, MAX_RESUME_CHARS } from "@/lib/ai/limits";
 import { checkJobPost } from "./s1Copy";
 import FieldError from "./FieldError";
-import type { Card, ErrorKind, Requirement } from "@/lib/ai/types";
+import type { Blocker, Card, ErrorKind, Fit, Requirement } from "@/lib/ai/types";
 import BotLine from "./BotLine";
 import Button from "./Button";
 import Logo from "./Logo";
@@ -45,7 +45,14 @@ type CheckingStepProps = {
   onContactChoice: (choice: "hide" | "keep") => void;
   onJobPostChange: (jobPost: string) => void; // the job post was shortened in place
   onResumeChange: (resumeText: string) => void; // the resume was shortened in place
+  onDone: (results: CheckResults) => void; // every step has its ✓: show the results (S4)
 };
+
+// What S4 needs from the two stages.
+export type CheckResults = { cards: Card[]; blockers: Blocker[]; fit: Fit };
+
+// The last ✓ stays on screen this long before the results replace the steps.
+const RESULTS_PAUSE_MS = 600;
 
 /*
   Job post over 40,000 / resume over 30,000 characters: its own message, in
@@ -171,10 +178,13 @@ export default function CheckingStep({
   onContactChoice,
   onJobPostChange,
   onResumeChange,
+  onDone,
 }: CheckingStepProps) {
   // Results of the two real AI stages (null = not finished yet).
   const [requirements, setRequirements] = useState<Requirement[] | null>(null); // stage 1
   const [cards, setCards] = useState<Card[] | null>(null); // stage 2
+  const [blockers, setBlockers] = useState<Blocker[]>([]); // stage 1: location, work authorisation, level
+  const [fit, setFit] = useState<Fit | null>(null); // stage 2: does the resume fit this kind of job?
   const [, setGapOrder] = useState<string[] | null>(null); // for the gap loop (S5, later)
   // How many steps show a ✓ on screen. Catches up with the real progress,
   // but each step stays visible at least MIN_STEP_VISIBLE_MS first.
@@ -259,7 +269,9 @@ export default function CheckingStep({
     );
     fetchRequirements(jobPost, mockNow, controller.signal)
       .then((result) => {
-        if (!controller.signal.aborted) setRequirements(result.requirements);
+        if (controller.signal.aborted) return;
+        setBlockers(result.blockers);
+        setRequirements(result.requirements);
       })
       .catch((failure) => {
         if (!controller.signal.aborted) setError(errorKind(failure)); // aborted on purpose: ignore
@@ -298,6 +310,7 @@ export default function CheckingStep({
         countStatuses(result.cards); // stops here if the numbers don't add up
         // "Grouping gaps": our own code puts the gaps in the order the gap loop asks them.
         setGapOrder(orderGaps(result.cards));
+        setFit(result.fit);
         setCards(result.cards);
       })
       .catch((failure) => {
@@ -323,6 +336,13 @@ export default function CheckingStep({
     }, wait);
     return () => clearTimeout(timer);
   }, [finished, shownDone, error, stopped, steps]);
+
+  // All steps done: after a short pause, hand the results to S4.
+  useEffect(() => {
+    if (!allDone || !cards || !fit || stopped || error) return;
+    const timer = setTimeout(() => onDone({ cards, blockers, fit }), RESULTS_PAUSE_MS);
+    return () => clearTimeout(timer);
+  }, [allDone, cards, blockers, fit, stopped, error, onDone]);
 
   // When an error screen appears ("took too long" or X1), focus its retry button.
   useEffect(() => {
@@ -367,6 +387,8 @@ export default function CheckingStep({
     setError(null);
     setRequirements(null);
     setCards(null);
+    setBlockers([]);
+    setFit(null);
     setGapOrder(null);
     setShownDone(0);
     setAnnouncement("");
@@ -601,10 +623,6 @@ export default function CheckingStep({
         </div>
       )}
 
-      {/* Results screen (S4) comes later */}
-      <div role="status">
-        {allDone && <p className="mt-4 text-base text-secondary enter-up">Results coming soon</p>}
-      </div>
     </section>
   );
 }

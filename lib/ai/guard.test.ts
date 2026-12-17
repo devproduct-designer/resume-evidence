@@ -3,6 +3,7 @@ import { SAMPLE_JOB_POST, SAMPLE_RESUME } from "../../components/s1Copy";
 import { hideContactDetails } from "../../components/s2s3Copy";
 import { countStatuses, orderGaps } from "./counts";
 import {
+  blockerDetail,
   findJobPostSpan,
   guardMatches,
   guardRequirements,
@@ -192,7 +193,7 @@ describe("stage 1 fixes: re-ask and duplicate blockers", () => {
     const priorities = SCRUBSY.expected.find((e) => e.line.startsWith("Ability to manage"))!.line;
     const { requirements, blockers, rejections } = guardRequirements(SCRUBSY.jobPost, {
       requirements: [item(priorities, true)],
-      blockers: [{ kind: "level", job_post_line: years }],
+      blockers: [{ kind: "level", job_post_line: years, detail: "" }],
     });
     expect(blockers).toEqual([]);
     expect(rejections.years_blocker_moved).toBe(1);
@@ -204,7 +205,7 @@ describe("stage 1 fixes: re-ask and duplicate blockers", () => {
     // A real level blocker (job title) stays.
     const senior = guardRequirements("We are hiring a Senior Analyst.\n- SQL", {
       requirements: [],
-      blockers: [{ kind: "level", job_post_line: "We are hiring a Senior Analyst." }],
+      blockers: [{ kind: "level", job_post_line: "We are hiring a Senior Analyst.", detail: "Senior" }],
     });
     expect(senior.blockers).toHaveLength(1);
   });
@@ -213,7 +214,7 @@ describe("stage 1 fixes: re-ask and duplicate blockers", () => {
     const warehouse = SCRUBSY.expected.find((e) => e.line.startsWith("Comfortable working"))!.line;
     const { requirements, blockers } = guardRequirements(SCRUBSY.jobPost, {
       requirements: [item(warehouse, true)],
-      blockers: [{ kind: "location", job_post_line: warehouse }],
+      blockers: [{ kind: "location", job_post_line: warehouse, detail: "" }],
     });
     expect(blockers).toHaveLength(1);
     expect(dropDuplicateBlockers(requirements, blockers)).toEqual({ blockers: [], removed: 1 });
@@ -250,8 +251,19 @@ describe("resume line", () => {
   });
 });
 
-describe("guardRequirements", () => {
-  it("drops invented lines, fixes must-have, numbers what's left", () => {
+describe("blocker detail", () => {
+  const line = "Operations Analyst — Supply & Inventory (On-site, Berlin) [Sample]";
+  it("keeps the AI's words only when they are in the line, as whole words", () => {
+    expect(blockerDetail(line, "On-site, Berlin")).toBe("On-site, Berlin");
+    expect(blockerDetail(line, "(On-site, Berlin)")).toBe("On-site, Berlin"); // brackets taken off
+    expect(blockerDetail(line, "On-site in Berlin")).toBe(""); // changed words
+    expect(blockerDetail(line, "Berl")).toBe(""); // part of a word
+    expect(blockerDetail(line, "")).toBe("");
+    expect(blockerDetail(line, line)).toBe(""); // the whole line adds nothing
+  });
+});
+
+describe("guardRequirements", () => {  it("drops invented lines, fixes must-have, numbers what's left", () => {
     const { requirements, blockers, rejections } = guardRequirements(SAMPLE_JOB_POST, {
       requirements: [
         { requirement: "Excel pivot tables & VLOOKUP", job_post_line: "• Must-have: Excel pivot tables & VLOOKUP for inventory tracking", must_have: true },
@@ -259,12 +271,14 @@ describe("guardRequirements", () => {
         { requirement: "5+ years experience", job_post_line: "5+ years of supply chain experience", must_have: false }, // invented
       ],
       blockers: [
-        { kind: "location", job_post_line: "Operations Analyst — Supply & Inventory (On-site, Berlin) [Sample]" },
-        { kind: "level", job_post_line: "Senior level only" }, // invented
+        { kind: "location", job_post_line: "Operations Analyst — Supply & Inventory (On-site, Berlin) [Sample]", detail: "(On-site, Berlin)" },
+        { kind: "level", job_post_line: "Senior level only", detail: "Senior" }, // invented
       ],
     });
     expect(requirements.map((r) => [r.id, r.mustHave])).toEqual([["r1", true], ["r2", false]]);
-    expect(blockers).toHaveLength(1);
+    expect(blockers).toEqual([
+      { kind: "location", jobPostLine: "Operations Analyst — Supply & Inventory (On-site, Berlin) [Sample]", detail: "On-site, Berlin" },
+    ]);
     expect(rejections).toEqual({ job_post_line_rejected: 2, must_have_corrected: 1, years_blocker_moved: 0 });
   });
 });

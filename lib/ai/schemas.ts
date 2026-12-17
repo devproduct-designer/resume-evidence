@@ -22,6 +22,7 @@ export const RequirementsAnswer = z.object({
     z.object({
       kind: z.enum(["location", "work_authorisation", "level"]),
       job_post_line: z.string(),
+      detail: z.string(), // the few words inside job_post_line that say it, e.g. "On-site, Berlin". Checked by code.
     }),
   ),
 });

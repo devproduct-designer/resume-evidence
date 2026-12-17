@@ -212,7 +212,10 @@ export function guardRequirements(
 
   const realBlockers: Blocker[] = answer.blockers
     .filter((b) => findJobPostSpan(jobPost, b.job_post_line) !== -1)
-    .map((b) => ({ kind: b.kind, jobPostLine: cleanLine(b.job_post_line) }));
+    .map((b) => {
+      const jobPostLine = cleanLine(b.job_post_line);
+      return { kind: b.kind, jobPostLine, detail: blockerDetail(jobPostLine, b.detail ?? "") };
+    });
   rejections.job_post_line_rejected += answer.blockers.length - realBlockers.length;
 
   // Years of experience is always a card, never a blocker (Dev's rule): a
@@ -236,6 +239,23 @@ export function guardRequirements(
   }
 
   return { requirements: inJobPostOrder(jobPost, requirements), blockers, rejections };
+}
+
+/*
+  Blocker detail: the AI's few words ("On-site, Berlin") must be found in the
+  blocker's job-post line, exactly, as whole words. Otherwise "" (S4 then shows
+  the whole line). Brackets around it are taken off: "(On-site, Berlin)" → "On-site, Berlin".
+*/
+export function blockerDetail(jobPostLine: string, detail: string): string {
+  if (cleanLine(detail) === jobPostLine) return ""; // the whole line adds nothing
+  const words = cleanLine(detail).replace(/^[([{]\s*/, "").replace(/\s*[)\]}]$/, "").trim();
+  if (!words) return "";
+  const at = jobPostLine.indexOf(words);
+  if (at === -1) return "";
+  const before = jobPostLine[at - 1] ?? " ";
+  const after = jobPostLine[at + words.length] ?? " ";
+  const wordChar = /[\p{L}\p{N}]/u;
+  return wordChar.test(before) || wordChar.test(after) ? "" : words;
 }
 
 // "2 to 5 years of experience in X", "3+ years", "5-7 yrs": up to the first comma / dash / full stop.

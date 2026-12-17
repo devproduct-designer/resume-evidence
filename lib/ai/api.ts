@@ -1,6 +1,6 @@
 // BROWSER side: how components call our two API routes.
 // No key, no SDK here — just fetch to our own server.
-import type { Blocker, Card, ErrorKind, Requirement } from "./types";
+import type { Blocker, Card, ErrorKind, Fit, Requirement } from "./types";
 
 export class CheckError extends Error {
   constructor(public kind: ErrorKind) {
@@ -36,5 +36,19 @@ export function fetchRequirements(jobPost: string, mock: string, signal: AbortSi
 }
 
 export function fetchMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal) {
-  return post<{ cards: Card[] }>("/api/match", { resume, requirements, mock: mock || undefined }, signal);
+  return post<{ cards: Card[]; fit: Fit }>("/api/match", { resume, requirements, mock: mock || undefined }, signal);
+}
+
+/*
+  Anonymous count from the browser (only "wrong_match" for now). Sends the
+  event NAME only, never card text. Fire and forget: if it fails, nothing
+  changes for the person. keepalive lets it finish even if the tab closes.
+*/
+export function sendEvent(event: "wrong_match") {
+  fetch("/api/event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event }),
+    keepalive: true,
+  }).catch(() => {});
 }
