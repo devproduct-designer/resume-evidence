@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "eval": "vitest run --config vitest.evals.config.ts"
+    "eval": "vitest run --config vitest.evals.config.ts lib/ai/evals/run.eval.ts",
+    "eval:draft": "vitest run --config vitest.evals.config.ts lib/ai/evals/draft.eval.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
