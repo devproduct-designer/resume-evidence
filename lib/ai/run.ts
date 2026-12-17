@@ -1,0 +1,180 @@
+// SERVER ONLY. Imported by the API routes in app/api/, never by a component,
+// so the SDK and the API key never reach the browser.
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import type { z } from "zod";
+import * as fixtures from "./fixtures";
+import { MatchAnswer, RequirementsAnswer } from "./schemas";
+import { MATCH_SYSTEM, REQUIREMENTS_SYSTEM, matchMessage, requirementsMessage } from "./prompts";
+import { track, trackUsage } from "./track";
+import type { ErrorKind, Requirement } from "./types";
+
+export const MODEL = "claude-haiku-5-5";
+const MAX_TOKENS = 8000; // room for thinking + the JSON answer
+const TRY_TIMEOUT_MS = 25_000; // per try; 2 tries stay under the 60s limit
+
+/*
+  Mock by default. The real API is used only when AI_MODE=live is set
+  (by Dev, in .env.local or Vercel). A missing setting never spends money.
+*/
+export function isLive(): boolean {
+  return process.env.AI_MODE === "live";
+}
+
+// Today's date as "2026-12-16" (server clock, UTC), so date ranges become years.
+function today(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/*
+  Effort per stage (decided from the live comparison, 2026-12-16):
+  - requirements: low. Listed every requirement; medium once skipped one.
+  - match: medium. Fixed the over-generous and over-strict matches.
+  Fixed in code on purpose; AI_EFFORT is no longer read.
+*/
+const EFFORT = { requirements: "low", match: "medium" } as const;
+type Stage = keyof typeof EFFORT;
+
+// An error the browser understands. Never carries user text.
+export class AiError extends Error {
+  constructor(public kind: ErrorKind) {
+    super(kind);
+  }
+}
+
+// ---------- Live ----------
+
+let client: Anthropic | null = null;
+function getClient(): Anthropic {
+  // new Anthropic() reads ANTHROPIC_API_KEY from the server environment by itself.
+  // maxRetries 1: the SDK tries once more by itself on busy/overloaded/timeout.
+  client ??= new Anthropic({ maxRetries: 1, timeout: TRY_TIMEOUT_MS });
+  return client;
+}
+
+async function askLive<T extends z.ZodType>(
+  stage: Stage,
+  system: string,
+  message: string,
+  shape: T,
+  signal: AbortSignal,
+): Promise<z.infer<T>> {
+  let response;
+  try {
+    response = await getClient().messages.parse(
+      {
+        model: MODEL,
+        max_tokens: MAX_TOKENS,
+        system,
+        messages: [{ role: "user", content: message }],
+        // effort: per stage (above). format: the answer must fit our shape.
+        output_config: { effort: EFFORT[stage], format: zodOutputFormat(shape) },
+      },
+      { signal },
+    );
+  } catch (error) {
+    throw toAiError(error);
+  }
+
+  trackUsage(stage, response.usage, EFFORT[stage]); // numbers only
+  // Refused, or cut off before the answer finished → not a usable answer.
+  if (response.stop_reason === "refusal" || response.stop_reason === "max_tokens") {
+    track(`ai_stop_${response.stop_reason}`);
+    throw new AiError("bad_answer");
+  }
+  if (!response.parsed_output) {
+    track("ai_bad_json");
+    throw new AiError("bad_answer");
+  }
+  return response.parsed_output as z.infer<T>;
+}
+
+/*
+  SDK error → what the user sees. Decided by error type and status code,
+  never by reading the error message. Most specific first.
+*/
+export function toAiError(error: unknown): AiError {
+  if (error instanceof AiError) return error;
+  if (error instanceof Anthropic.APIUserAbortError) return new AiError("timeout"); // user pressed stop / left
+  if (error instanceof Anthropic.APIConnectionTimeoutError) {
+    track("ai_timeout");
+    return new AiError("timeout");
+  }
+  if (error instanceof Anthropic.APIConnectionError) {
+    track("ai_connection_error");
+    return new AiError("busy");
+  }
+  if (error instanceof Anthropic.APIError) {
+    // Credits finished (402) or the monthly spend limit: users see "busy",
+    // Dev sees the "ai_credits_out" count in the logs.
+    if (error.status === 402 || error.errorCode === "enforced_spend_limit_reached") {
+      track("ai_credits_out");
+      return new AiError("busy");
+    }
+    if (error.status === 401 || error.status === 403) {
+      track("ai_auth_error"); // key missing or wrong: Dev must fix
+      return new AiError("busy");
+    }
+    if (error.status === 429 || error.status === 529 || (error.status ?? 0) >= 500) {
+      track("ai_busy");
+      return new AiError("busy");
+    }
+    track("ai_bad_request");
+    return new AiError("bad_answer");
+  }
+  track("ai_unknown_error");
+  return new AiError("bad_answer");
+}
+
+// ---------- Mock ----------
+
+/*
+  Which saved answer to use. Sent by the browser as ?mock=… (tests only;
+  ignored in live mode). Stage 2 scenarios start with "match-".
+    (none)    good answers        invented  AI invents lines (guard test)
+    busy      X1 error            credits   credits finished → X1
+    bad_json  broken answer       slow      never answers → "took too long"
+    match-busy / match-bad_json / match-slow: same, but in stage 2
+*/
+const MOCK_DELAY_MS = { requirements: 1200, match: 1600 };
+
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(new AiError("timeout"));
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener("abort", () => {
+      clearTimeout(timer);
+      reject(new AiError("timeout"));
+    });
+  });
+}
+
+async function askMock<T>(stage: "requirements" | "match", scenario: string, good: T, invented: T, signal: AbortSignal): Promise<T> {
+  // "match-busy" only affects stage 2; "busy" only stage 1; "invented" both.
+  const own = stage === "match" ? scenario.replace(/^match-/, "") : scenario;
+  const forThisStage = stage === "match" ? scenario.startsWith("match-") || scenario === "invented" : !scenario.startsWith("match-");
+  const pick = forThisStage ? own : "";
+
+  if (pick === "slow") await wait(10 * 60_000, signal); // until the browser gives up
+  // A short pause so S3 steps look like real work. Tests set AI_MOCK_DELAY=0.
+  await wait(process.env.AI_MOCK_DELAY === "0" ? 0 : MOCK_DELAY_MS[stage], signal);
+  if (pick === "busy") throw new AiError("busy");
+  if (pick === "credits") throw toAiError(new Anthropic.APIError(402, undefined, "mock", new Headers()));
+  if (pick === "bad_json") {
+    track("ai_bad_json");
+    throw new AiError("bad_answer");
+  }
+  return pick === "invented" ? invented : good;
+}
+
+// ---------- The two stages ----------
+
+export function askRequirements(jobPost: string, mock: string, signal: AbortSignal): Promise<RequirementsAnswer> {
+  if (!isLive()) return askMock("requirements", mock, fixtures.REQUIREMENTS_GOOD, fixtures.REQUIREMENTS_INVENTED, signal);
+  return askLive("requirements", REQUIREMENTS_SYSTEM, requirementsMessage(jobPost), RequirementsAnswer, signal);
+}
+
+export function askMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal): Promise<MatchAnswer> {
+  if (!isLive()) return askMock("match", mock, fixtures.MATCH_GOOD, fixtures.MATCH_INVENTED, signal);
+  return askLive("match", MATCH_SYSTEM, matchMessage(resume, requirements, today()), MatchAnswer, signal);
+}

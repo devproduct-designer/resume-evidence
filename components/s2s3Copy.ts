@@ -17,15 +17,30 @@ const PHONE_LIKE = /\+?\d[\dXx\s().-]{6,}[\dXx]/g;
 
 export type ContactDetails = { phone: boolean; email: boolean };
 
+// 9–15 digits: long enough to be a phone, short enough not to be a list of years.
+function isPhone(match: string): boolean {
+  const realDigits = (match.match(/\d/g) ?? []).length;
+  const digitsOrX = (match.match(/[\dXx]/g) ?? []).length;
+  return realDigits >= 2 && digitsOrX >= 9 && digitsOrX <= 15;
+}
+
 // Checked in the browser only. The resume text is never changed here.
 export function findContactDetails(text: string): ContactDetails {
-  const phone = (text.match(PHONE_LIKE) ?? []).some((match) => {
-    const realDigits = (match.match(/\d/g) ?? []).length;
-    const digitsOrX = (match.match(/[\dXx]/g) ?? []).length;
-    // 9–15 digits: long enough to be a phone, short enough not to be a list of years.
-    return realDigits >= 2 && digitsOrX >= 9 && digitsOrX <= 15;
-  });
+  const phone = (text.match(PHONE_LIKE) ?? []).some(isPhone);
   return { phone, email: EMAIL.test(text) };
+}
+
+/*
+  "Hide while checking": runs in the browser BEFORE the resume is sent, so the
+  AI never sees the phone number or email. The user's own text isn't changed;
+  the final resume still has them.
+  "Delhi · +91 98XXX XXXXX · riya@mail.com" → "Delhi · [hidden] · [hidden]"
+*/
+export const HIDDEN = "[hidden]";
+export function hideContactDetails(text: string): string {
+  return text
+    .replace(new RegExp(EMAIL.source, "gi"), HIDDEN)
+    .replace(PHONE_LIKE, (match) => (isPhone(match) ? HIDDEN : match));
 }
 
 // "Your resume includes your phone number and email."
@@ -38,14 +53,26 @@ export function contactQuestion({ phone, email }: ContactDetails): string {
 // ---------- S3 checking steps ----------
 
 /*
-  TODO(AI): PLACEHOLDER ONLY.
-  These steps are driven by a timer in CheckingStep.tsx, not by real work.
-  When the AI backend exists, replace the timer with the real stages it reports,
-  and use the real number of requirements it finds (CLAUDE.md: no fake animation).
+  The steps follow the two real AI stages (lib/ai, app/api):
+  stage 1 = requirements, stage 2 = matching. No fake timers.
 */
-export const PLACEHOLDER_STEP_MS = 1500; // TODO(AI): fake time between placeholder steps. Delete with the timer.
-export const CHECK_TIMEOUT_MS = 60_000; // after this, show "That took too long"
-export const PREVIEW_TIMEOUT_MS = 3_000; // used with ?preview=too-long
+export const CHECK_TIMEOUT_MS = 60_000; // per stage; after this, show "That took too long"
+export const MOCK_SLOW_TIMEOUT_MS = 3_000; // testing: ?mock=slow shows "took too long" after 3s
+
+// Job post over 40,000 characters (Dev's copy). Shown in place, job post editable.
+export const JOB_POST_TOO_LONG =
+  "This job post is too long to check. Remove the company info and benefits, and keep the role and requirements.";
+
+// Resume over 30,000 characters (Dev's copy). Shown in place, resume editable.
+export const RESUME_TOO_LONG =
+  "This resume is too long to check. Remove older roles or extra sections, and keep your recent experience.";
+
+// X1 (prototype-v2): AI busy, credits finished, or an answer we can't use.
+export const X1_COPY = {
+  title: "Too many requests",
+  body: "Too many checks happened in a short time. Wait a moment and try again.",
+  button: "Try again",
+};
 
 /*
   REAL rules (keep these after the AI is wired):
@@ -63,22 +90,14 @@ export const ENTER_MS = 250;
 // Typing never delays a step: when the step finishes, the ✓ line replaces it at once.
 export const TYPE_MS_PER_LETTER = 20;
 
-// Placeholder count: lines in the job post that start like a list item.
-// TODO(AI): replace with the real number of requirements from the backend.
-export function placeholderRequirementCount(jobPost: string): number {
-  return jobPost.split("\n").filter((line) => /^\s*([•\-*]|\d+[.)])\s+/.test(line)).length;
-}
-
 /*
   The S3 steps, in this order:
-  - Job post    — AI, uses the job post only (the resume is NOT sent).
+  - Job post    — AI stage 1, sends the job post only (the resume is NOT sent).
   - Resume      — done in the browser: read the text and look for phone/email.
                   Nothing is sent anywhere.
   - Privacy     — ONLY if a phone number or email was found: waits for the answer.
-  - Matching    — AI. Starts ONLY after the privacy answer.
-  - Grouping    — AI.
-  TODO(AI): stage names for the AI steps are placeholders. Replace them with
-  the real stages the backend reports.
+  - Matching    — AI stage 2. Starts ONLY after the privacy answer.
+  - Grouping    — our own code orders the gaps (must-haves first). Instant.
 */
 export const CHECKING_LABEL = "Checking your resume";
 
@@ -106,7 +125,7 @@ export function checkingSteps(requirementCount: number): {
       active: "Pulling requirements from the job post...",
       done:
         requirementCount > 0
-          ? `Pulled ${requirementCount} requirements from the job post`
+          ? `Pulled ${requirementCount} ${requirementCount === 1 ? "requirement" : "requirements"} from the job post`
           : "Pulled the requirements from the job post",
     },
     {

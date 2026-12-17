@@ -13,7 +13,7 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - No level inflation: "led", "owned", "managed a team" only if the user used those words.
 - No match score or percentage. Use "shown", never "proven".
 - Never promise "ATS pass" or shortlisting. "ATS-friendly format" is fine.
-- Must-have tags only when the job post itself says "must have" or "required". Never guessed.
+- Must-have tags only when the job post itself says "must have", "required", "mandatory" or "essential" (in the line or in the nearest heading above it). Never guessed. "Additional" / "nice to have" sections are not must-have.
 - Do not store resumes or job posts. Track only anonymous counts.
 - Phone and email are hidden while checking and always put back in the final resume.
 - Highlights and NEW tags are preview only. Never in the downloaded PDF or copied text.
@@ -23,10 +23,31 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - shown + related + needs input + not shown = total. The same numbers appear in the chat, the board, the section headings, "View all (n)", the header pill and the Ready screen.
 - A card becomes Shown only after the user taps "Looks right ✓". "Similar work" answers become Related work added and are NOT counted in "x of 12 shown".
 - "I haven't done this" → No → the card stays Not shown and nothing is added.
+- v1 shows no AI suggestions on cards. The AI's "similar work" line is kept in the data (`suggestion`) for evals only; Needs-your-input cards just ask.
 - If the user adds 0 lines, the resume stays exactly as it was. Never fill lines in by default.
 - A Shown card quotes the resume line word for word.
 - A newly added line is shown with a green highlight on its card (no "Added" pill). Must-have pills stay.
 - Blocker flags (location, work authorisation, level) sit above the gap cards and are never part of the count.
+- Not shown cards offer "I've done this", which opens the gap loop for that card.
+- A job-post line is either a requirement card or a blocker flag, never both (the card stays).
+- Years of experience is always a requirement card, never a blocker, checked against the resume dates. "Level" blockers mean only job-title levels (Senior, Junior, Lead).
+
+## Needs your input vs Not shown
+- Profile = the current designation on the resume. Older roles still count as proof or hints.
+- One general rule. Not shown ONLY in 2 cases:
+  1. A named tool, platform, certification or industry (e.g. Amazon FBA, SAP, Figma, D2C / e-commerce) with no hint line in the resume.
+  2. fields_match is false AND the requirement is core work of the job's field (not a soft skill, not normal for the person's own role). Not shown even if a weak hint exists.
+- Everything else is Needs your input: weak hints, languages, everyday work, soft skills. If unsure, Needs your input. Fresher or unclear profile → always Needs your input.
+- The CODE applies this rule, so the AI judges as little as possible. The AI only says what KIND of requirement a gap is (`gapCategory`, saved on the card and in the eval report):
+  - soft_skill · profile_normal (everyday work of the person's OWN role) · named_item · job_field_core (core work of the job's field, not everyday for the person) · other (languages, unsure, anything else)
+  - Code: named_item without a real hint line → Not shown; job_field_core while fields_match is false → Not shown; everything else → Needs your input.
+- Mixed requirement (everyday task + named platform, e.g. "Pack and dispatch replenishment stock to dark store and quick commerce platforms"): the everyday part decides → Needs your input. The user then says what they actually did, and the draft uses only their words.
+- Everyday tasks (picking, packing, dispatch) are never a named item. "Process" means a named method or platform (Amazon FBA, Six Sigma).
+- A named item's hint line (`hintLine`) must be a real resume line; the code checks it. No real line → no hint. The hint line is data only, never shown in the UI.
+- Unsure between Shown and a lower status → the lower one.
+- Eval status for v1 (fixed eval set in `lib/ai/evals`, `npm run eval`): the "must" checks pass: no invented lines, all requirements found, Shown only from real lines, named tools and other-field work stable. Borderline flips (like WMS: needs input in some runs, not shown in others) are accepted for v1. Tune them in v2, after the 5-user test.
+- The profile never makes anything Shown. Shown always needs an exact resume line.
+- Field match: the check also returns resume field, job field and whether they match. If they don't (and the profile is clear, so never for freshers), the results show a note at the top: "Your resume is for a different kind of role than this job." / "I tailor your resume to a job post, using only what you've done. I don't rewrite it for a new field. For a closer match, use a resume that fits this role." It never blocks the results and is never part of the count (like blocker flags). Copy in `components/s4Copy.ts`.
 
 ## Flow (v1)
 S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, stop icon) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.

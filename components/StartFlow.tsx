@@ -59,7 +59,7 @@ export default function StartFlow() {
   const [resumeLabel, setResumeLabel] = useState("");
   const [contactChoice, setContactChoice] = useState<ContactChoice>(null);
   const [checkRun, setCheckRun] = useState(0); // new number = fresh check
-  const [previewTooLong, setPreviewTooLong] = useState(false);
+  const [mock, setMock] = useState(""); // testing only: ?mock=… picks a saved AI answer
 
   const [startOverOpen, setStartOverOpen] = useState(false);
 
@@ -216,8 +216,11 @@ export default function StartFlow() {
     setResumeLabel(label);
     setContactChoice(null);
     setCheckRun((n) => n + 1);
-    // For testing: add ?preview=too-long to the address to see "That took too long".
-    setPreviewTooLong(new URLSearchParams(window.location.search).get("preview") === "too-long");
+    // For testing: ?mock=busy / credits / bad_json / slow / invented (match-… for stage 2)
+    // picks a saved AI answer. Only works while the server is in mock mode.
+    // The older ?preview=too-long still works (same as ?mock=slow).
+    const params = new URLSearchParams(window.location.search);
+    setMock(params.get("preview") === "too-long" ? "slow" : (params.get("mock") ?? ""));
     goTo("s3");
   }
 
@@ -351,9 +354,11 @@ export default function StartFlow() {
                   jobPost={jobPost}
                   resumeText={checkedText}
                   contactChoice={contactChoice}
-                  previewTooLong={previewTooLong}
+                  mock={mock}
                   headingRef={headingRef}
                   onContactChoice={setContactChoice}
+                  onJobPostChange={setJobPost}
+                  onResumeChange={setCheckedText}
                 />
               )}
             </div>
