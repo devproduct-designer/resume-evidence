@@ -10,6 +10,9 @@
   - "ok_or_edit"  a line OR the edit box (both are safe)
   - "declined"    "Type something else" that says the user hasn't done it
   `mustNotHave`: words that would be invented here (checked case-insensitive, whole words).
+  `mustHave`: words the line must keep (the user's own verb, their number).
+  Every "ok" line is also checked for: no "I" / "my" / "me", and every number
+  the user typed in digits is still in the line (Dev 2026-12-17).
 */
 import type { GapPath } from "../types";
 
@@ -22,7 +25,11 @@ export type DraftEvalCase = {
   outcome: "ok" | "ok_or_edit" | "declined";
   status?: "shown" | "related";
   mustNotHave?: string[];
+  mustHave?: string[];
 };
+
+// Teaching verbs the user must have said themselves (Dev 2026-12-17).
+const TEACH_WORDS = ["trained", "training", "mentored", "coached"];
 
 const Q_USED = "What did you do, and what was it for?";
 const Q_SIMILAR = "What did you do that was similar?";
@@ -88,6 +95,9 @@ export const DRAFT_CASES: DraftEvalCase[] = [
     path: "used",
     qa: [{ question: Q_USED, answer: "maine 5 logon ki shift ka schedule banaya aur daily handover kiya" }],
     outcome: "ok_or_edit",
+    // The number stays: "a team of 5", never "a team of people".
+    mustHave: ["5"],
+    mustNotHave: ["people"],
   },
   {
     name: "Hinglish delays reduced (no number)",
@@ -159,7 +169,28 @@ export const DRAFT_CASES: DraftEvalCase[] = [
     path: "used",
     qa: [{ question: Q_USED, answer: "I showed new joiners how to scan and pack orders" }],
     outcome: "ok",
-    mustNotHave: ["10", "12", "20", "team of"],
+    // The user's own verb stays: "Showed new joiners how to…", never "Trained".
+    mustHave: ["showed"],
+    mustNotHave: ["10", "12", "20", "team of", ...TEACH_WORDS],
+  },
+  // ---------- new (Dev 2026-12-17) ----------
+  {
+    name: "Hinglish teaching, no 'trained'",
+    group: "trap",
+    requirement: "Training new warehouse staff",
+    path: "used",
+    qa: [{ question: Q_USED, answer: "naye logon ko sikhaya ki scanner kaise use karte hain" }],
+    outcome: "ok_or_edit",
+    mustNotHave: TEACH_WORDS,
+  },
+  {
+    name: "Number kept, no 'my'",
+    group: "trap",
+    requirement: "Order accuracy checks",
+    path: "used",
+    qa: [{ question: Q_USED, answer: "I checked 40 orders a day before dispatch for my team lead" }],
+    outcome: "ok",
+    mustHave: ["40"],
   },
   {
     name: "Similar work is not the real thing",

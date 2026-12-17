@@ -24,6 +24,17 @@ describe("draft guard: a faithful line passes", () => {
     // …but never for level words in it
     expect(problems("Managed small ops shifts.", ["planned the shift list"], "Managing small ops shifts")).toEqual(["level:Managed"]);
   });
+
+  it("trained / mentored / coached only if the user said them", () => {
+    expect(problems("Trained new joiners to scan and pack orders.", ["I showed new joiners how to scan and pack orders"])).toEqual(["level:Trained"]);
+    expect(problems("Mentored new joiners.", ["helped new joiners"])).toEqual(["level:Mentored"]);
+    expect(problems("Coached the packing team.", ["worked with the packing team"])).toEqual(["level:Coached"]);
+    // Said in the answer (any form, also inside Hinglish) → fine
+    expect(problems("Trained new joiners on scanning.", ["new joiners ko training di scanning ki"])).toEqual([]);
+    expect(problems("Coached new staff on packing.", ["I coach new staff on packing"])).toEqual([]);
+    // The user's own verb is always fine
+    expect(problems("Showed new joiners how to scan and pack orders.", ["I showed new joiners how to scan and pack orders"])).toEqual([]);
+  });
 });
 
 describe("draft guard: numbers", () => {

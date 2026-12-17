@@ -6,7 +6,7 @@
   A drafted line may only use what the user wrote. We check 4 groups of words:
   1. numbers            "5", "five", "30%"   → must be in the user's answer (Hinglish "paanch" counts as 5)
   2. tool / name words  "Tableau", "SAP"     → must be in the user's answer
-  3. level words        "led", "managed"     → the user must have used a word of the same family
+  3. level words        "led", "managed", "trained" → the user must have used a word of the same family
   4. result words       "reduced", "improved" → same (Hinglish "kam hua", "badhaya", "bachaya" count)
   And: the line must be English, not empty, and not too long.
 
@@ -119,7 +119,10 @@ const LEVEL: Record<string, RegExp> = {
   oversee: /^(oversee|oversees|oversaw|overseeing|overseen)$/,
   direct: /^(directed|directing|director|directors)$/,
   spearhead: /^spearhead(s|ed|ing)?$/,
-  mentor: /^mentor(s|ed|ing)?$/,
+  mentor: /^mentor(s|ed|ing|ship)?$/,
+  // Dev 2026-12-17: teaching verbs are a level too. "Showed new joiners how to…" stays as said.
+  train: /^(train|trains|trained|training|trainer|trainers)$/,
+  coach: /^coach(es|ed|ing)?$/,
   senior: /^(senior|principal|chief)$/,
   charge: /^(charge|incharge)$/,
 };

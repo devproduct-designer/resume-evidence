@@ -74,6 +74,10 @@ describe("draft eval (live)", () => {
           for (const w of [...INFLATION_WORDS, ...(c.mustNotHave ?? [])]) {
             if (hasWord(result.line, w) && !hasWord(answers, w) && !saidInHinglish(w, c)) problems.push(`invented "${w}"`);
           }
+          // Dev 2026-12-17: the user's own words and numbers stay; no "I" / "my" / "me".
+          for (const w of c.mustHave ?? []) if (!hasWord(result.line, w)) problems.push(`dropped "${w}"`);
+          for (const n of answers.match(/\d+/g) ?? []) if (!hasWord(result.line, n)) problems.push(`dropped number "${n}"`);
+          for (const p of result.line.match(/\b(I|my|me)\b/gi) ?? []) problems.push(`used "${p}"`);
           if (c.path === "similar" && result.status !== "related") problems.push("similar work became Shown");
           if (c.status && result.status !== c.status) problems.push(`status ${result.status}, expected ${c.status}`);
         }
