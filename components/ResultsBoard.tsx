@@ -47,8 +47,14 @@ export function BlockerFlags({ blockers }: { blockers: Blocker[] }) {
   );
 }
 
+// S5: what the cards need from the gap loop (none in plain S4 tests).
+export type GapLinks = {
+  onOpen?: (card: Card) => void; // the arrow / the Not shown row
+  openCard?: { id: string; editing: boolean } | null; // the card being answered in the chat
+};
+
 // A list of cards, or the v2 empty text when there are none.
-export function CardList({ cards, empty, onWrong }: { cards: Card[]; empty: string; onWrong: (id: string) => void }) {
+export function CardList({ cards, empty, onWrong, gap }: { cards: Card[]; empty: string; onWrong: (id: string) => void; gap?: GapLinks }) {
   if (cards.length === 0) {
     return <p className="rounded-xl bg-subtle px-4 py-3.5 text-base text-secondary">{empty}</p>;
   }
@@ -56,16 +62,22 @@ export function CardList({ cards, empty, onWrong }: { cards: Card[]; empty: stri
     <ul className="flex flex-col gap-3">
       {cards.map((card) => (
         <li key={card.id}>
-          <RequirementCard card={card} onWrong={onWrong} />
+          <RequirementCard
+            card={card}
+            onWrong={onWrong}
+            onOpen={gap?.onOpen}
+            open={gap?.openCard?.id === card.id ? gap.openCard : null}
+          />
         </li>
       ))}
     </ul>
   );
 }
 
+// tabIndex -1: "Pick a different gap" moves focus to the Needs your input title.
 function SectionTitle({ id, label, n }: { id: string; label: string; n: number }) {
   return (
-    <h2 id={id} className="mb-4 text-base font-medium uppercase text-primary">
+    <h2 id={id} tabIndex={-1} className="mb-4 text-base font-medium uppercase text-primary focus:outline-none">
       {label} ({n})
     </h2>
   );
@@ -82,10 +94,22 @@ type ResultsBoardProps = {
   showFieldNote: boolean;
   allShown: boolean;
   onWrong: (id: string) => void;
+  gap?: GapLinks;
+  needsEmpty?: string; // S5: "All gaps reviewed" once the loop has gone through them (JPG 5d)
 };
 
 // DESKTOP board (right column). JPG 3a: summary → blocker → Needs your input → Not shown → line → Shown.
-export default function ResultsBoard({ groups, counts, nextStep, blockers, showFieldNote, allShown, onWrong }: ResultsBoardProps) {
+export default function ResultsBoard({
+  groups,
+  counts,
+  nextStep,
+  blockers,
+  showFieldNote,
+  allShown,
+  onWrong,
+  gap,
+  needsEmpty = BOARD.noGaps,
+}: ResultsBoardProps) {
   const [shownOpen, setShownOpen] = useState(false);
   const shownCards = shownOpen ? groups.shown : groups.shown.slice(0, COLLAPSED_SHOWN);
   const canExpand = groups.shown.length > COLLAPSED_SHOWN;
@@ -101,19 +125,19 @@ export default function ResultsBoard({ groups, counts, nextStep, blockers, showF
         <>
           <section aria-labelledby="sec-needs" className="mt-1">
             <SectionTitle id="sec-needs" label={BOARD.needsInput} n={counts.needsInput} />
-            <CardList cards={groups.needsInput} empty={BOARD.noGaps} onWrong={onWrong} />
+            <CardList cards={groups.needsInput} empty={needsEmpty} onWrong={onWrong} gap={gap} />
           </section>
 
           {groups.related.length > 0 && (
             <section aria-labelledby="sec-related">
               <SectionTitle id="sec-related" label={BOARD.related} n={counts.related} />
-              <CardList cards={groups.related} empty={BOARD.none} onWrong={onWrong} />
+              <CardList cards={groups.related} empty={BOARD.none} onWrong={onWrong} gap={gap} />
             </section>
           )}
 
           <section aria-labelledby="sec-not-shown">
             <SectionTitle id="sec-not-shown" label={BOARD.notShown} n={counts.notShown} />
-            <CardList cards={groups.notShown} empty={BOARD.none} onWrong={onWrong} />
+            <CardList cards={groups.notShown} empty={BOARD.none} onWrong={onWrong} gap={gap} />
           </section>
 
           <hr className="border-default" />
@@ -123,7 +147,7 @@ export default function ResultsBoard({ groups, counts, nextStep, blockers, showF
       <section aria-labelledby="sec-shown">
         <SectionTitle id="sec-shown" label={BOARD.shown} n={counts.shown} />
         <div id="shown-list">
-          <CardList cards={shownCards} empty={BOARD.noneShown} onWrong={onWrong} />
+          <CardList cards={shownCards} empty={BOARD.noneShown} onWrong={onWrong} gap={gap} />
         </div>
         {canExpand && (
           <button

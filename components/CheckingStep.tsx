@@ -49,7 +49,8 @@ type CheckingStepProps = {
 };
 
 // What S4 needs from the two stages.
-export type CheckResults = { cards: Card[]; blockers: Blocker[]; fit: Fit };
+// roles: button labels for S5 "Which role should this go under?" (checked resume text).
+export type CheckResults = { cards: Card[]; blockers: Blocker[]; fit: Fit; roles: string[] };
 
 // The last ✓ stays on screen this long before the results replace the steps.
 const RESULTS_PAUSE_MS = 600;
@@ -185,6 +186,7 @@ export default function CheckingStep({
   const [cards, setCards] = useState<Card[] | null>(null); // stage 2
   const [blockers, setBlockers] = useState<Blocker[]>([]); // stage 1: location, work authorisation, level
   const [fit, setFit] = useState<Fit | null>(null); // stage 2: does the resume fit this kind of job?
+  const [roles, setRoles] = useState<string[]>([]); // stage 2: the resume's roles (for S5)
   const [, setGapOrder] = useState<string[] | null>(null); // for the gap loop (S5, later)
   // How many steps show a ✓ on screen. Catches up with the real progress,
   // but each step stays visible at least MIN_STEP_VISIBLE_MS first.
@@ -311,6 +313,7 @@ export default function CheckingStep({
         // "Grouping gaps": our own code puts the gaps in the order the gap loop asks them.
         setGapOrder(orderGaps(result.cards));
         setFit(result.fit);
+        setRoles(result.roles ?? []);
         setCards(result.cards);
       })
       .catch((failure) => {
@@ -340,9 +343,9 @@ export default function CheckingStep({
   // All steps done: after a short pause, hand the results to S4.
   useEffect(() => {
     if (!allDone || !cards || !fit || stopped || error) return;
-    const timer = setTimeout(() => onDone({ cards, blockers, fit }), RESULTS_PAUSE_MS);
+    const timer = setTimeout(() => onDone({ cards, blockers, fit, roles }), RESULTS_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [allDone, cards, blockers, fit, stopped, error, onDone]);
+  }, [allDone, cards, blockers, fit, roles, stopped, error, onDone]);
 
   // When an error screen appears ("took too long" or X1), focus its retry button.
   useEffect(() => {

@@ -354,6 +354,33 @@ export function toFit(profile: MatchAnswer["profile"]): Fit {
   };
 }
 
+/*
+  Roles for the S5 question "Which role should this go under?" (Dev, point A).
+  Every word on a button must be in the resume: each of title, company and
+  dates must appear in the resume exactly (spaces don't matter). A role that
+  fails is dropped. The button shows "Company (dates)", or the title when there
+  is no company. Max 8, no repeats.
+*/
+export function guardRoles(resumeSent: string, roles: MatchAnswer["roles"]): { roles: string[]; rejected: number } {
+  const flat = resumeSent.replace(/\s+/g, " ");
+  const inResume = (text: string) => !text || flat.includes(text);
+  const labels: string[] = [];
+  let rejected = 0;
+  for (const r of roles) {
+    const title = cleanLine(r.title);
+    const company = cleanLine(r.company);
+    const dates = cleanLine(r.dates);
+    if ((!title && !company) || !inResume(title) || !inResume(company) || !inResume(dates)) {
+      rejected++;
+      continue;
+    }
+    const name = company || title;
+    const label = dates ? `${name} (${dates})` : name;
+    if (!labels.includes(label) && labels.length < 8) labels.push(label);
+  }
+  return { roles: labels, rejected };
+}
+
 export function guardMatches(
   resumeSent: string,
   requirements: Requirement[],

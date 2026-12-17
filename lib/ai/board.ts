@@ -10,8 +10,14 @@ export type BoardGroups = {
   needsInput: Card[]; // in gap order: must-haves first (same order the gap loop asks)
   notShown: Card[]; // gap order too
   related: Card[]; // only after the gap loop (S5); empty in S4
-  shown: Card[]; // job-post order
+  shown: Card[]; // lines added in S5 first (in the order added, JPG 5d), then job-post order
 };
+
+// Lines the user added come first, in the order they were added; the rest keep job-post order.
+function addedFirst(cards: Card[]): Card[] {
+  const added = cards.filter((c) => c.addedOrder).sort((a, b) => a.addedOrder! - b.addedOrder!);
+  return [...added, ...cards.filter((c) => !c.addedOrder)];
+}
 
 // The three groups a person sees, in the order of CLAUDE.md / prototype-v2.
 export type GroupKey = "needsInput" | "notShown" | "shown";
@@ -22,13 +28,13 @@ export function groupCards(cards: Card[]): BoardGroups {
   return {
     needsInput: gaps.filter((c) => c.status === "needs_input"),
     notShown: gaps.filter((c) => c.status === "not_shown"),
-    related: cards.filter((c) => c.status === "related"),
-    shown: cards.filter((c) => c.status === "shown"),
+    related: addedFirst(cards.filter((c) => c.status === "related")),
+    shown: addedFirst(cards.filter((c) => c.status === "shown")),
   };
 }
 
 /*
-  "This is wrong" on a Shown card: it moves to Needs your input.
+  "Not a match?" on a Shown card: it moves to Needs your input.
   Returns a NEW list (the old one is not changed), so React sees the change.
   Only a Shown card can be marked wrong; anything else is left as it is.
 */

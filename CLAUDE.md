@@ -49,6 +49,17 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - The profile never makes anything Shown. Shown always needs an exact resume line.
 - Field match: the check also returns resume field, job field and whether they match. If they don't (and the profile is clear, so never for freshers), the results show a note at the top: "Your resume is for a different kind of role than this job." / "I tailor your resume to a job post, using only what you've done. I don't rewrite it for a new field. For a closer match, use a resume that fits this role." It never blocks the results and is never part of the count (like blocker flags). Copy in `components/s4Copy.ts`.
 
+## Drafting a line (S5)
+- Route `/api/gap` (server only): step "questions" sees only the requirement + its job-post line; step "draft" sees only the questions + the user's answers. Mock by default.
+- The resume line is ALWAYS English and ALWAYS passes the never-invent guard (`lib/ai/draftGuard.ts`): no number, tool/name, level word (led, managed, owned, trained, mentored, coached…) or result word (reduced, increased, improved, saved) the user didn't say, English or Hinglish ("kam hua", "badhaya", "bachaya"…). The requirement's name counts as said only after "I've used it".
+- Order: draft → guard → redraft once with the problems → "translate only" try → guard → if it still fails, the edit box opens empty: "I couldn't write this one cleanly. Write it in English, in your words." Never put the user's raw Hinglish into the resume.
+- The drafted line keeps the user's own verb ("Showed new joiners how to…", never "Trained" unless they said it), keeps every number they gave ("5 logon" → "a team of 5"), and never uses "I", "my" or "me". The guard blocks AI drafts that drop a number the user typed in digits or use "I" / "my" / "me" (same flow: redraft → translate only → edit box).
+- These two checks are for AI drafts only. A line the user writes or edits in "Change" may use "I", "my" or "me": it's their own edit.
+- A line the user types or edits is their own words: checked only for empty, one line ≤300 characters, English.
+- Role: buttons with the roles found in the resume (each part checked to be real resume text). Asked only with 2+ roles. Never free text.
+- Similar work → Related work added (blue), never Shown. "Type something else" that says the user hasn't done it → stays Not shown.
+- Live draft eval: `lib/ai/evals/draftEvalSet.ts`, run with `npm run eval:draft` (dev server with AI_MODE=live).
+
 ## Flow (v1)
 S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, stop icon) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.
 - Matching runs only on the text the user checked in S2.
@@ -60,8 +71,8 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 1. S3 shows live steps that follow the real backend stages (no fake animation).
 2. S3: a stop icon stops checking in place, inputs kept, with Check again.
    The pencil on the chip opens the job post and resume for editing on the same screen.
-3. "Why?" on each card shows the job-post line it matched.
-4. "This is wrong" moves a card back to Needs your input; count it anonymously (wrong-match rate).
+3. "Job post line" on each Shown card shows the job-post line it matched.
+4. "Not a match?" moves a card back to Needs your input, with the toast "Moved to Needs your input. I'll ask you about it."; count it anonymously (wrong-match rate).
 5. After "Looks right ✓", a toast "Line added · Undo" removes the line and returns the card.
 
 ## Not in v1

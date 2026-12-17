@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as matchPOST } from "../../app/api/match/route";
 import { POST as requirementsPOST } from "../../app/api/requirements/route";
 import { POST as eventPOST } from "../../app/api/event/route";
+import { POST as gapPOST } from "../../app/api/gap/route";
 import { SAMPLE_JOB_POST, SAMPLE_RESUME } from "../../components/s1Copy";
 import { hideContactDetails } from "../../components/s2s3Copy";
 import { countStatuses } from "./counts";
@@ -158,5 +159,76 @@ describe("errors keep a clear kind", () => {
     setTimeout(() => controller.abort(), 50);
     const res = await pending;
     expect((await res.json()).ok).toBe(false);
+  });
+});
+
+describe("S5 gap loop route (mock only)", () => {
+  const draft = (path: string, answers: string[], mock?: string) =>
+    call(gapPOST, {
+      step: "draft",
+      requirement: "Tableau dashboards",
+      path,
+      qa: answers.map((answer, i) => ({ question: `Question ${i + 1}?`, answer })),
+      mock,
+    }).then((r) => r.json());
+
+  it("questions: saved ones for the sample gaps, fixed ones for others", async () => {
+    const res = await call(gapPOST, { step: "questions", requirement: "Tableau dashboards", jobPostLine: "Tableau dashboards for weekly ops reviews" });
+    const { questions } = await res.json();
+    expect(questions.question).toBe("The job post asks for Tableau dashboards. Have you worked with Tableau?");
+    expect(questions.followUps).toHaveLength(1);
+    const other = await (await call(gapPOST, { step: "questions", requirement: "German language (B1)", jobPostLine: "German language (B1)" })).json();
+    expect(other.questions.question).toBe("The job post asks for German language (B1). Have you done this?");
+  });
+
+  it("questions call fails → a clear error kind (the browser then uses the fixed questions)", async () => {
+    const res = await call(gapPOST, { step: "questions", requirement: "SQL", jobPostLine: "SQL", mock: "gap-busy" });
+    expect(await res.json()).toEqual({ ok: false, error: "busy" });
+  });
+
+  it("an English answer → a checked line on the first try", async () => {
+    const { result } = await draft("used", ["I updated a weekly Tableau board for stock returns"]);
+    expect(result).toEqual({ outcome: "ok", line: "Updated a weekly Tableau board for stock returns.", leftOut: [], status: "shown", via: "first" });
+  });
+
+  it("Similar work → Related work added, never Shown", async () => {
+    const { result } = await draft("similar", ["Built weekly return charts in Excel for Monday ops meetings"]);
+    expect(result).toMatchObject({ outcome: "ok", status: "related" });
+  });
+
+  it("Type something else that says 'never' → declined (stays Not shown)", async () => {
+    const { result } = await draft("other", ["I have never used it"]);
+    expect(result).toEqual({ outcome: "declined" });
+  });
+
+  it("an invented level and number → the guard asks again, the second try passes", async () => {
+    const { result } = await draft("used", ["updated a weekly board"], "draft-inflated");
+    expect(result).toMatchObject({ outcome: "ok", line: "Updated a weekly board.", via: "redraft" });
+    const logged = vi.mocked(console.info).mock.calls.map((c) => String(c[0]));
+    expect(logged).toContain(JSON.stringify({ event: "draft_problem_level", n: 1 }));
+  });
+
+  it("Hinglish that no try turns into checked English → the edit box (never the raw Hinglish)", async () => {
+    const { result } = await draft("used", ["maine excel mein weekly report banaya"]);
+    expect(result).toEqual({ outcome: "needs_edit" });
+  });
+
+  it("logs never hold the user's words", async () => {
+    await draft("used", ["maine excel mein weekly report banaya"]);
+    const logged = vi.mocked(console.info).mock.calls.map((c) => String(c[0])).join("\n");
+    expect(logged).not.toMatch(/excel|report|banaya/i);
+  });
+
+  it("no answer at all → bad request", async () => {
+    expect(await draft("used", ["   "])).toEqual({ ok: false, error: "bad_request" });
+  });
+
+  it("roles: only real resume text becomes a button", async () => {
+    const requirements = await getRequirements();
+    const one = await (await call(matchPOST, { resume: SAMPLE_RESUME, requirements, mock: "match-two-roles" })).json();
+    expect(one.roles).toEqual(["Northstar Retail (2022–Present)"]); // Metro Mart is not in the sample
+    const resume = `${SAMPLE_RESUME}\n\nInventory Assistant, Metro Mart (2020–2022)\n• Counted stock.`;
+    const two = await (await call(matchPOST, { resume, requirements, mock: "match-two-roles" })).json();
+    expect(two.roles).toEqual(["Northstar Retail (2022–Present)", "Metro Mart (2020–2022)"]);
   });
 });

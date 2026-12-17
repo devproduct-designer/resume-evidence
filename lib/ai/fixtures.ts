@@ -1,4 +1,5 @@
-import type { MatchAnswer, RequirementsAnswer } from "./schemas";
+import { fallbackQuestions } from "./gapQuestions";
+import type { DraftAnswer, DraftRequest, GapQuestionsAnswer, MatchAnswer, RequirementsAnswer } from "./schemas";
 
 /*
   SAVED AI ANSWERS for mock mode. Tests and the "Try a sample" flow use these,
@@ -48,6 +49,7 @@ export const MATCH_GOOD: MatchAnswer = {
     job_field: "supply chain operations",
     fields_match: true,
   },
+  roles: [{ title: "Operations Executive", company: "Northstar Retail", dates: "2022–Present" }],
   matches: [
     { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.", gap_category: "profile_normal", hint_line: "" },
     { requirement_id: "r2", status: "shown", resume_line: "Followed up with 12 transport vendors daily to track late deliveries.", gap_category: "profile_normal", hint_line: "" },
@@ -67,6 +69,7 @@ export const MATCH_GOOD: MatchAnswer = {
 // One invented resume line (r4) and one missing answer (r12): both become Not shown.
 export const MATCH_INVENTED: MatchAnswer = {
   profile: MATCH_GOOD.profile,
+  roles: MATCH_GOOD.roles,
   matches: [
     ...MATCH_GOOD.matches.slice(0, 3),
     { requirement_id: "r4", status: "shown", resume_line: "Built Tableau dashboards for weekly ops reviews.", gap_category: "named_item", hint_line: "" },
@@ -88,6 +91,7 @@ export const REQUIREMENTS_ALL_SHOWN: RequirementsAnswer = {
 };
 export const MATCH_ALL_SHOWN: MatchAnswer = {
   profile: MATCH_GOOD.profile,
+  roles: MATCH_GOOD.roles,
   matches: [
     { requirement_id: "r1", status: "shown", resume_line: "Built weekly inventory trackers in Excel using pivot tables and VLOOKUP for 3 regional warehouses.", gap_category: "profile_normal", hint_line: "" },
     { requirement_id: "r2", status: "shown", resume_line: "Followed up with 12 transport vendors daily to track late deliveries.", gap_category: "profile_normal", hint_line: "" },
@@ -100,6 +104,7 @@ export const MATCH_ALL_SHOWN: MatchAnswer = {
 export const REQUIREMENTS_NO_BLOCKERS: RequirementsAnswer = { ...REQUIREMENTS_GOOD, blockers: [] };
 export const MATCH_OTHER_FIELD: MatchAnswer = {
   profile: { ...MATCH_GOOD.profile, resume_field: "warehouse operations", job_field: "data analytics", fields_match: false },
+  roles: MATCH_GOOD.roles,
   matches: MATCH_GOOD.matches.map((m) =>
     // Forecasting and automation scripts: core work of the job's field → Not shown (code rule).
     m.requirement_id === "r5" || m.requirement_id === "r6" ? { ...m, gap_category: "job_field_core" as const } : m,
@@ -109,6 +114,7 @@ export const MATCH_OTHER_FIELD: MatchAnswer = {
 // Only r1 and r2 keep their line; every other line becomes a gap.
 export const MATCH_FEW_SHOWN: MatchAnswer = {
   profile: MATCH_GOOD.profile,
+  roles: MATCH_GOOD.roles,
   matches: MATCH_GOOD.matches.map((m) =>
     m.requirement_id === "r1" || m.requirement_id === "r2" ? m : { ...m, status: "gap" as const, resume_line: "" },
   ),
@@ -120,9 +126,95 @@ export const REQUIREMENTS_SCENARIOS: Record<string, RequirementsAnswer> = {
   "all-shown": REQUIREMENTS_ALL_SHOWN,
   "no-blockers": REQUIREMENTS_NO_BLOCKERS,
 };
+/*
+  Two roles (S5 "Which role should this go under?"). The second role is NOT in
+  the sample resume, so the guard keeps it only if you paste a resume that has
+  the line "Inventory Assistant, Metro Mart (2020–2022)". With the plain sample,
+  only one role is left and the question is skipped.
+*/
+export const MATCH_TWO_ROLES: MatchAnswer = {
+  ...MATCH_GOOD,
+  roles: [...MATCH_GOOD.roles, { title: "Inventory Assistant", company: "Metro Mart", dates: "2020–2022" }],
+};
+
 export const MATCH_SCENARIOS: Record<string, MatchAnswer> = {
   invented: MATCH_INVENTED,
   "all-shown": MATCH_ALL_SHOWN,
   "other-field": MATCH_OTHER_FIELD,
   "few-shown": MATCH_FEW_SHOWN,
+  "two-roles": MATCH_TWO_ROLES,
 };
+
+// ---------- S5 gap loop (mock mode) ----------
+
+// Questions for the sample gaps, in the words of the Figma JPGs (4a, 5b, 5c). Others get the fixed questions.
+const SAMPLE_QUESTIONS: { match: RegExp; answer: GapQuestionsAnswer }[] = [
+  {
+    match: /tableau/i,
+    answer: {
+      question: "The job post asks for Tableau dashboards. Have you worked with Tableau?",
+      follow_ups: ["What did you use Tableau for — updating an existing board or building one?"],
+      similar_question: "What did you do that was similar to Tableau dashboards?",
+    },
+  },
+  {
+    match: /forecast/i,
+    answer: {
+      question: "Have you helped estimate weekly stock or order demand?",
+      follow_ups: [
+        "How did you work out weekly quantities, and who used those numbers?",
+        "Did you adjust those numbers yourself or review them together?",
+      ],
+      similar_question: "What did you do that was similar to forecasting weekly demand?",
+    },
+  },
+  {
+    match: /automation/i,
+    answer: {
+      question: "Have you written scripts or macros to automate repetitive sheets?",
+      follow_ups: ["What did the script or macro do, and how often did it run?"],
+      similar_question: "What did you do that was similar to automation scripts?",
+    },
+  },
+];
+
+export function mockQuestions(requirement: string): GapQuestionsAnswer {
+  const saved = SAMPLE_QUESTIONS.find((q) => q.match.test(requirement));
+  if (saved) return saved.answer;
+  const fixed = fallbackQuestions(requirement);
+  return { question: fixed.question, follow_ups: [...fixed.followUps, "How often did you do it?"], similar_question: fixed.similarQuestion };
+}
+
+/*
+  The mock "drafter": the user's answers, cleaned up (no translation, no new words).
+  "I updated a board" + "shared it on Monday" → "Updated a board and shared it on Monday."
+*/
+export function echoAnswer(answers: string[]): string {
+  const parts = answers
+    .map((a) =>
+      a
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/[.!]+$/, "")
+        // Like a real draft: no "I" / "me", and "my" becomes "the" (the guard blocks them).
+        .replace(/\bi\s+/gi, "")
+        .replace(/\s*\bme\b/gi, "")
+        .replace(/\bmy\b/gi, "the"),
+    )
+    .filter(Boolean)
+    .map((a, i) => (i === 0 ? a[0].toUpperCase() + a.slice(1) : a[0].toLowerCase() + a.slice(1)));
+  return parts.length ? `${parts.join(" and ")}.` : "";
+}
+
+export function mockDraft(req: DraftRequest, { inflate }: { inflate: boolean }): DraftAnswer {
+  const answers = req.qa.map((x) => x.answer);
+  const line = echoAnswer(answers);
+  const kind =
+    req.path === "similar" ? "similar" : req.path === "other" && /\b(haven'?t|never|nahi|nahin|not done)\b/i.test(line) ? "none" : "same";
+  return {
+    // draft-inflated: the first draft invents a level and a number, so the guard must catch it.
+    line: inflate && line ? `Led a team of 12 and ${line[0].toLowerCase()}${line.slice(1)}` : line,
+    left_out: [],
+    kind,
+  };
+}

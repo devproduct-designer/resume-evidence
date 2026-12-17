@@ -1,6 +1,6 @@
 // BROWSER side: how components call our two API routes.
 // No key, no SDK here — just fetch to our own server.
-import type { Blocker, Card, ErrorKind, Fit, Requirement } from "./types";
+import type { Blocker, DraftResult, ErrorKind, GapPath, GapQuestions, MatchResult, Requirement } from "./types";
 
 export class CheckError extends Error {
   constructor(public kind: ErrorKind) {
@@ -36,7 +36,27 @@ export function fetchRequirements(jobPost: string, mock: string, signal: AbortSi
 }
 
 export function fetchMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal) {
-  return post<{ cards: Card[]; fit: Fit }>("/api/match", { resume, requirements, mock: mock || undefined }, signal);
+  return post<MatchResult>("/api/match", { resume, requirements, mock: mock || undefined }, signal);
+}
+
+// S5: the questions for one gap.
+export function fetchGapQuestions(requirement: string, jobPostLine: string, mock: string, signal: AbortSignal) {
+  return post<{ questions: GapQuestions }>(
+    "/api/gap",
+    { step: "questions", requirement, jobPostLine, mock: mock || undefined },
+    signal,
+  );
+}
+
+// S5: one resume line from the user's answers (checked on the server).
+export function fetchDraft(
+  requirement: string,
+  path: GapPath,
+  qa: { question: string; answer: string }[],
+  mock: string,
+  signal: AbortSignal,
+) {
+  return post<{ result: DraftResult }>("/api/gap", { step: "draft", requirement, path, qa, mock: mock || undefined }, signal);
 }
 
 /*

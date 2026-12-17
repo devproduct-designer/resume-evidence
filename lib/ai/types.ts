@@ -5,7 +5,7 @@
 export type Requirement = {
   id: string; // "r1", "r2"… given by our code, not by the AI
   requirement: string; // short name, in the job post's own words
-  jobPostLine: string; // the exact job-post text it came from (shown by "Why?")
+  jobPostLine: string; // the exact job-post text it came from (shown by "Job post line")
   mustHave: boolean; // only true if the job post says "must have" / "required"
 };
 
@@ -35,7 +35,37 @@ export type Card = Requirement & {
   // A resume line with the same kind of work (AI "related"). FOR EVALS ONLY:
   // v1 never shows it on a card (CLAUDE.md). Needs-input cards just ask.
   suggestion: string | null;
+  // ---- Set only in the gap loop (S5), never by the AI checks ----
+  // The line the user accepted with "Looks right ✓" (their own words). Shown with the green highlight.
+  addedLine?: string;
+  // The resume role it goes under, e.g. "Northstar Retail (2022–Present)". "" when the resume has one role.
+  addedRole?: string;
+  // 1, 2, 3… in the order lines were added (added lines come first on the board, JPG 5d).
+  addedOrder?: number;
 };
+
+// ---------- Gap loop (S5) ----------
+
+// How the user answered the first question: "I've used it" / "Similar work" / "Type something else".
+export type GapPath = "used" | "similar" | "other";
+
+// The questions for one gap. From the AI, or the fixed fallback when the AI can't answer.
+export type GapQuestions = {
+  question: string; // "Have you worked with Tableau?"
+  followUps: string[]; // 1–2 questions after "I've used it"
+  similarQuestion: string; // after "Similar work"
+};
+
+/*
+  What the draft step returns (the server ran the never-invent guard on it):
+  - ok: a clean English line, checked. "via" says which try passed.
+  - needs_edit: no try passed the guard. The edit box opens for the user's own English.
+  - declined: "Type something else" and the answer says they haven't done it.
+*/
+export type DraftResult =
+  | { outcome: "ok"; line: string; leftOut: string[]; status: "shown" | "related"; via: "first" | "redraft" | "translate" }
+  | { outcome: "needs_edit" }
+  | { outcome: "declined" };
 
 /*
   Does the resume fit this kind of job? From stage 2. Never changes a card's
@@ -53,7 +83,8 @@ export type Fit = {
 };
 
 export type RequirementsResult = { requirements: Requirement[]; blockers: Blocker[] };
-export type MatchResult = { cards: Card[]; fit: Fit };
+// roles: the resume's work roles as button labels ("Northstar Retail (2022–Present)"), checked to be real.
+export type MatchResult = { cards: Card[]; fit: Fit; roles: string[] };
 
 // What can go wrong, as the browser sees it.
 // busy → X1 screen · timeout → "That took too long" · the rest → X1 too.

@@ -2,7 +2,7 @@ import { useEffect, useRef, type KeyboardEvent } from "react";
 import type { BoardGroups, GroupKey } from "@/lib/ai/board";
 import type { StatusCounts } from "@/lib/ai/counts";
 import type { Blocker } from "@/lib/ai/types";
-import { BlockerFlags, CardList } from "./ResultsBoard";
+import { BlockerFlags, CardList, type GapLinks } from "./ResultsBoard";
 import { GROUP_DOT } from "./SummaryCard";
 import { CloseIcon } from "./icons";
 import { BOARD } from "./s4Copy";
@@ -30,9 +30,22 @@ type BoardSheetProps = {
   onTab: (tab: GroupKey) => void;
   onClose: () => void;
   onWrong: (id: string) => void;
+  gap?: GapLinks; // S5: opening a gap also closes the sheet (ResultsStep)
+  needsEmpty?: string;
 };
 
-export default function BoardSheet({ open, tab, groups, counts, blockers, onTab, onClose, onWrong }: BoardSheetProps) {
+export default function BoardSheet({
+  open,
+  tab,
+  groups,
+  counts,
+  blockers,
+  onTab,
+  onClose,
+  onWrong,
+  gap,
+  needsEmpty = BOARD.noGaps,
+}: BoardSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const tabRefs = useRef<Record<GroupKey, HTMLButtonElement | null>>({ needsInput: null, notShown: null, shown: null });
 
@@ -129,9 +142,22 @@ export default function BoardSheet({ open, tab, groups, counts, blockers, onTab,
         </div>
 
         <div id="board-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={-1} className="mt-4">
-          {tab === "needsInput" && <CardList cards={groups.needsInput} empty={BOARD.noGaps} onWrong={onWrong} />}
-          {tab === "notShown" && <CardList cards={groups.notShown} empty={BOARD.none} onWrong={onWrong} />}
-          {tab === "shown" && <CardList cards={groups.shown} empty={BOARD.noneShown} onWrong={onWrong} />}
+          {tab === "needsInput" && <CardList cards={groups.needsInput} empty={needsEmpty} onWrong={onWrong} gap={gap} />}
+          {tab === "notShown" && <CardList cards={groups.notShown} empty={BOARD.none} onWrong={onWrong} gap={gap} />}
+          {tab === "shown" && (
+            <>
+              <CardList cards={groups.shown} empty={BOARD.noneShown} onWrong={onWrong} gap={gap} />
+              {/* Related work is not Shown (never counted there), so it gets its own heading under it */}
+              {groups.related.length > 0 && (
+                <section aria-labelledby="sheet-related" className="mt-6">
+                  <h3 id="sheet-related" className="mb-3 text-base font-medium uppercase text-primary">
+                    {BOARD.related} ({counts.related})
+                  </h3>
+                  <CardList cards={groups.related} empty={BOARD.none} onWrong={onWrong} gap={gap} />
+                </section>
+              )}
+            </>
+          )}
         </div>
       </div>
     </dialog>

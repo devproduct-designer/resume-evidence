@@ -40,6 +40,9 @@ export const MatchAnswer = z.object({
     job_field: z.string(), // e.g. "recruitment and compliance"
     fields_match: z.boolean(),
   }),
+  // Every work role, newest first, copied exactly. Checked by code (guard.ts guardRoles).
+  // Used only for the S5 question "Which role should this go under?".
+  roles: z.array(z.object({ title: z.string(), company: z.string(), dates: z.string() })),
   matches: z.array(
     z.object({
       requirement_id: z.string(),
@@ -52,6 +55,26 @@ export const MatchAnswer = z.object({
   ),
 });
 export type MatchAnswer = z.infer<typeof MatchAnswer>;
+
+// Stage 3a: the questions for one gap. Questions only, never resume text.
+export const GapQuestionsAnswer = z.object({
+  question: z.string(),
+  follow_ups: z.array(z.string()), // 1–2; code keeps at most 2
+  similar_question: z.string(),
+});
+export type GapQuestionsAnswer = z.infer<typeof GapQuestionsAnswer>;
+
+// Stage 3b: one resume line from the user's answer. Checked by draftGuard.ts.
+export const DraftAnswer = z.object({
+  line: z.string(),
+  left_out: z.array(z.string()), // things in the answer the line does not use
+  kind: z.enum(["same", "similar", "none"]), // used only for "Type something else"
+});
+export type DraftAnswer = z.infer<typeof DraftAnswer>;
+
+// Stage 3c (last try): a plain English version of the answer, nothing added.
+export const TranslateAnswer = z.object({ line: z.string() });
+export type TranslateAnswer = z.infer<typeof TranslateAnswer>;
 
 // ---------- What the browser sends to our routes ----------
 
@@ -80,3 +103,27 @@ export const MatchRequest = z.object({
     .max(MAX_REQUIREMENTS),
   mock,
 });
+
+// S5: one route, two steps (app/api/gap/route.ts).
+export const MAX_ANSWER_CHARS = 800; // one answer box
+const QuestionAndAnswer = z.object({
+  question: z.string().min(1).max(300),
+  answer: z.string().max(MAX_ANSWER_CHARS),
+});
+export const GapRequest = z.discriminatedUnion("step", [
+  z.object({
+    step: z.literal("questions"),
+    requirement: z.string().min(1).max(300),
+    jobPostLine: z.string().min(1).max(2_000),
+    mock,
+  }),
+  z.object({
+    step: z.literal("draft"),
+    requirement: z.string().min(1).max(300),
+    path: z.enum(["used", "similar", "other"]),
+    qa: z.array(QuestionAndAnswer).min(1).max(3),
+    mock,
+  }),
+]);
+export type GapRequest = z.infer<typeof GapRequest>;
+export type DraftRequest = Extract<GapRequest, { step: "draft" }>;
