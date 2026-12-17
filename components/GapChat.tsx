@@ -408,7 +408,15 @@ function OpenGap({ loop, gap, roles }: { loop: GapLoop; gap: ActiveGap; roles: s
         </div>
       );
     case "draft":
-      return <DraftCard key={`${gap.key}-${s.editing}`} loop={loop} gap={gap} />;
+      // The answers show above the draft until the line is accepted (then they join the history).
+      return (
+        <div className="flex flex-col gap-10">
+          {answeredBodies(gap, s.path, s.values).map((body, i) => (
+            <Entry key={i} body={body} />
+          ))}
+          <DraftCard key={`${gap.key}-${s.editing}`} loop={loop} gap={gap} />
+        </div>
+      );
   }
 }
 

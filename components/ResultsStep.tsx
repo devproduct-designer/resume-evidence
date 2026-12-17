@@ -354,8 +354,18 @@ export default function ResultsStep({
           />
           {/* JPG M4 bar while the loop runs (Dev, E: "Needs input" added) */}
           {showBar && (
-            <div className="fixed inset-x-4 bottom-4 z-10 flex items-center justify-between gap-3 rounded-full border border-highlight-line bg-gradient-to-b from-surface to-highlight py-2 pl-4 pr-2 shadow-sm">
-              <p className="min-w-0 text-sm leading-5 text-primary">{GAP_BAR.counts(counts.shown, counts.needsInput, counts.notShown)}</p>
+            <div className="fixed inset-x-4 bottom-4 z-10 flex items-center justify-between gap-3 rounded-full border border-highlight-line bg-surface bg-gradient-to-b from-surface to-highlight py-2 pl-4 pr-2 shadow-sm">
+              {/* Each "Shown 5" stays whole; on a narrow phone the line breaks between them */}
+              <p className="min-w-0 text-sm leading-5 text-primary">
+                {GAP_BAR.counts(counts.shown, counts.needsInput, counts.notShown)
+                  .split(" · ")
+                  .map((part, i) => (
+                    <span key={part}>
+                      {i > 0 && " · "}
+                      <span className="whitespace-nowrap">{part}</span>
+                    </span>
+                  ))}
+              </p>
               <button
                 type="button"
                 aria-haspopup="dialog"

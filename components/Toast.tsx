@@ -51,8 +51,10 @@ export default function Toast({ toast, onClose, duration = 8000, className = "bo
             <button
               type="button"
               onClick={() => {
-                toast.action!.onClick();
+                // Close first: the action may show a new toast ("Line removed."), which must stay.
+                const action = toast.action!;
                 onClose();
+                action.onClick();
               }}
               className="shrink-0 rounded-sm font-medium underline underline-offset-2"
             >

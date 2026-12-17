@@ -153,12 +153,12 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
   // ---------- Opening a gap ----------
 
   const startGap = useCallback(
-    (card: Card) => {
+    (card: Card, latest?: Card[]) => {
       const current = activeRef.current;
       if (current?.kind === "gap" && current.cardId === card.id) return; // already open
       draftAbort.current?.abort();
 
-      const cardsNow = cardsRef.current;
+      const cardsNow = latest ?? cardsRef.current; // latest: cards just changed, not yet rendered
       const label =
         card.status === "needs_input"
           ? (() => {
@@ -197,7 +197,7 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
       if (!next) setActive(done > 0 ? { kind: "all_done", key: newKey(), done } : null);
       else if (isCheckpoint(done, cardsNow)) {
         setActive({ kind: "checkpoint", key: newKey(), done, left: countStatuses(cardsNow).needsInput });
-      } else startGap(next);
+      } else startGap(next, cardsNow);
     },
     [startGap],
   );
@@ -265,9 +265,10 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
     fetchDraft(gap.requirement, path, qa, mock, controller.signal)
       .then(({ result }) => {
         if (controller.signal.aborted) return;
-        // The questions and the answer go into the chat only now (a failed try leaves no trace).
-        push(...answered);
+        // The questions and the answer stay "open" (shown above the draft) until the line is
+        // accepted or the gap is declined: Cancel can still take the user back to their answers.
         if (result.outcome === "declined") {
+          push(...answered);
           onCardsChange(declineGap(cardsRef.current, cardId));
           markDone(gap);
           setStep(key, { name: "declined" });
@@ -302,7 +303,7 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
     const { line, status, role, sources } = gap.step;
     const updated = acceptLine(cardsRef.current, gap.cardId, { line, status, role });
     onCardsChange(updated);
-    push({ kind: "line", line, answers: sources });
+    push(...answeredBodies(gap, gap.step.path, gap.step.values), { kind: "line", line, answers: sources });
     markDone(gap);
 
     // Toast "Line added · Undo": the line goes, the card goes back where it was.

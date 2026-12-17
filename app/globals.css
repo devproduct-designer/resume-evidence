@@ -103,6 +103,15 @@ body {
 }
 
 /*
+  S5 chat: when a new question or draft appears, focus jumps to its TEXT so
+  screen readers read it. That text is not a control (Tab never reaches it),
+  so it gets no ring. Boxes and buttons keep theirs.
+*/
+[data-focus]:not(textarea, input, button):focus-visible {
+  outline: none;
+}
+
+/*
   Text boxes (textarea, text input): no ring with a gap (it looked like a double border).
   Instead the box's own border turns 2px #211F1E. The 2px line is drawn inside the box,
   on top of the 1px border (offset -2px), so the box keeps its size and nothing moves.
