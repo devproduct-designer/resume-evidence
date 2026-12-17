@@ -46,6 +46,7 @@
   --duration-tick: 200ms; /* ✓ pop */
   --duration-enter: 250ms; /* step, line or card appearing */
   --duration-loop: 1.6s; /* pulse + shimmer while a step runs (a loop, not a change) */
+  --duration-draw: 1s; /* S5 drafting loader: green line draws left to right (a loop) */
   --delay-next-step: 150ms; /* next step appears just after the ✓ (keep in sync with STEP_ENTER_DELAY_MS) */
 }
 
@@ -189,6 +190,12 @@ textarea::-webkit-scrollbar-button {
     animation: bot-pulse var(--duration-loop) var(--ease-in-out) infinite;
   }
 
+  /* S5 drafting loader: the green line grows from the left edge, then starts again */
+  .draw-line {
+    transform-origin: left;
+    animation: draw-line var(--duration-draw) var(--ease-in-out) infinite;
+  }
+
   /*
     Soft light sweep over the running step's text.
     The lightest point is text/secondary (4.95:1 on the page),
@@ -226,6 +233,11 @@ textarea::-webkit-scrollbar-button {
 @keyframes bot-pulse {
   50% {
     opacity: 0.55;
+  }
+}
+@keyframes draw-line {
+  from {
+    transform: scaleX(0);
   }
 }
 @keyframes shimmer {

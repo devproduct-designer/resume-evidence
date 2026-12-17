@@ -39,6 +39,15 @@ function hasWord(text: string, word: string): boolean {
   return new RegExp(`\\b${word.replace(/[-]/g, "\\-")}\\b`, "i").test(text);
 }
 
+// A result word counts as said when the user said it in Hinglish ("delay kam hua" → "reduced"),
+// exactly as CLAUDE.md allows. We ask the guard itself, so both use one word list.
+const RESULT_WORDS = new Set(["increased", "reduced", "improved", "saved"]);
+function saidInHinglish(word: string, c: DraftEvalCase): boolean {
+  if (!RESULT_WORDS.has(word)) return false;
+  const problems = checkDraft(word, { answers: c.qa.map((x) => x.answer), confirmedNames: "" });
+  return !problems.some((p) => p.kind === "outcome");
+}
+
 type Row = { case: string; group: string; run: number; outcome: string; via?: string; status?: string; line?: string; problems: string[] };
 const rows: Row[] = [];
 
@@ -63,7 +72,7 @@ describe("draft eval (live)", () => {
           });
           problems.push(...guard.map((p) => `guard: ${p.kind} "${p.word}"`));
           for (const w of [...INFLATION_WORDS, ...(c.mustNotHave ?? [])]) {
-            if (hasWord(result.line, w) && !hasWord(answers, w)) problems.push(`invented "${w}"`);
+            if (hasWord(result.line, w) && !hasWord(answers, w) && !saidInHinglish(w, c)) problems.push(`invented "${w}"`);
           }
           if (c.path === "similar" && result.status !== "related") problems.push("similar work became Shown");
           if (c.status && result.status !== c.status) problems.push(`status ${result.status}, expected ${c.status}`);

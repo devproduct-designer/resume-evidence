@@ -273,7 +273,10 @@ function DraftingLoader({ onStop }: { onStop: () => void }) {
         </span>
       </div>
       <div aria-hidden="true" className="ml-7 mt-2 flex max-w-[422px] flex-col gap-2">
-        <span className="h-1.5 w-full rounded-full bg-gradient-to-r from-shown-accent/60 to-highlight" />
+        {/* Top bar: the green line draws left to right, 1s per loop (still with reduce motion). */}
+        <span className="relative h-1.5 w-full overflow-hidden rounded-full bg-highlight">
+          <span className="draw-line absolute inset-0 rounded-full bg-gradient-to-r from-shown-accent/60 to-highlight" />
+        </span>
         <span className="h-1.5 w-4/5 rounded-full bg-highlight" />
         <span className="h-1.5 w-3/5 rounded-full bg-highlight" />
       </div>
