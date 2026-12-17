@@ -40,6 +40,7 @@ export const GAP = {
     role: "Pick the role this goes under.", // new (Dev, A)
     project: "Pick the project this goes under.", // new (Dev D2)
     draftFailed: "Couldn't draft that. Try again.", // plan
+    tellMore: "Tell me a bit more: what did you do, and where?", // Dev: answer too short ("Hey", "ok")
   },
 
   // I haven't done this (JPG 5c)

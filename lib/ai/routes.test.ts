@@ -220,6 +220,29 @@ describe("S5 gap loop route (mock only)", () => {
     expect(logged).not.toMatch(/excel|report|banaya/i);
   });
 
+  it('"Hey", "ok", "abc" → need_more ("Tell me a bit more"), nothing drafted, no AI call', async () => {
+    for (const answers of [["Hey"], ["ok"], ["abc"], ["hi", "yes"], ["asdf asdf"], ["I did it"]]) {
+      const { result } = await draft("used", answers);
+      expect(result).toEqual({ outcome: "need_more" });
+    }
+    expect((await draft("similar", ["hello there"])).result).toEqual({ outcome: "need_more" });
+    expect((await draft("other", ["hey"])).result).toEqual({ outcome: "need_more" });
+  });
+
+  it("a short 'I haven't done it' on Type something else is still declined, not need_more", async () => {
+    expect((await draft("other", ["nahi kiya"])).result).toEqual({ outcome: "declined" });
+    expect((await draft("other", ["haven't"])).result).toEqual({ outcome: "declined" });
+  });
+
+  it("the AI returns an empty line → need_more (no redraft, no translate)", async () => {
+    vi.mocked(console.info).mockClear(); // only this test's counts
+    const { result } = await draft("used", ["I updated a weekly Tableau board for stock returns"], "draft-empty");
+    expect(result).toEqual({ outcome: "need_more" });
+    const logged = vi.mocked(console.info).mock.calls.map((c) => String(c[0]));
+    expect(logged).toContain(JSON.stringify({ event: "draft_need_more", n: 1 }));
+    expect(logged.some((l) => l.includes("draft_first_failed"))).toBe(false);
+  });
+
   it("no answer at all → bad request", async () => {
     expect(await draft("used", ["   "])).toEqual({ ok: false, error: "bad_request" });
   });

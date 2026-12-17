@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { needsMore } from "@/lib/ai/answerCheck";
 import { userWordParts } from "@/lib/ai/draftGuard";
 import type { Place } from "@/lib/ai/types";
 import BotLine from "./BotLine";
@@ -179,6 +180,12 @@ function AnswerForm({ loop, gap, path, places }: { loop: GapLoop; gap: ActiveGap
       setError(path === "similar" ? GAP.errors.emptySimilar : GAP.errors.empty);
       return;
     }
+    // "Hey", "ok", "abc"…: too little to write a line from. Ask for more, keep what they typed.
+    if (needsMore(path, values)) {
+      setError(GAP.errors.tellMore);
+      document.getElementById(`${gap.key}-a0`)?.focus();
+      return;
+    }
     if (choice.ask && !picked) {
       setError(pickError);
       return;
@@ -197,6 +204,7 @@ function AnswerForm({ loop, gap, path, places }: { loop: GapLoop; gap: ActiveGap
         {path !== "other" && <Question id={qid}>{q}</Question>}
         {/* Focus goes straight into the first box; its label (the question) is read out with it */}
         <textarea
+          id={`${gap.key}-a${i}`}
           value={values[i] ?? ""}
           onChange={(e) => setValues((v) => v.map((old, j) => (j === i ? e.target.value : old)))}
           data-focus={i === 0 || undefined}

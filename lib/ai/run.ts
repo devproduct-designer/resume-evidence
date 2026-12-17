@@ -205,6 +205,7 @@ export function askMatches(resume: string, requirements: Requirement[], mock: st
     gap-busy / gap-slow / gap-bad_json      the questions call fails → fixed questions
     draft-busy / draft-slow / draft-bad_json the draft call fails → "Couldn't draft that"
     draft-inflated  the first draft adds "Led" and a number → the guard asks again
+    draft-empty     the AI writes an empty line (found nothing usable) → "Tell me a bit more"
   The mock drafter can't translate: it repeats the user's answer, cleaned up.
   So an English answer passes, and a Hinglish one fails every try → edit box.
 */
@@ -238,6 +239,7 @@ export async function askDraft(
 ): Promise<DraftAnswer> {
   if (isLive()) return askLive("draft", DRAFT_SYSTEM, draftMessage(req.path, req.qa, retry), DraftAnswer, signal);
   await mockTrouble("draft", mock, signal);
+  if (mock === "draft-empty") return { line: "", left_out: [], kind: "same" };
   return fixtures.mockDraft(req, { inflate: mock === "draft-inflated" && !retry });
 }
 

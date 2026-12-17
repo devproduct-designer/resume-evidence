@@ -1,3 +1,4 @@
+import { needsMore, saysNotDone } from "./answerCheck";
 import { fallbackQuestions } from "./gapQuestions";
 import type { DraftAnswer, DraftRequest, GapQuestionsAnswer, MatchAnswer, RequirementsAnswer } from "./schemas";
 
@@ -237,6 +238,8 @@ export function echoAnswer(answers: string[]): string {
         .replace(/\s+/g, " ")
         .trim()
         .replace(/[.!]+$/, "")
+        // Like a real draft: no greeting in front ("Hey, I checked…" → "checked…")
+        .replace(/^(hey+|hii*|hello|ok(ay)?|so|well)\b[,!.\s]*/i, "")
         // Like a real draft: no "I" / "me", and "my" becomes "the" (the guard blocks them).
         .replace(/\bi\s+/gi, "")
         .replace(/\s*\bme\b/gi, "")
@@ -249,9 +252,11 @@ export function echoAnswer(answers: string[]): string {
 
 export function mockDraft(req: DraftRequest, { inflate }: { inflate: boolean }): DraftAnswer {
   const answers = req.qa.map((x) => x.answer);
+  const kind = req.path === "similar" ? "similar" : req.path === "other" && saysNotDone(answers) ? "none" : "same";
+  if (kind === "none") return { line: "", left_out: [], kind };
+  // Like the live prompt: "If the answer says nothing usable, return an empty line."
+  if (needsMore(req.path, answers)) return { line: "", left_out: [], kind };
   const line = echoAnswer(answers);
-  const kind =
-    req.path === "similar" ? "similar" : req.path === "other" && /\b(haven'?t|never|nahi|nahin|not done)\b/i.test(line) ? "none" : "same";
   return {
     // draft-inflated: the first draft invents a level and a number, so the guard must catch it.
     line: inflate && line ? `Led a team of 12 and ${line[0].toLowerCase()}${line.slice(1)}` : line,
