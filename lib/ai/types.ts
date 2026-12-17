@@ -40,7 +40,7 @@ export type Card = Requirement & {
   addedLine?: string;
   // The resume role it goes under, e.g. "Northstar Retail (2022–Present)". "" when the resume has one role.
   addedRole?: string;
-  // 1, 2, 3… in the order lines were added (newest first on the board).
+  // 1, 2, 3… in the order lines were added (added lines come first on the board, JPG 5d).
   addedOrder?: number;
 };
 
