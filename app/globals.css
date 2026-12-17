@@ -47,6 +47,7 @@
   --duration-enter: 250ms; /* step, line or card appearing */
   --duration-loop: 1.6s; /* pulse + shimmer while a step runs (a loop, not a change) */
   --duration-draw: 1s; /* S5 drafting loader: green line draws left to right (a loop) */
+  --duration-panel: 200ms; /* S7 preview, S8 popup and thank-you card appearing (Dev D4: ≤200ms) */
   --delay-next-step: 150ms; /* next step appears just after the ✓ (keep in sync with STEP_ENTER_DELAY_MS) */
 }
 
@@ -190,6 +191,15 @@ textarea::-webkit-scrollbar-button {
     animation: bot-pulse var(--duration-loop) var(--ease-in-out) infinite;
   }
 
+  /* S7 resume preview and S8 feedback popup: fade + 8px slide up (Dev D4) */
+  .enter-panel {
+    animation: enter-panel var(--duration-panel) var(--ease-out) both;
+  }
+  /* S8 thank-you card: fade only (Dev D4) */
+  .fade-in {
+    animation: fade-in var(--duration-panel) var(--ease-out) both;
+  }
+
   /* S5 drafting loader: the green line grows from the left edge, then starts again */
   .draw-line {
     transform-origin: left;
@@ -222,6 +232,17 @@ textarea::-webkit-scrollbar-button {
   from {
     opacity: 0;
     transform: translateY(4px);
+  }
+}
+@keyframes enter-panel {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 @keyframes tick-pop {

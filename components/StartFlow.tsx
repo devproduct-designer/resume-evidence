@@ -9,6 +9,7 @@ import FlowChip from "./FlowChip";
 import JobPostChip from "./JobPostChip";
 import JobPostStep from "./JobPostStep";
 import ProgressBar from "./ProgressBar";
+import FinalDraftStep from "./FinalDraftStep";
 import ReadyStep from "./ReadyStep";
 import ResultsStep from "./ResultsStep";
 import ResumeStep from "./ResumeStep";
@@ -36,9 +37,10 @@ type Screen =
   | "s2-unreadable" // S2c: no text could be read
   | "s3" // checking
   | "s4" // results + gap loop (S5)
-  | "s6"; // resume ready
+  | "s6" // resume ready
+  | "s7"; // final draft + Download PDF
 
-// The whole flow S1 → S2 → S3 → S4.
+// The whole flow S1 → S2 → S3 → S4/S5 → S6 → S7.
 // This component remembers everything ("state") and passes it down to each screen.
 // Nothing is sent or saved anywhere: it all stays in this browser tab.
 export default function StartFlow() {
@@ -289,10 +291,10 @@ export default function StartFlow() {
 
       <main className="flex flex-1 flex-col">
         {/*
-          S4/S5 stays mounted (only hidden) while S6 shows, so "Back to gaps"
+          S4/S5 stays mounted (only hidden) while S6/S7 show, so "Back to gaps"
           returns to the same chat, with nothing lost.
         */}
-        {results && (screen === "s4" || screen === "s6") && (
+        {results && (screen === "s4" || screen === "s6" || screen === "s7") && (
           <div hidden={screen !== "s4"} className="flex flex-1 flex-col">
             {/* S4: full width, two columns on desktop (Figma 3a), chat + board sheet on mobile. */}
             <ResultsStep
@@ -318,7 +320,18 @@ export default function StartFlow() {
             onCardsChange={(cards) => setResults({ ...results, cards })}
             onPlacement={setPlacement}
             onBack={() => goTo("s4")}
-            onNext={() => goTo("s6")}
+            onNext={() => goTo("s7")}
+          />
+        ) : screen === "s7" && results ? (
+          <FinalDraftStep
+            cards={results.cards}
+            places={{ roles: results.roles, projects: results.projects }}
+            resumeText={checkedText}
+            placement={placement}
+            headingRef={headingRef}
+            quietDownload={false}
+            onBack={() => goTo("s6")}
+            onDownloaded={() => {}}
           />
         ) : screen === "s4" ? null : isS1 ? (
           // flex-1 + flex-col: this area fills all the height between header and footer.
