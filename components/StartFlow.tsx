@@ -9,6 +9,7 @@ import FlowChip from "./FlowChip";
 import JobPostChip from "./JobPostChip";
 import JobPostStep from "./JobPostStep";
 import ProgressBar from "./ProgressBar";
+import FeedbackPopup from "./FeedbackPopup";
 import FinalDraftStep from "./FinalDraftStep";
 import ReadyStep from "./ReadyStep";
 import ResultsStep from "./ResultsStep";
@@ -73,6 +74,10 @@ export default function StartFlow() {
   const [results, setResults] = useState<CheckResults | null>(null);
   // S6: where new lines go, asked once for all of them (Dev). Kept if the user goes back to the gaps.
   const [placement, setPlacement] = useState<Placement>("top");
+  // S8: the feedback popup opens after the first download only. "Seen" is never reset
+  // (not even by Start over), so it shows once per visit.
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [feedbackSeen, setFeedbackSeen] = useState(false);
 
   const [startOverOpen, setStartOverOpen] = useState(false);
 
@@ -253,6 +258,21 @@ export default function StartFlow() {
     goTo("s6");
   }
 
+  // S7 → S8: first download opens the feedback popup (it says "PDF downloaded" itself).
+  function handleDownloaded() {
+    if (feedbackSeen) return;
+    setFeedbackSeen(true);
+    setFeedbackOpen(true);
+  }
+
+  // S8 "Check another job post": keep the resume (the checked text), start again from the job post.
+  function handleCheckAnother() {
+    const resume = checkedText;
+    setFeedbackOpen(false);
+    handleConfirmStartOver();
+    setResumeText(resume);
+  }
+
   // ---------- Start over ----------
 
   function handleConfirmStartOver() {
@@ -270,6 +290,7 @@ export default function StartFlow() {
     setContactChoice(null);
     setResults(null);
     setPlacement("top");
+    setFeedbackOpen(false);
     setEditing(false);
     setReadingInPlace(false);
     setStartOverOpen(false);
@@ -329,9 +350,9 @@ export default function StartFlow() {
             resumeText={checkedText}
             placement={placement}
             headingRef={headingRef}
-            quietDownload={false}
+            quietDownload={!feedbackSeen}
             onBack={() => goTo("s6")}
-            onDownloaded={() => {}}
+            onDownloaded={handleDownloaded}
           />
         ) : screen === "s4" ? null : isS1 ? (
           // flex-1 + flex-col: this area fills all the height between header and footer.
@@ -445,6 +466,11 @@ export default function StartFlow() {
           </div>
         )}
       </main>
+
+      {/* S8: sits on top of S7 without blocking it */}
+      {feedbackOpen && screen === "s7" && (
+        <FeedbackPopup onClose={() => setFeedbackOpen(false)} onCheckAnother={handleCheckAnother} />
+      )}
 
       <StartOverDialog
         open={startOverOpen}
