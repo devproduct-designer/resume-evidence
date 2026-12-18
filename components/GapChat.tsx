@@ -60,18 +60,22 @@ function FromJobPost({ line }: { line?: string }) {
   );
 }
 
-// The user's answer, on the right (JPG 4a). onChange: the pencil "Change answer" next to it.
+// The user's answer, on the right (JPG 4a).
+// onChange: the pencil "Change answer" sits INSIDE the bubble, right of the text,
+// like the S3 chip "Job post added + Resume text" (Dev, 19 Dec). Still right-aligned.
 function UserBubble({ text, onChange }: { text: string; onChange?: () => void }) {
-  const bubble = (
-    <p className="ml-auto max-w-[500px] whitespace-pre-line rounded-lg border border-default bg-surface px-3 py-2 text-base leading-6 text-primary">
-      {text}
-    </p>
-  );
-  if (!onChange) return bubble;
+  if (!onChange) {
+    return (
+      <p className="ml-auto max-w-[500px] whitespace-pre-line rounded-lg border border-default bg-surface px-3 py-2 text-base leading-6 text-primary">
+        {text}
+      </p>
+    );
+  }
+  // Same padding as the S3 chip: the 32px pencil makes the bubble as tall as the plain one (40px).
   return (
-    <div className="flex items-center justify-end gap-1">
+    <div className="ml-auto flex max-w-[500px] items-center gap-3 rounded-lg border border-default bg-surface py-1 pl-3 pr-1">
+      <p className="min-w-0 whitespace-pre-line text-base leading-6 text-primary">{text}</p>
       <ChangeAnswerButton onClick={onChange} />
-      {bubble}
     </div>
   );
 }
