@@ -7,21 +7,36 @@ import {
   skippedLinesAsJobPost,
   uncoveredRequirementLines,
 } from "@/lib/ai/guard";
+import { checkMode, deviceFrom, isOurFault, refundCheck, startCheck, withDevice } from "@/lib/ai/checks";
 import { errorResponse, readRequest } from "@/lib/ai/http";
-import { AiError, askRequirements } from "@/lib/ai/run";
+import { AiError, askRequirements, toAiError } from "@/lib/ai/run";
 import { MAX_JOB_POST_CHARS, RequirementsRequest } from "@/lib/ai/schemas";
 import { track, trackAll } from "@/lib/ai/track";
 
 // Runs on Node.js (the default; this project's cacheComponents setting forbids a `runtime` line).
 export const maxDuration = 60; // seconds (Vercel)
 
+/*
+  Each call here starts a NEW check (lib/ai/checks.ts):
+  - demo (the sample) or live (own input, AI_MODE=live). Own input in demo mode → "demo_only".
+  - a live check is counted (5 per browser, 40 for everyone, per day in India time).
+  - if it then fails on our side, the check is given back.
+  The answer carries the check ID; stage 2 and the gap chat need it.
+*/
 export async function POST(request: Request) {
+  const device = deviceFrom(request); // the browser's random ID (cookie), or a new one
+  let checkId: string | undefined;
   try {
-    const { jobPost, mock = "" } = await readRequest(request, RequirementsRequest);
+    const { jobPost, resumeIsSample = false, mock = "" } = await readRequest(request, RequirementsRequest);
     if (jobPost.length > MAX_JOB_POST_CHARS) throw new AiError("too_large");
 
+    const mode = checkMode(jobPost, resumeIsSample, mock); // before counting: demo_only is free
+    const check = await startCheck(device.id, mode); // may refuse: limit_device / limit_global
+    checkId = check.checkId;
+    const live = mode === "live";
+
     // request.signal: if the user presses stop, the AI call is cancelled too.
-    const answer = await askRequirements(jobPost, mock, request.signal);
+    const answer = await askRequirements(jobPost, mock, request.signal, live);
     const first = guardRequirements(jobPost, answer);
     trackAll(first.rejections); // anonymous counts only
     let result = { requirements: first.requirements, blockers: first.blockers };
@@ -38,7 +53,7 @@ export async function POST(request: Request) {
       try {
         // Same mock scenario as the first ask (mock mode only; live mode ignores it),
         // so a saved test state like "all-shown" stays as it is.
-        const retry = await askRequirements(skippedLinesAsJobPost(missed), mock, request.signal);
+        const retry = await askRequirements(skippedLinesAsJobPost(missed), mock, request.signal, live);
         const merged = addMissedRequirements(jobPost, result, retry);
         trackAll(merged.rejections);
         result = { requirements: merged.requirements, blockers: merged.blockers };
@@ -55,8 +70,10 @@ export async function POST(request: Request) {
 
     // Nothing usable left after the guard: treat as a bad answer.
     if (result.requirements.length === 0) throw new AiError("bad_answer");
-    return Response.json({ ok: true, requirements: result.requirements, blockers });
+    return withDevice(Response.json({ ok: true, requirements: result.requirements, blockers, checkId, demo: !live }), device);
   } catch (error) {
-    return errorResponse(error);
+    // Our side failed (not a stop by the person): give the check back.
+    if (!request.signal.aborted && isOurFault(toAiError(error).kind)) await refundCheck(checkId);
+    return withDevice(errorResponse(error), device);
   }
 }

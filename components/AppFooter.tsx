@@ -3,6 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Button from "./Button";
 
+/*
+  The free-check cookie (lib/ai/checks.ts). Must also be on the privacy page
+  when there is one (CLAUDE.md). Dev's wording, 18 Dec.
+*/
+export const PRIVACY_COOKIE_LINE =
+  "A random ID in a cookie counts your free checks for the day and whether this browser came back on another day. It isn't linked to you.";
+
 // Bottom bar with the Privacy link.
 // It opens a small popup in the bottom-right corner (Figma 1g);
 // on mobile a bottom sheet over a dark backdrop (Dev 18 Dec). Smaller footer on mobile.
@@ -62,6 +69,7 @@ export default function AppFooter() {
             <li>We only count anonymous usage</li>
             <li>Email in feedback is optional and only used to contact you about your feedback</li>
             <li>Contact details can be hidden while checking</li>
+            <li>{PRIVACY_COOKIE_LINE}</li>
           </ul>
           <Button ref={gotItRef} onClick={() => setOpen(false)} className="mt-4 h-11 w-full sm:h-9">
             Got it

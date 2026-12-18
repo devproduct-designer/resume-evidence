@@ -83,6 +83,18 @@ export const X1_UNEXPECTED_COPY = {
 };
 
 /*
+  Free-check limits (lib/ai/checks.ts). Shown in place of the checking steps;
+  the job post and resume stay as they are. "Try a sample" puts the sample in
+  both boxes and goes back to the job post step. NEW screen: Dev designs it later.
+*/
+export const LIMIT_COPY = {
+  device: "You've used today's 5 free checks. Come back tomorrow, or try the sample anytime.",
+  global: "Today's free checks are used up. Come back tomorrow, or try the sample anytime.",
+  demoOnly: "Demo mode works only with the sample. Try a sample to see how it works.",
+  button: "Try a sample",
+};
+
+/*
   REAL rules (keep these after the AI is wired):
   - Each step stays on screen at least this long, so people can read it.
     If a real stage finishes sooner, only its tick waits. Nothing else waits.

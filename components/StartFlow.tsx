@@ -5,6 +5,7 @@ import { countStatuses } from "@/lib/ai/counts";
 import AppHeader from "./AppHeader";
 import BotLine from "./BotLine";
 import CheckingStep, { type CheckResults, type ContactChoice } from "./CheckingStep";
+import { setDemoRunning } from "./DemoStrip";
 import FlowChip from "./FlowChip";
 import JobPostChip from "./JobPostChip";
 import JobPostStep from "./JobPostStep";
@@ -234,6 +235,7 @@ export default function StartFlow() {
     setResumeLabel(label);
     setContactChoice(null);
     setResults(null);
+    setDemoRunning(false); // until stage 1 says this check is a demo (the sample)
     setCheckRun((n) => n + 1);
     // For testing: ?mock=busy / credits / bad_json / slow / invented (match-… for stage 2)
     // picks a saved AI answer. Only works while the server is in mock mode.
@@ -241,6 +243,28 @@ export default function StartFlow() {
     const params = new URLSearchParams(window.location.search);
     setMock(params.get("preview") === "too-long" ? "slow" : (params.get("mock") ?? ""));
     goTo("s3");
+  }
+
+  /*
+    Limit screen / "Demo mode works only with the sample": "Try a sample" puts
+    the sample job post and sample resume in the boxes and goes back to the
+    job post step (Dev, 18 Dec). Their own text is replaced; they press Next
+    and "Check my resume" as usual.
+  */
+  function handleTrySampleFromCheck() {
+    readToken.current++;
+    setJobPost(SAMPLE_JOB_POST);
+    setJobPostError(null);
+    setResumeText(SAMPLE_RESUME);
+    setResumeError(null);
+    setPdfName(null);
+    setPdfText("");
+    setPastedText("");
+    setS2Error(null);
+    setEditing(false);
+    setReadingInPlace(false);
+    setDemoRunning(false);
+    goTo("s1-job");
   }
 
   // ---------- S4 ----------
@@ -294,6 +318,7 @@ export default function StartFlow() {
     setEditing(false);
     setReadingInPlace(false);
     setStartOverOpen(false);
+    setDemoRunning(false);
     goTo("s1-job");
   }
 
@@ -324,6 +349,7 @@ export default function StartFlow() {
               fit={results.fit}
               places={{ roles: results.roles, projects: results.projects }}
               mock={mock}
+              checkId={results.checkId}
               resumeLabel={resumeLabel}
               headingRef={screen === "s4" ? headingRef : undefined}
               onCardsChange={(cards) => setResults({ ...results, cards })}
@@ -459,6 +485,8 @@ export default function StartFlow() {
                   onJobPostChange={setJobPost}
                   onResumeChange={setCheckedText}
                   onDone={handleResults}
+                  onCheckMode={setDemoRunning}
+                  onTrySample={handleTrySampleFromCheck}
                 />
               )}
             </div>

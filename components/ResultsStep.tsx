@@ -35,6 +35,7 @@ type ResultsStepProps = {
   fit: Fit;
   places: Places; // the resume's roles and projects, for "Which role / project should this go under?"
   mock: string; // testing only: the ?mock= scenario, also for the gap loop
+  checkId: string; // this check's ID (stage 1): the gap chat sends it
   resumeLabel: string;
   headingRef?: Ref<HTMLElement>; // focus lands on the "Results" label on arrival
   onCardsChange: (cards: Card[]) => void;
@@ -49,6 +50,7 @@ export default function ResultsStep({
   fit,
   places,
   mock,
+  checkId,
   resumeLabel,
   headingRef,
   onCardsChange,
@@ -89,7 +91,7 @@ export default function ResultsStep({
   }
 
   // S5: the gap loop. It changes cards only through onCardsChange, so every count stays in step.
-  const loop = useGapLoop({ cards, onCardsChange, mock, showToast });
+  const loop = useGapLoop({ cards, onCardsChange, mock, checkId, showToast });
   const allDone = loop.active?.kind === "all_done";
   const showBar = !isDesktop && loop.started; // mobile sticky bar (JPG M4)
 

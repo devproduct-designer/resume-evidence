@@ -1,0 +1,145 @@
+// SERVER ONLY. Where the anonymous counters live: Upstash Redis.
+// Only counters, random IDs and dates are stored. Never resume or job-post text, never an IP.
+import { Redis } from "@upstash/redis";
+
+/*
+  The few Redis commands the limits use. Upstash on Vercel; an in-memory copy
+  on your laptop when the 2 settings are missing (and in tests).
+  Every value is a string or number. "ttl" = seconds until Redis deletes the key.
+*/
+export type Store = {
+  incr(key: string): Promise<number>;
+  decr(key: string): Promise<number>;
+  expire(key: string, ttl: number): Promise<unknown>;
+  get(key: string): Promise<string | null>;
+  // nx: only if the key doesn't exist yet. Returns true if it was written.
+  set(key: string, value: string, ttl: number, nx?: boolean): Promise<boolean>;
+  sadd(key: string, member: string): Promise<number>; // 1 = new member, 0 = already there
+  scard(key: string): Promise<number>; // how many members
+  del(key: string): Promise<unknown>;
+  ping(): Promise<unknown>;
+};
+
+// Redis must answer within this time, or we treat it as down (fail open).
+export const STORE_TIMEOUT_MS = 1500;
+
+// The 2 secret settings. Vercel's Upstash integration names them KV_…; Upstash itself UPSTASH_….
+// Only their names are read here; the values are never logged.
+function settings() {
+  const url = process.env.KV_REST_API_URL ?? process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN ?? process.env.UPSTASH_REDIS_REST_TOKEN;
+  return url && token ? { url, token } : null;
+}
+
+function upstash(url: string, token: string): Store {
+  // No automatic retries: one try, then our 1.5s limit decides. Values come back as plain strings.
+  const redis = new Redis({ url, token, retry: { retries: 0 }, automaticDeserialization: false });
+  return {
+    incr: (key) => redis.incr(key),
+    decr: (key) => redis.decr(key),
+    expire: (key, ttl) => redis.expire(key, ttl),
+    get: async (key) => {
+      const value = await redis.get<string>(key);
+      return value === null || value === undefined ? null : String(value);
+    },
+    set: async (key, value, ttl, nx) => (await (nx ? redis.set(key, value, { ex: ttl, nx: true }) : redis.set(key, value, { ex: ttl }))) === "OK",
+    sadd: (key, member) => redis.sadd(key, member),
+    scard: (key) => redis.scard(key),
+    del: (key) => redis.del(key),
+    ping: () => redis.ping(),
+  };
+}
+
+/*
+  In-memory copy with the same commands. For your laptop without the 2 settings,
+  and for tests. Forgets everything when the server restarts. Never used on Vercel.
+*/
+export function memoryStore(now: () => number = Date.now): Store {
+  const values = new Map<string, { v: string | Set<string>; until: number | null }>();
+  const live = (key: string) => {
+    const entry = values.get(key);
+    if (entry && entry.until !== null && entry.until <= now()) values.delete(key);
+    return values.get(key);
+  };
+  const add = (key: string, by: number) => {
+    const entry = live(key);
+    const n = Number(entry?.v ?? 0) + by;
+    values.set(key, { v: String(n), until: entry?.until ?? null });
+    return n;
+  };
+  return {
+    incr: async (key) => add(key, 1),
+    decr: async (key) => add(key, -1),
+    expire: async (key, ttl) => {
+      const entry = live(key);
+      if (entry) entry.until = now() + ttl * 1000;
+      return entry ? 1 : 0;
+    },
+    get: async (key) => {
+      const v = live(key)?.v;
+      return typeof v === "string" ? v : null;
+    },
+    set: async (key, value, ttl, nx) => {
+      if (nx && live(key)) return false;
+      values.set(key, { v: value, until: now() + ttl * 1000 });
+      return true;
+    },
+    sadd: async (key, member) => {
+      const entry = live(key);
+      const set = entry?.v instanceof Set ? entry.v : new Set<string>();
+      if (!entry) values.set(key, { v: set, until: null });
+      if (set.has(member)) return 0;
+      set.add(member);
+      return 1;
+    },
+    scard: async (key) => {
+      const v = live(key)?.v;
+      return v instanceof Set ? v.size : 0;
+    },
+    del: async (key) => values.delete(key),
+    ping: async () => "PONG",
+  };
+}
+
+// One in-memory store per server process (laptop only).
+let localStore: Store | null = null;
+// Tests put a fake store here (see setStoreForTests).
+let testStore: Store | null | undefined;
+
+/*
+  Which store to use:
+  - tests: the fake one
+  - the 2 settings are there: Upstash
+  - on Vercel without them: none → limits are "down" (fail open, logged)
+  - your laptop without them: the in-memory copy
+*/
+export function getStore(): Store | null {
+  if (testStore !== undefined) return testStore;
+  const s = settings();
+  if (s) return upstash(s.url, s.token);
+  if (process.env.VERCEL) return null;
+  localStore ??= memoryStore();
+  return localStore;
+}
+
+// Tests only: use this store (null = "Redis is down"). undefined = back to normal.
+export function setStoreForTests(store: Store | null | undefined) {
+  testStore = store;
+}
+
+// Any store call, with the 1.5s limit. Throws if Redis is slow or fails.
+export function withTimeout<T>(work: Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("store timeout")), STORE_TIMEOUT_MS);
+    work.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (error) => {
+        clearTimeout(timer);
+        reject(error);
+      },
+    );
+  });
+}

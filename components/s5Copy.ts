@@ -40,6 +40,7 @@ export const GAP = {
     role: "Pick the role this goes under.", // new (Dev, A)
     project: "Pick the project this goes under.", // new (Dev D2)
     draftFailed: "Couldn't draft that. Try again.", // plan
+    gapLimit: "You've reached the limit for this check. Start a new check to continue.", // Dev: 30 gap-chat requests per check
     tellMore: "Tell me a bit more: what did you do, and where?", // Dev: answer too short ("Hey", "ok")
   },
 

@@ -102,5 +102,33 @@ export type MatchResult = { cards: Card[]; fit: Fit; roles: Place[]; projects: P
 // busy (the AI is really busy) → X1 "Too many requests" · timeout → "That took too long"
 // too_large → shown in place · everything else → X1 "Something went wrong on our side".
 // unexpected: the network failed, or the server's answer wasn't one we know.
-export type ErrorKind = "busy" | "timeout" | "bad_answer" | "too_large" | "bad_request" | "unexpected";
-export const ERROR_KINDS: readonly ErrorKind[] = ["busy", "timeout", "bad_answer", "too_large", "bad_request", "unexpected"];
+// Limits (lib/ai/checks.ts):
+//   limit_device  this browser used today's 5 free checks · limit_global  everyone's 40 are used
+//   demo_only     own input while the app runs in demo (mock) mode
+//   check_invalid stage 2 / gap chat without a valid check of this browser
+//   gap_limit     30 gap-chat AI requests in this check
+export type ErrorKind =
+  | "busy"
+  | "timeout"
+  | "bad_answer"
+  | "too_large"
+  | "bad_request"
+  | "unexpected"
+  | "limit_device"
+  | "limit_global"
+  | "demo_only"
+  | "check_invalid"
+  | "gap_limit";
+export const ERROR_KINDS: readonly ErrorKind[] = [
+  "busy",
+  "timeout",
+  "bad_answer",
+  "too_large",
+  "bad_request",
+  "unexpected",
+  "limit_device",
+  "limit_global",
+  "demo_only",
+  "check_invalid",
+  "gap_limit",
+];

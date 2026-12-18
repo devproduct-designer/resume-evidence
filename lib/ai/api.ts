@@ -29,23 +29,25 @@ async function post<T>(url: string, body: object, signal: AbortSignal): Promise<
 }
 
 // `mock` picks a saved answer for testing (from ?mock=… in the address).
-export function fetchRequirements(jobPost: string, mock: string, signal: AbortSignal) {
-  return post<{ requirements: Requirement[]; blockers: Blocker[] }>(
+// Starts a check. resumeIsSample: only yes/no is sent, never the resume (privacy).
+// The answer has the check ID (needed by stage 2 and the gap chat) and whether it's a demo check.
+export function fetchRequirements(jobPost: string, resumeIsSample: boolean, mock: string, signal: AbortSignal) {
+  return post<{ requirements: Requirement[]; blockers: Blocker[]; checkId: string; demo: boolean }>(
     "/api/requirements",
-    { jobPost, mock: mock || undefined },
+    { jobPost, resumeIsSample, mock: mock || undefined },
     signal,
   );
 }
 
-export function fetchMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal) {
-  return post<MatchResult>("/api/match", { resume, requirements, mock: mock || undefined }, signal);
+export function fetchMatches(resume: string, requirements: Requirement[], checkId: string, mock: string, signal: AbortSignal) {
+  return post<MatchResult>("/api/match", { resume, requirements, checkId, mock: mock || undefined }, signal);
 }
 
 // S5: the questions for one gap.
-export function fetchGapQuestions(requirement: string, jobPostLine: string, mock: string, signal: AbortSignal) {
+export function fetchGapQuestions(requirement: string, jobPostLine: string, checkId: string, mock: string, signal: AbortSignal) {
   return post<{ questions: GapQuestions }>(
     "/api/gap",
-    { step: "questions", requirement, jobPostLine, mock: mock || undefined },
+    { step: "questions", requirement, jobPostLine, checkId, mock: mock || undefined },
     signal,
   );
 }
@@ -55,10 +57,11 @@ export function fetchDraft(
   requirement: string,
   path: GapPath,
   qa: { question: string; answer: string }[],
+  checkId: string,
   mock: string,
   signal: AbortSignal,
 ) {
-  return post<{ result: DraftResult }>("/api/gap", { step: "draft", requirement, path, qa, mock: mock || undefined }, signal);
+  return post<{ result: DraftResult }>("/api/gap", { step: "draft", requirement, path, qa, checkId, mock: mock || undefined }, signal);
 }
 
 /*

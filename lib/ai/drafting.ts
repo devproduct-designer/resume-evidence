@@ -62,7 +62,8 @@ function keepLeftOut(items: string[], answers: string[]): string[] {
 
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 
-export async function draftLine(req: DraftRequest, mock: string, signal: AbortSignal): Promise<DraftResult> {
+// live: real AI or the mock drafter, decided by the route for this check.
+export async function draftLine(req: DraftRequest, mock: string, signal: AbortSignal, live: boolean): Promise<DraftResult> {
   const started = Date.now();
   const answers = req.qa.map((x) => x.answer.trim()).filter(Boolean);
   // "I've used it": the user confirmed the requirement itself, so its name words count.
@@ -76,7 +77,7 @@ export async function draftLine(req: DraftRequest, mock: string, signal: AbortSi
   }
 
   // 1. First draft
-  const first = await askDraft(req, undefined, mock, signal);
+  const first = await askDraft(req, undefined, mock, signal, live);
   if (req.path === "other" && first.kind === "none") {
     track("draft_declined");
     return { outcome: "declined" };
@@ -98,7 +99,7 @@ export async function draftLine(req: DraftRequest, mock: string, signal: AbortSi
   trackProblems("first", problems);
 
   // 2. Once more, with the problems
-  const second = await askDraft(req, { previous: line, problems: problems.map(describe) }, mock, signal);
+  const second = await askDraft(req, { previous: line, problems: problems.map(describe) }, mock, signal, live);
   line = oneLine(second.line);
   problems = checkDraft(line, sources);
   if (problems.length === 0) {
@@ -109,7 +110,7 @@ export async function draftLine(req: DraftRequest, mock: string, signal: AbortSi
 
   // 3. Translate only (skipped if we are already close to the time limit)
   if (Date.now() - started < TIME_BUDGET_MS) {
-    const third = await askTranslate(answers, mock, signal);
+    const third = await askTranslate(answers, mock, signal, live);
     line = oneLine(third.line);
     problems = checkDraft(line, sources);
     if (problems.length === 0) {

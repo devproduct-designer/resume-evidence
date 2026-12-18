@@ -3,9 +3,8 @@
 // post lost every line in the guard → "bad answer" → X1, which always said
 // "Too many requests". These tests keep all three parts fixed.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { POST as matchPOST } from "../../app/api/match/route";
 import { POST as requirementsPOST } from "../../app/api/requirements/route";
-import { SAMPLE_JOB_POST, SAMPLE_RESUME } from "../../components/s1Copy";
+import { SAMPLE_JOB_POST } from "../../components/s1Copy";
 import { CheckError, fetchRequirements } from "./api";
 import { isOwnSite } from "./http";
 
@@ -17,55 +16,15 @@ beforeEach(() => {
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
 
-const OWN_JOB_POST = `Warehouse Supervisor, Pune
-
-What you'll do:
-- Lead a team of 20 pickers and packers
-- Plan daily dispatch schedules with transporters
-- Keep stock records accurate in the WMS
-
-Must have: 3+ years in warehouse operations`;
-
 function post(jobPost: string, headers: Record<string, string> = {}) {
   return requirementsPOST(
     new Request("http://localhost:3000/api/requirements", {
       method: "POST",
       headers: { "content-type": "application/json", host: "localhost:3000", ...headers },
-      body: JSON.stringify({ jobPost }),
+      body: JSON.stringify({ jobPost, resumeIsSample: true }),
     }),
   );
 }
-
-describe("mock mode works with any job post", () => {
-  it("a job post that isn't the sample → its own lines, not an error", async () => {
-    const res = await post(OWN_JOB_POST, { origin: "http://localhost:3000" });
-    expect(res.status).toBe(200);
-    const { requirements } = await res.json();
-    expect(requirements.map((r: { jobPostLine: string }) => r.jobPostLine)).toEqual([
-      "Lead a team of 20 pickers and packers",
-      "Plan daily dispatch schedules with transporters",
-      "Keep stock records accurate in the WMS",
-    ]);
-  });
-
-  it("its cards all ask the person: no unrelated sample lines as Shown", async () => {
-    const { requirements } = await (await post(OWN_JOB_POST)).json();
-    const res = await matchPOST(
-      new Request("http://localhost:3000/api/match", {
-        method: "POST",
-        headers: { "content-type": "application/json", host: "localhost:3000" },
-        body: JSON.stringify({ resume: SAMPLE_RESUME, requirements }),
-      }),
-    );
-    const { cards } = await res.json();
-    expect(cards.map((c: { status: string }) => c.status)).toEqual(["needs_input", "needs_input", "needs_input"]);
-  });
-
-  it("the sample still gets the saved answer (12 requirements)", async () => {
-    const { requirements } = await (await post(SAMPLE_JOB_POST)).json();
-    expect(requirements).toHaveLength(12);
-  });
-});
 
 describe("own-site check: our pages pass, other sites don't", () => {
   const h = (o: Record<string, string>) => new Headers(o);
@@ -96,7 +55,7 @@ describe("the browser never turns an unexpected error into 'busy'", () => {
     if (response instanceof Error) vi.spyOn(globalThis, "fetch").mockRejectedValue(response);
     else vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
     try {
-      await fetchRequirements("x", "", new AbortController().signal);
+      await fetchRequirements("x", false, "", new AbortController().signal);
     } catch (error) {
       return (error as CheckError).kind;
     }

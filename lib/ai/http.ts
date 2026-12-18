@@ -15,6 +15,11 @@ const STATUS: Record<ErrorKind, number> = {
   too_large: 413,
   bad_request: 400,
   unexpected: 500,
+  limit_device: 429,
+  limit_global: 429,
+  demo_only: 403,
+  check_invalid: 403,
+  gap_limit: 429,
 };
 
 export function errorResponse(error: unknown): Response {

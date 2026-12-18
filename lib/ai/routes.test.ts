@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as matchPOST } from "../../app/api/match/route";
 import { POST as requirementsPOST } from "../../app/api/requirements/route";
 import { POST as eventPOST } from "../../app/api/event/route";
@@ -7,6 +7,7 @@ import { SAMPLE_JOB_POST, SAMPLE_RESUME } from "../../components/s1Copy";
 import { hideContactDetails } from "../../components/s2s3Copy";
 import { countStatuses } from "./counts";
 import { FRESHER_RESUME } from "./fixtures";
+import { memoryStore, setStoreForTests } from "./store";
 import type { Blocker, Card, Requirement } from "./types";
 
 // These tests use the saved answers only. They must never reach the real API.
@@ -16,14 +17,39 @@ beforeEach(() => {
   vi.stubEnv("ANTHROPIC_API_KEY", ""); // even a real key in the environment is hidden here
   vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No network in tests"));
   vi.spyOn(console, "info").mockImplementation(() => {}); // quiet anonymous counts
+  setStoreForTests(memoryStore()); // a fresh pretend Redis for every test
 });
+afterEach(() => setStoreForTests(undefined));
 
-function call(handler: (r: Request) => Promise<Response>, body: object, headers: Record<string, string> = {}) {
+// One pretend browser (its random-ID cookie). Limits have their own tests (limits.test.ts).
+const DEVICE_COOKIE = "rev_did=11111111-1111-4111-8111-111111111111";
+
+// Start a demo check with the sample, as the browser does, and return its ID.
+async function newCheckId(mock?: string): Promise<string> {
+  const res = await requirementsPOST(
+    new Request("http://localhost:3000/api/requirements", {
+      method: "POST",
+      headers: { "content-type": "application/json", host: "localhost:3000", cookie: DEVICE_COOKIE },
+      body: JSON.stringify({ jobPost: SAMPLE_JOB_POST, resumeIsSample: true, mock }),
+    }),
+  );
+  return (await res.json()).checkId;
+}
+
+/*
+  Calls a route the way the browser does:
+  - stage 1 says "the resume is the sample" (unless the test says otherwise)
+  - stage 2 and the gap chat get a check ID from a fresh stage 1, unless the test gives one
+*/
+async function call(handler: (r: Request) => Promise<Response>, body: Record<string, unknown>, headers: Record<string, string> = {}) {
+  const full = { ...body };
+  if (handler === requirementsPOST && !("resumeIsSample" in full)) full.resumeIsSample = true;
+  if ((handler === matchPOST || handler === gapPOST) && !("checkId" in full)) full.checkId = await newCheckId();
   return handler(
     new Request("http://localhost:3000/api/x", {
       method: "POST",
-      headers: { "content-type": "application/json", host: "localhost:3000", origin: "http://localhost:3000", ...headers },
-      body: JSON.stringify(body),
+      headers: { "content-type": "application/json", host: "localhost:3000", origin: "http://localhost:3000", cookie: DEVICE_COOKIE, ...headers },
+      body: JSON.stringify(full),
     }),
   );
 }

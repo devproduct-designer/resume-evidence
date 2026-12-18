@@ -60,7 +60,26 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - Role: buttons with the roles found in the resume (each part checked to be real resume text). Asked only with 2+ roles. Never free text.
 - No role (freshers, unclear resumes): "Which project should this go under?" with buttons for the resume's projects (names checked to be real resume text) + "None of these". None of these, or no projects → the Skills / Key Skills section → else the end of the resume.
 - Similar work → Related work added (blue), never Shown. "Type something else" that says the user hasn't done it → stays Not shown.
-- Live draft eval: `lib/ai/evals/draftEvalSet.ts`, run with `npm run eval:draft` (dev server with AI_MODE=live).
+- Live draft eval: `lib/ai/evals/draftEvalSet.ts`, run with `npm run eval:draft` (dev server with AI_MODE=live and LIMITS_OFF=1). `npm run eval` also needs LIMITS_OFF=1 on the dev server, or the free-check limit stops it after 5 checks.
+
+## Free checks and limits (v1, `lib/ai/checks.ts`, `lib/ai/store.ts`)
+- Demo vs live, decided by the server for each check:
+  - Sample job post + sample resume (same text, spaces and line breaks ignored) → demo: saved answers, no AI call, never counted, works after the limit too. An edited sample is own input.
+  - Own input + AI_MODE=live → the real AI, counted.
+  - Own input in demo (mock) mode → never run the mock on it: "Demo mode works only with the sample. Try a sample to see how it works." + "Try a sample". `?mock=…` test scenarios still run on any input, in demo mode only.
+  - Stage 1 never sees the resume: the browser sends only "resume is the sample: yes/no". Stage 2 checks it against the real resume.
+- The demo strip shows only while demo answers are in use: always in demo mode; in live mode only during a sample check.
+- Limits per day, India time (a new day at midnight IST): 5 live checks per browser, 40 for everyone. A check = one call to `/api/requirements`; stage 2 and the gap chat belong to it.
+- Each check gets a check ID (2h, linked to the browser). `/api/match` and `/api/gap` need a valid one from the same browser, else 403. Gap chat: at most 30 requests per live check (questions = 1, one draft = 1); then "You've reached the limit for this check. Start a new check to continue."
+- Our side fails (AI error, server error, unusable answer): the check is given back (both counts −1) and its ID stops working. Stop by the person still counts.
+- Limit messages: "You've used today's 5 free checks. Come back tomorrow, or try the sample anytime." (browser) / "Today's free checks are used up. Come back tomorrow, or try the sample anytime." (everyone). "Try a sample" fills both boxes and goes to the job post step. Inputs kept until then.
+- Browser ID: cookie `rev_did`, a random UUID, HttpOnly, Secure in production, SameSite=Lax, 180 days, set on the first API call. No personal data.
+- Storage: Upstash Redis (`@upstash/redis`), env KV_REST_API_URL / KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL / _TOKEN). Keys start with the environment (`production:`, `preview:`, `development:`). Only counters, random IDs and dates: never resume or job-post text, never an IP.
+- Returning browsers (anonymous): on each counted check, the date goes into `days:{id}` (90 days). First day ever → `metric:devices_total` +1; exactly a 2nd day → `metric:devices_returning` +1.
+- Redis down or slower than 1.5s → fail open: the check runs uncounted, one log line `LIMITS_DB_DOWN`. `GET /api/health` → {"limits":"ok"} or {"limits":"down"}.
+- LIMITS_OFF=1 turns limits off on a laptop (for evals); ignored on Vercel.
+- The $5 monthly spend limit in the Anthropic Console stays as the last safety net.
+- Privacy: the privacy popup, and the privacy page when there is one, must include: "A random ID in a cookie counts your free checks for the day and whether this browser came back on another day. It isn't linked to you."
 
 ## Flow (v1)
 S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, stop icon) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.

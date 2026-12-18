@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchDraft, fetchGapQuestions } from "@/lib/ai/api";
+import { CheckError, fetchDraft, fetchGapQuestions } from "@/lib/ai/api";
 import { checkEditedLine } from "@/lib/ai/draftGuard";
 import { acceptLine, addedCounts, declineGap, gapPosition, isCheckpoint, nextGap, undoLine } from "@/lib/ai/gapLoop";
 import { fallbackQuestions } from "@/lib/ai/gapQuestions";
@@ -104,11 +104,12 @@ export function answeredBodies(gap: ActiveGap, path: FormPath, values: string[])
 type Options = {
   cards: Card[];
   onCardsChange: (cards: Card[]) => void;
+  checkId: string; // this check's ID: every gap-chat request sends it
   mock: string;
   showToast: (message: string, action?: ToastData["action"]) => void;
 };
 
-export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
+export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast }: Options) {
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [active, setActive] = useState<Active | null>(null);
 
@@ -133,14 +134,14 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
     (card: Card) => {
       let pending = questionCache.current.get(card.id);
       if (!pending) {
-        pending = fetchGapQuestions(card.requirement, card.jobPostLine, mock, new AbortController().signal)
+        pending = fetchGapQuestions(card.requirement, card.jobPostLine, checkId, mock, new AbortController().signal)
           .then((r) => r.questions)
           .catch(() => fallbackQuestions(card.requirement)); // never blocks the loop
         questionCache.current.set(card.id, pending);
       }
       return pending;
     },
-    [mock],
+    [mock, checkId],
   );
 
   const draftAbort = useRef<AbortController | null>(null);
@@ -262,7 +263,7 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
     draftAbort.current?.abort();
     const controller = new AbortController();
     draftAbort.current = controller;
-    fetchDraft(gap.requirement, path, qa, mock, controller.signal)
+    fetchDraft(gap.requirement, path, qa, checkId, mock, controller.signal)
       .then(({ result }) => {
         if (controller.signal.aborted) return;
         // The questions and the answer stay "open" (shown above the draft) until the line is
@@ -287,9 +288,11 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
           setStep(key, { ...base, line: result.line, leftOut: result.leftOut, status: result.status, needsEdit: false });
         }
       })
-      .catch(() => {
+      .catch((failure) => {
         if (controller.signal.aborted) return;
-        setStep(key, { name: "form", path, values, role, error: GAP.errors.draftFailed }); // answers kept
+        // 30 gap-chat requests used in this check: say so (answers kept). Else the usual message.
+        const error = failure instanceof CheckError && failure.kind === "gap_limit" ? GAP.errors.gapLimit : GAP.errors.draftFailed;
+        setStep(key, { name: "form", path, values, role, error });
       });
   }
 
