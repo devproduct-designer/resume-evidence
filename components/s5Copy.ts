@@ -10,6 +10,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 // ---------- Chat ----------
 export const GAP = {
+  newMessage: "New message", // desktop: shown with "↓" when the person scrolled up (Dev, 19 Dec)
   // JPG 4a "Gap 1 of 3: Tableau". A Not shown card opened with "I've done this" shows only its name (Dev, G).
   label: (n: number, of: number, name: string) => `Gap ${n} of ${of}: ${name}`,
   fromJobPost: "From the job post:", // Dev decision 4 (not in the JPG)

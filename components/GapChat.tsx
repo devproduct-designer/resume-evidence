@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { needsMore } from "@/lib/ai/answerCheck";
 import { userWordParts } from "@/lib/ai/draftGuard";
 import type { Place } from "@/lib/ai/types";
@@ -470,19 +470,74 @@ function OpenGap({ loop, gap, places }: { loop: GapLoop; gap: ActiveGap; places:
 
 // ---------- The whole chat ----------
 
-export default function GapChat({ loop, places, onBuild }: { loop: GapLoop; places: Places; onBuild: () => void }) {
+/*
+  scrollRef (desktop only): the chat's own scroll box (Dev, 19 Dec). The chat
+  follows new messages ONLY while the person is near the bottom. If they
+  scrolled up to read, it stays put and shows "↓ New message" instead.
+  Mobile (no scrollRef): unchanged, every new piece scrolls into view.
+*/
+const NEAR_BOTTOM_PX = 150;
+
+export default function GapChat({
+  loop,
+  places,
+  onBuild,
+  scrollRef,
+}: {
+  loop: GapLoop;
+  places: Places;
+  onBuild: () => void;
+  scrollRef?: RefObject<HTMLElement | null>;
+}) {
   const { entries, active } = loop;
   const openRef = useRef<HTMLDivElement>(null);
+  const following = useRef(true); // was the person near the bottom (or did we just follow)?
+  const ignoreScrollUntil = useRef(0); // our own scrolling doesn't count as "the person scrolled up"
+  const [showJump, setShowJump] = useState(false);
 
-  // A new open piece: keyboard focus goes to it (the old buttons are gone), and it scrolls into view.
+  // Desktop: watch the person's own scrolling.
+  useEffect(() => {
+    const box = scrollRef?.current;
+    if (!box) return;
+    function onScroll() {
+      if (!box || Date.now() < ignoreScrollUntil.current) return;
+      following.current = box.scrollHeight - box.scrollTop - box.clientHeight < NEAR_BOTTOM_PX;
+      if (following.current) setShowJump(false);
+    }
+    box.addEventListener("scroll", onScroll, { passive: true });
+    return () => box.removeEventListener("scroll", onScroll);
+  }, [scrollRef]);
+
+  function scrollToLatest() {
+    const target = openRef.current?.querySelector<HTMLElement>("[data-focus]");
+    if (!target) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ignoreScrollUntil.current = Date.now() + (calm ? 100 : 700);
+    following.current = true;
+    target.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+  }
+
+  // A new open piece: keyboard focus goes to it (the old buttons are gone).
+  // It scrolls into view on mobile, and on desktop only if the person was near the bottom.
   const stepKey = active ? `${active.key}-${active.kind === "gap" ? active.step.name + (active.step.name === "draft" ? active.step.editing : "") : ""}` : "";
   useEffect(() => {
     const target = openRef.current?.querySelector<HTMLElement>("[data-focus]");
     if (!target) return;
     target.focus({ preventScroll: true });
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+    if (!scrollRef?.current || following.current) {
+      scrollToLatest();
+      setShowJump(false);
+    } else {
+      setShowJump(true); // they're reading further up: don't move them
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per new piece
   }, [stepKey]);
+
+  function jumpToLatest() {
+    setShowJump(false);
+    scrollToLatest();
+    openRef.current?.querySelector<HTMLElement>("[data-focus]")?.focus({ preventScroll: true });
+  }
 
   const buildButton = (
     <Button variant="confirm" onClick={onBuild}>
@@ -524,6 +579,21 @@ export default function GapChat({ loop, places, onBuild }: { loop: GapLoop; plac
           </div>
         )}
       </div>
+
+      {/* Desktop: "↓ New message" while the person reads further up. Sticks to the
+          bottom of the chat's scroll box. NEW (Dev designs it later). */}
+      {showJump && (
+        <div className="pointer-events-none sticky bottom-4 -mt-6 flex justify-center lg:-mt-10">
+          <button
+            type="button"
+            onClick={jumpToLatest}
+            className="pointer-events-auto rounded-full border border-default bg-surface px-4 py-2 text-sm text-primary shadow-md hover:bg-subtle"
+          >
+            <span aria-hidden="true">↓ </span>
+            {GAP.newMessage}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

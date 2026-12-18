@@ -61,6 +61,7 @@ export default function ResultsStep({
   onNewCheck,
 }: ResultsStepProps) {
   const isDesktop = useIsDesktop();
+  const chatScrollRef = useRef<HTMLDivElement>(null); // desktop: the chat's own scroll box
   const counts = countStatuses(cards); // every number on this screen comes from here
   const groups = useMemo(() => groupCards(cards), [cards]);
   const gap = firstGap(cards);
@@ -317,7 +318,7 @@ export default function ResultsStep({
       )}
 
       {/* S5: the gap loop, under the first messages */}
-      <GapChat loop={loop} places={places} onBuild={onBuild} />
+      <GapChat loop={loop} places={places} onBuild={onBuild} scrollRef={isDesktop ? chatScrollRef : undefined} />
 
       {/* Mobile only, for now: "I'm done" as a text link (desktop has it in the header).
           Dev decides the final place after testing. Gone once every gap is done (JPG 5d). */}
@@ -347,9 +348,13 @@ export default function ResultsStep({
       />
 
       {isDesktop ? (
-        <div className="grid flex-1 grid-cols-2">
-          <div className="border-r border-default px-10 pb-16 pt-[30px]">{chat}</div>
-          <div className="bg-surface px-7 pb-16 pt-[30px]">
+        // Desktop (Dev, 19 Dec): chat and board scroll on their own, so the board
+        // stays where it is while the person answers. 5rem = the header.
+        <div className="grid h-[calc(100dvh-5rem)] min-h-[480px] grid-cols-2">
+          <div ref={chatScrollRef} className="min-h-0 overflow-y-auto border-r border-default px-10 pb-16 pt-[30px]">
+            {chat}
+          </div>
+          <div className="min-h-0 overflow-y-auto bg-surface px-7 pb-16 pt-[30px]">
             <ResultsBoard
               groups={groups}
               counts={counts}
