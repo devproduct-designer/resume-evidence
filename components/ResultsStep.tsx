@@ -349,12 +349,15 @@ export default function ResultsStep({
 
       {isDesktop ? (
         // Desktop (Dev, 19 Dec): chat and board scroll on their own, so the board
-        // stays where it is while the person answers. 5rem = the header.
-        <div className="grid h-[calc(100dvh-5rem)] min-h-[480px] grid-cols-2">
-          <div ref={chatScrollRef} className="min-h-0 overflow-y-auto border-r border-default px-10 pb-16 pt-[30px]">
+        // stays where it is while the person answers. The page itself doesn't scroll:
+        // data-fit-screen (globals.css) makes the page exactly the screen's height, and
+        // this grid takes what's left after the demo strip, header and footer.
+        // grid-rows-[minmax(0,1fr)]: the one row may shrink below its content, so the columns scroll.
+        <div data-fit-screen className="grid min-h-0 flex-1 grid-cols-2 grid-rows-[minmax(0,1fr)]">
+          <div ref={chatScrollRef} className="scroll-thin min-h-0 overflow-y-auto border-r border-default px-10 pb-16 pt-[30px]">
             {chat}
           </div>
-          <div className="min-h-0 overflow-y-auto bg-surface px-7 pb-16 pt-[30px]">
+          <div className="scroll-thin min-h-0 overflow-y-auto bg-surface px-7 pb-16 pt-[30px]">
             <ResultsBoard
               groups={groups}
               counts={counts}
