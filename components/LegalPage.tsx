@@ -29,10 +29,13 @@ export function LegalSection({ title, children }: { title: string; children: Rea
   );
 }
 
-// The contact email comes from NEXT_PUBLIC_CONTACT_EMAIL (Dev adds it later). No fake address.
+// The contact email: NEXT_PUBLIC_CONTACT_EMAIL, or Dev's address when it isn't set (Dev, 19 Dec).
+export const DEFAULT_CONTACT_EMAIL = "hey.dev.design@gmail.com";
+export function contactEmail(): string {
+  return process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim() || DEFAULT_CONTACT_EMAIL;
+}
 export function ContactEmail() {
-  const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL?.trim();
-  if (!email) return <>Contact email coming soon</>;
+  const email = contactEmail();
   return (
     <a href={`mailto:${email}`} className="rounded-sm text-primary underline">
       {email}

@@ -112,8 +112,14 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - Max 3 feedback per browser per day: `{env}:lim:fb:{browser id}:{date}` (48h). Over → "Thanks, we've got your feedback for today.", nothing saved.
 - Feedback is NOT fail open: Redis down → "Couldn't send your feedback. Try again." (form kept). Never pretend it was saved.
 - Anonymous counts (numbers only): checks_started (live check started), gap_filled_first (first "Looks right ✓" in a check, once per check), downloads, feedback_sent (own only), wrong_match. Keys `{env}:metric:{event}:{date}` (India date, 400 days) and `{env}:metric:{event}:total` (no expiry). `{env}:metric:once:gap_filled_first:{check id}` (48h) only stops double counting.
-- The sample (demo checks) is never counted (design rule 12). Counting runs after the answer is sent (Next.js `after()`) and skips silently if Redis fails: it never blocks or slows anyone.
-- Contact email: env NEXT_PUBLIC_CONTACT_EMAIL. Missing → the privacy page says "Contact email coming soon". Never a made-up address.
+- The sample (demo checks) is never counted in the real counts (design rule 12). It has its own counts, never mixed: sample_checks_started (sample job post + sample resume), sample_downloads. Counting runs after the answer is sent (Next.js `after()`) and skips silently if Redis fails: it never blocks or slows anyone.
+- Contact email: env NEXT_PUBLIC_CONTACT_EMAIL; when it isn't set, Dev's address hey.dev.design@gmail.com (`components/LegalPage.tsx`). Never a made-up address.
+
+## Pre-launch UI rules (19 Dec)
+- Buttons never cut their text with "…": a long label (e.g. "Start with Forecasting weekly demand") wraps to 2 lines, on every screen size.
+- Location blocker: the chat says "One thing to check: this job is On-site, Berlin." (the job post's own words, plain text); the board flag keeps icon + text. When results load, keyboard focus goes to the question card's main action, never the flag.
+- S6: under the bar, a small legend "Shown · Not answered · Not shown" (colour square + word) whenever the full legend isn't shown.
+- Desktop S4/S5: chat and board scroll separately; the board stays put. The chat follows new messages only while the person is near the bottom (150px); otherwise "↓ New message" jumps to the latest. Reduced motion: no smooth scroll. Mobile unchanged.
 
 ## Privacy and Terms pages
 - `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms.
