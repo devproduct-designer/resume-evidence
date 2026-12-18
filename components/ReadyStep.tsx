@@ -3,7 +3,6 @@ import { countStatuses } from "@/lib/ai/counts";
 import { checkEditedLine } from "@/lib/ai/draftGuard";
 import { addedLines, changeLine } from "@/lib/ai/gapLoop";
 import type { Card } from "@/lib/ai/types";
-import type { Placement } from "@/lib/resume/build";
 import Button from "./Button";
 import FieldError from "./FieldError";
 import { CheckIcon } from "./icons";
@@ -15,7 +14,7 @@ import { GROUP_DOT } from "./SummaryCard";
 /*
   S6 Resume ready (JPG 6a–6d).
   - The list of every new line (related lines in blue), each with "Change" (edit in place).
-  - "Where should new lines go?": asked once, here, for all new lines (Dev). Only with 1+ line.
+  - Where new lines go (top / end of the role) is a switch on S7 now (Dev 18 Dec), not asked here.
   - 0 lines added: "Your resume stays as it was." (6c) — the resume is not touched.
   - Gaps not answered ("I'm done" early, 6b): said plainly, nothing added for them.
   Every number comes from countStatuses() (the same numbers everywhere).
@@ -23,20 +22,16 @@ import { GROUP_DOT } from "./SummaryCard";
 
 type ReadyStepProps = {
   cards: Card[];
-  placement: Placement;
   headingRef: Ref<HTMLHeadingElement>;
   onCardsChange: (cards: Card[]) => void;
-  onPlacement: (p: Placement) => void;
   onBack: () => void; // back to the gap loop (S4/S5), nothing lost
   onNext: () => void; // S7
 };
 
-const PILL =
-  "inline-flex min-h-9 cursor-pointer items-center rounded-full border px-3 py-1.5 text-sm leading-5 border-default bg-surface text-primary has-[input:checked]:border-action has-[input:checked]:bg-action has-[input:checked]:text-white has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-action";
 // Text box (same as S5). Its focus border comes from globals.css (2px, no gap, nothing moves).
 const BOX = "block h-20 w-full resize-none rounded-lg border bg-surface px-3 py-3 text-sm text-primary";
 
-export default function ReadyStep({ cards, placement, headingRef, onCardsChange, onPlacement, onBack, onNext }: ReadyStepProps) {
+export default function ReadyStep({ cards, headingRef, onCardsChange, onBack, onNext }: ReadyStepProps) {
   const counts = countStatuses(cards);
   const added = addedLines(cards);
   const n = added.length;
@@ -60,8 +55,8 @@ export default function ReadyStep({ cards, placement, headingRef, onCardsChange,
     <div className="flex flex-1 flex-col">
       <ReadyHero subtitle={READY.subtitle} headingRef={headingRef} />
 
-      <div className="mx-auto w-full max-w-[692px] px-4 pb-16">
-        <section aria-labelledby="ready-title" className="rounded-xl border border-default bg-surface px-4 py-5 sm:px-6 sm:py-6">
+      <div className="mx-auto w-full max-w-[692px] px-4 pb-12 sm:pb-16">
+        <section aria-labelledby="ready-title" className="rounded-xl border border-default bg-surface px-4 py-4 sm:px-6 sm:py-6">
           <h2 id="ready-title" className="text-xl font-medium text-primary">
             {n > 0 ? READY.added(n, counts.shown, counts.total) : READY.unchanged}
           </h2>
@@ -90,30 +85,8 @@ export default function ReadyStep({ cards, placement, headingRef, onCardsChange,
 
           {n === 0 && <p className="mt-4 text-sm text-secondary">{READY.unchangedNote(counts.shown, counts.total)}</p>}
 
-          {/* Asked once, for all new lines (Dev). Native radio buttons drawn as pills. */}
           {n > 0 && (
-            <fieldset className="mt-5">
-              <legend className="text-sm text-primary">{READY.placeQuestion}</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {(["top", "end"] as const).map((p) => (
-                  <label key={p} className={PILL}>
-                    <input
-                      type="radio"
-                      name="placement"
-                      value={p}
-                      checked={placement === p}
-                      onChange={() => onPlacement(p)}
-                      className="sr-only"
-                    />
-                    {p === "top" ? READY.placeTop : READY.placeEnd}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          )}
-
-          {n > 0 && (
-            <ul className="mt-5 flex flex-col gap-4">
+            <ul className="mt-4 flex sm:mt-5 flex-col gap-4">
               {added.map((c) => (
                 <AddedLine key={c.id} card={c} onSave={(line) => onCardsChange(changeLine(cards, c.id, line))} />
               ))}
@@ -174,7 +147,7 @@ function AddedLine({ card, onSave }: { card: Card; onSave: (line: string) => voi
     setEditing(false);
   }
 
-  const tick = <CheckIcon className={`mt-0.5 h-4 w-4 shrink-0 ${related ? "text-related-work" : "text-shown"}`} />;
+  const tick = <CheckIcon className={`h-5 w-5 shrink-0 ${related ? "text-related-work" : "text-shown-accent"}`} />;
 
   if (editing) {
     return (

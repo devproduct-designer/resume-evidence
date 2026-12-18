@@ -12,10 +12,11 @@ type AppHeaderProps = {
 
 export default function AppHeader({ onStartOver, onDone }: AppHeaderProps) {
   return (
-    <header className="flex h-20 items-center justify-between gap-4 border-b border-default px-6 sm:px-9">
-      <Link href="/" className="flex items-center gap-4 rounded-sm">
-        <Logo className="h-10 w-10 text-shown-accent" />
-        <span className="text-2xl font-medium text-primary">REvidence</span>
+    // Mobile: 64px high, 32px logo, 20px name (Dev 18 Dec). Desktop: 80px, 40px, 24px (Figma).
+    <header className="flex h-16 items-center justify-between gap-4 border-b border-default px-4 sm:h-20 sm:px-9">
+      <Link href="/" className="flex items-center gap-3 rounded-sm sm:gap-4">
+        <Logo className="h-8 w-8 text-shown-accent sm:h-10 sm:w-10" />
+        <span className="text-xl font-medium text-primary sm:text-2xl">REvidence</span>
       </Link>
       <div className="flex items-center gap-4">
         {/* Desktop only (≥1024px, same as the two-column layout). On smaller screens

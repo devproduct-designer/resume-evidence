@@ -22,7 +22,7 @@ export const GROUP_DOT: Record<GroupKey | "related", string> = {
 type SummaryCardProps = {
   counts: StatusCounts;
   nextStep: string;
-  headingLevel?: "h2" | "h3";
+  headingLevel?: "h1" | "h2" | "h3"; // h1 on S4/S5: the biggest title on the screen (Dev 18 Dec)
   onPickGroup?: (group: GroupKey) => void; // mobile only
   onViewBoard?: () => void; // mobile only
 };
@@ -58,7 +58,9 @@ export default function SummaryCard({ counts, nextStep, headingLevel = "h2", onP
           ))}
       </div>
 
-      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-primary">
+      {/* Mobile (counts are buttons): 12px between rows, so the invisible 44px tap areas
+          of two rows never overlap (Dev 18 Dec). */}
+      <ul className={`mt-3 flex flex-wrap gap-x-4 text-sm text-primary ${onPickGroup ? "gap-y-3" : "gap-y-1"}`}>
         {legend.map((item) => {
           const content = (
             <>

@@ -8,7 +8,7 @@ import type { Blocker, Card, ErrorKind, Fit, Place, Requirement } from "@/lib/ai
 import BotLine from "./BotLine";
 import Button from "./Button";
 import Logo from "./Logo";
-import { QuestionIcon, RetryIcon, StopIcon } from "./icons";
+import { CheckIcon, QuestionIcon, RetryIcon, StopIcon } from "./icons";
 import {
   CHECKING_LABEL,
   CHECK_TIMEOUT_MS,
@@ -102,7 +102,7 @@ function TooLongInput({
     onCheck(text);
   }
 
-  const look = mono ? "px-2.5 font-mono text-[11px] leading-[14px]" : "px-3 text-sm";
+  const look = mono ? "px-3 font-mono text-[11px] leading-[14px]" : "px-3 text-sm";
   return (
     <section className="w-full max-w-[456px]">
       <h1 ref={headingRef} tabIndex={-1} className="text-base text-primary focus:outline-none">
@@ -525,7 +525,7 @@ export default function CheckingStep({
                 className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center"
               >
                 {done ? (
-                  <span className="tick-pop text-success">✓</span>
+                  <CheckIcon className="tick-pop h-4 w-4 text-shown-accent" />
                 ) : (
                   <span className="text-needs-input">→</span>
                 )}
@@ -617,7 +617,7 @@ export default function CheckingStep({
             I don&apos;t need them to match your experience. I&apos;ll hide them while
             checking and put them back in your final resume.
           </p>
-          <div className="mt-4 flex items-center justify-end gap-5">
+          <div className="mt-4 flex items-center justify-end gap-2 sm:gap-5">
             <Button variant="text" onClick={() => handleChoice("keep")}>
               Keep as is
             </Button>

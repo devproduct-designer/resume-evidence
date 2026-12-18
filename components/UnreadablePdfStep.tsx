@@ -44,9 +44,10 @@ export default function UnreadablePdfStep({
         <BotLine className="mt-4">I couldn&apos;t read any text from this PDF</BotLine>
       </div>
 
-      {/* -mx-3: the card's border sits 12px outside the text column, as in Figma */}
-      <div className="-mx-3 mt-2 rounded-xl border border-default bg-surface p-3">
-        <p id="unreadable-why" className="flex gap-2 text-base text-primary">
+      {/* Desktop: -mx-3, the card's border sits 12px outside the text column, as in Figma.
+          Mobile: inside the column, so both sides have the same 16px page margin (Dev 18 Dec). */}
+      <div className="mt-2 rounded-xl border border-default bg-surface p-3 sm:-mx-3">
+        <p id="unreadable-why" className="flex gap-2 text-sm text-primary sm:text-base">
           <QuestionIcon className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
           <span>Why: it looks like a scanned image or it&apos;s password-protected.</span>
         </p>
@@ -62,13 +63,13 @@ export default function UnreadablePdfStep({
           placeholder="Paste your resume text here..."
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? "pasted-resume-error" : "unreadable-why"}
-          className={`mt-2.5 block h-[100px] w-full resize-none rounded-lg border bg-surface px-3 py-3 text-sm text-primary placeholder:text-secondary ${
+          className={`mt-2 block h-[100px] w-full resize-none rounded-lg border bg-surface px-3 py-3 text-sm text-primary placeholder:text-secondary ${
             error ? "border-error" : "border-default"
           }`}
         />
         <FieldError id="pasted-resume-error" message={error} />
 
-        <div className="mt-4 flex items-center justify-end gap-5">
+        <div className="mt-4 flex items-center justify-end gap-2 sm:gap-5">
           <PdfPickButton label="Try another PDF" onFile={onTryAnother} />
           <Button onClick={handleUseText}>Use this text</Button>
         </div>

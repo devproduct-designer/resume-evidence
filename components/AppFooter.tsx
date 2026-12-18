@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import Button from "./Button";
 
 // Bottom bar with the Privacy link.
-// It opens a small popup in the bottom-right corner (Figma 1g).
+// It opens a small popup in the bottom-right corner (Figma 1g);
+// on mobile a bottom sheet over a dark backdrop (Dev 18 Dec). Smaller footer on mobile.
 // It's a <button> because it opens a popup, not a new page.
 export default function AppFooter() {
   const [open, setOpen] = useState(false);
@@ -31,23 +32,27 @@ export default function AppFooter() {
   }, [open]);
 
   return (
-    <footer className="flex justify-center py-6">
+    <footer className="flex justify-center py-4 sm:py-6">
       <button
         ref={linkRef}
         type="button"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="rounded-sm text-base text-secondary hover:text-primary hover:underline"
+        // before: = invisible 44px-tall tap area on mobile (CLAUDE.md); nothing visible changes
+        className="relative rounded-sm text-sm text-secondary before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-[''] hover:text-primary hover:underline sm:text-base"
       >
         Privacy
       </button>
+
+      {/* Mobile only: dark backdrop behind the sheet. Tapping it closes the sheet. */}
+      {open && <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-scrim sm:hidden" />}
 
       {open && (
         <div
           role="dialog"
           aria-labelledby="privacy-title"
-          className="fixed bottom-4 right-4 z-40 w-[calc(100%-2rem)] max-w-[400px] rounded-xl border border-default bg-surface p-6 shadow-lg sm:bottom-[30px] sm:right-[30px]"
+          className="fixed inset-x-0 bottom-0 z-40 rounded-t-2xl border border-default bg-surface p-6 shadow-lg sm:inset-x-auto sm:bottom-[30px] sm:right-[30px] sm:w-[calc(100%-2rem)] sm:max-w-[400px] sm:rounded-xl"
         >
           <h2 id="privacy-title" className="text-base text-primary">
             Privacy
@@ -58,7 +63,7 @@ export default function AppFooter() {
             <li>Email in feedback is optional and only used to contact you about your feedback</li>
             <li>Contact details can be hidden while checking</li>
           </ul>
-          <Button ref={gotItRef} onClick={() => setOpen(false)} className="mt-4 w-full">
+          <Button ref={gotItRef} onClick={() => setOpen(false)} className="mt-4 h-11 w-full sm:h-9">
             Got it
           </Button>
         </div>

@@ -36,7 +36,7 @@ type ResultsStepProps = {
   places: Places; // the resume's roles and projects, for "Which role / project should this go under?"
   mock: string; // testing only: the ?mock= scenario, also for the gap loop
   resumeLabel: string;
-  headingRef?: Ref<HTMLHeadingElement>;
+  headingRef?: Ref<HTMLElement>; // focus lands on the "Results" label on arrival
   onCardsChange: (cards: Card[]) => void;
   onEdit: () => void; // pencil on the chip
   onStartOver: () => void; // 4c "Try another post": the same Start over question
@@ -212,19 +212,23 @@ export default function ResultsStep({
         </div>
       )}
 
-      <h1
-        ref={headingRef}
+      {/* "Results" is a small label, not the page title (Dev 18 Dec): the summary title
+          "Your resume already shows 5 of 12" is the h1. Focus still lands here on arrival,
+          at the start of the chat, so the Tab order stays the same. */}
+      <p
+        ref={(el) => setRef(headingRef, el)}
         tabIndex={-1}
-        className="mt-10 flex items-center gap-2 text-base text-secondary focus:outline-none lg:mt-20"
+        className="mt-6 flex items-center gap-2 text-base text-secondary focus:outline-none lg:mt-20"
       >
         <Logo className="h-5 w-5 shrink-0 text-shown-accent" />
         {CHAT.label}
-      </h1>
+      </p>
 
       {/* Mobile: the summary score card is part of the chat */}
       {!isDesktop && (
         <div className="mt-4">
           <SummaryCard
+            headingLevel="h1"
             counts={counts}
             nextStep={nextStep}
             onPickGroup={openSheet}
@@ -249,16 +253,18 @@ export default function ResultsStep({
             <QuestionIcon className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
             <span>{question.text}</span>
           </p>
-          {/* Buttons always on ONE line (Dev). A long "Start with …" shortens with "…";
-              screen readers still hear the whole name. */}
-          <div className="mt-3 flex items-center justify-end gap-2">
-            {question.buttons.map((b) =>
+          {/* Desktop: buttons on ONE line; a long "Start with …" shortens with "…".
+              Mobile (Dev 18 Dec, nothing cut off): stacked full width, main action on top,
+              44px tall, the full label (may wrap to 2 lines). The order is flipped in the
+              code too, so the Tab order matches what you see. */}
+          <div className={isDesktop ? "mt-3 flex items-center justify-end gap-2" : "mt-3 flex flex-col gap-2"}>
+            {(isDesktop ? question.buttons : [...question.buttons].reverse()).map((b) =>
               // Once the gap loop has started, this card is history: same look, no buttons (JPG 4a).
               loop.started ? (
                 <span
                   key={b.label}
                   aria-hidden="true"
-                  className={`inline-flex h-9 min-w-0 items-center overflow-hidden text-ellipsis whitespace-nowrap rounded-lg text-sm ${
+                  className={`inline-flex items-center rounded-lg text-sm ${isDesktop ? FIT_ONE_LINE : FULL_WIDTH} ${
                     b.variant === "outline"
                       ? "shrink-0 border border-default bg-surface px-3 text-primary"
                       : b.variant === "confirm"
@@ -274,7 +280,7 @@ export default function ResultsStep({
                   variant={b.variant}
                   onClick={b.onClick}
                   aria-haspopup={b.onClick === onStartOver ? "dialog" : undefined}
-                  className={`min-w-0 overflow-hidden text-ellipsis whitespace-nowrap ${b.variant === "outline" ? "shrink-0 px-3" : ""}`}
+                  className={isDesktop ? `${FIT_ONE_LINE} ${b.variant === "outline" ? "shrink-0 px-3" : ""}` : FULL_WIDTH}
                 >
                   {b.label}
                 </Button>
@@ -332,7 +338,7 @@ export default function ResultsStep({
           </div>
         </div>
       ) : (
-        <div className={`px-4 pt-[30px] ${showBar ? "pb-32" : "pb-16"}`}>
+        <div className={`px-4 pt-6 ${showBar ? "pb-32" : "pb-12"}`}>
           {chat}
           <BoardSheet
             open={sheetOpen}
@@ -375,3 +381,13 @@ export default function ResultsStep({
     </>
   );
 }
+
+// Puts an element into a ref given by the parent (works for both kinds of ref).
+function setRef<T>(ref: Ref<T> | undefined, el: T | null) {
+  if (typeof ref === "function") ref(el);
+  else if (ref) ref.current = el;
+}
+
+// The S4 question card's buttons: one line on desktop, stacked full width on mobile.
+const FIT_ONE_LINE = "h-9 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap";
+const FULL_WIDTH = "h-auto! min-h-11 w-full justify-center px-3 py-2 text-center leading-5";

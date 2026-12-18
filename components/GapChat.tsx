@@ -20,7 +20,7 @@ import { answeredBodies, formLabel, questionsFor, type ActiveGap, type EntryBody
 // ---------- Small building blocks ----------
 
 const CARD = "w-full max-w-[480px] rounded-xl border border-default bg-surface p-3";
-const PILL = "inline-flex min-h-9 items-center rounded-full border px-3 py-1.5 text-sm leading-5";
+const PILL = "inline-flex min-h-9 items-center rounded-full border px-3 py-2 text-sm leading-5";
 const PILL_OFF = "border-default bg-surface text-primary";
 const PILL_ON = "border-action bg-action text-white";
 // Same box as every other textarea in the app (focus border comes from globals.css).
@@ -431,7 +431,7 @@ function OpenGap({ loop, gap, places }: { loop: GapLoop; gap: ActiveGap; places:
     case "drafting":
       // While drafting, the answers already show as sent (frozen).
       return (
-        <div className="flex flex-col gap-10">
+        <div className="flex flex-col gap-6 lg:gap-10">
           {answeredBodies(gap, s.path, s.values).map((body, i) => (
             <Entry key={i} body={body} />
           ))}
@@ -441,7 +441,7 @@ function OpenGap({ loop, gap, places }: { loop: GapLoop; gap: ActiveGap; places:
     case "draft":
       // The answers show above the draft until the line is accepted (then they join the history).
       return (
-        <div className="flex flex-col gap-10">
+        <div className="flex flex-col gap-6 lg:gap-10">
           {answeredBodies(gap, s.path, s.values).map((body, i) => (
             <Entry key={i} body={body} />
           ))}
@@ -474,7 +474,7 @@ export default function GapChat({ loop, places, onBuild }: { loop: GapLoop; plac
   );
 
   return (
-    <div className="mt-10 flex flex-col gap-10">
+    <div className="mt-6 flex flex-col gap-6 lg:mt-10 lg:gap-10">
       {entries.map((e) => (
         <Entry key={e.key} body={e} />
       ))}

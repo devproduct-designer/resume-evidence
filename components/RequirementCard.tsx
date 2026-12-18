@@ -8,7 +8,7 @@ import { GAP_BOARD } from "./s5Copy";
   One requirement on the board. Looks from the Figma JPGs (3a / M3):
   - Needs your input: grey row, no border, › arrow box on the right.
     Only the ARROW opens the gap (not the whole row).
-  - Not shown: grey row with a border + grey "Not shown" pill.
+  - Not shown: grey row (no border, Dev 18 Dec) + grey "Not shown" pill.
     The whole ROW is the button ("I've done this").
   - Shown: white card with a border, the resume line word for word,
     then "Job post line" and "Not a match?" as small text links.
@@ -28,7 +28,7 @@ type RequirementCardProps = {
 // S5 (JPG 4a / 4e): the card being answered gets a green border and a note under its name.
 function OpenNote({ open }: { open?: { editing: boolean } | null }) {
   if (!open) return null;
-  return <p className="mt-1 text-sm leading-5 text-success">{open.editing ? GAP_BOARD.editing : GAP_BOARD.answering}</p>;
+  return <p className="mt-1 text-sm leading-5 text-success-strong">{open.editing ? GAP_BOARD.editing : GAP_BOARD.answering}</p>;
 }
 const OPEN_LOOK = "border border-shown bg-highlight";
 
@@ -115,7 +115,7 @@ export default function RequirementCard({ card, onWrong, onOpen, open }: Require
           onClick={openGap}
           aria-label={CARD.doneThis(card.requirement)}
           className={`flex w-full items-center justify-between gap-3 rounded-xl px-4 py-3 text-left ${
-            open ? OPEN_LOOK : "border border-default bg-subtle hover:border-secondary/40"
+            open ? OPEN_LOOK : "border border-transparent bg-subtle hover:bg-default/40"
           }`}
         >
           {/* span, not h3: a button may not hold a heading */}
@@ -123,11 +123,12 @@ export default function RequirementCard({ card, onWrong, onOpen, open }: Require
             <span id={titleId} className="block text-base leading-6 text-primary">
               {card.requirement}
             </span>
-            {open && <span className="mt-1 block text-sm leading-5 text-success">{open.editing ? GAP_BOARD.editing : GAP_BOARD.answering}</span>}
+            {open && <span className="mt-1 block text-sm leading-5 text-success-strong">{open.editing ? GAP_BOARD.editing : GAP_BOARD.answering}</span>}
           </span>
           <span className="flex shrink-0 items-center gap-2">
             {card.mustHave && <MustHavePill />}
-            <span className="rounded bg-default/40 px-2 py-0.5 text-xs leading-5 text-secondary">{CARD.notShownPill}</span>
+            {/* On the green "being answered" look the grey text is too faint: dark text there (Dev 18 Dec, 4.5:1) */}
+            <span className={`rounded bg-default/40 px-2 py-0.5 text-xs leading-5 ${open ? "text-primary" : "text-secondary"}`}>{CARD.notShownPill}</span>
           </span>
         </button>
         <div className="px-4">

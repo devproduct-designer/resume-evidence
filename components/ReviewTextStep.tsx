@@ -99,7 +99,7 @@ export default function ReviewTextStep({
         disabled={reading}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? "pdf-text-error" : undefined}
-        className={`mt-3 block h-[170px] w-full resize-none rounded-lg border bg-surface px-2.5 py-3 font-mono text-[11px] leading-[14px] text-primary disabled:text-secondary ${
+        className={`mt-3 block h-[170px] w-full resize-none rounded-lg border bg-surface px-3 py-3 font-mono text-[11px] leading-[14px] text-primary disabled:text-secondary ${
           error ? "border-error" : "border-default"
         }`}
       />
@@ -109,7 +109,7 @@ export default function ReviewTextStep({
       </div>
       <FieldError id="pdf-text-error" message={error} />
 
-      <div className="mt-4 flex items-center justify-end gap-5">
+      <div className="mt-4 flex items-center justify-end gap-2 sm:gap-5">
         <PdfPickButton label={hasPdf ? "Upload a different PDF" : "Upload a PDF"} onFile={onFile} />
         <Button onClick={handleConfirm} disabled={reading}>
           Looks good, check

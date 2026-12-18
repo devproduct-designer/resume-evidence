@@ -12,7 +12,7 @@ export default function DemoModeStrip() {
   if (isLive()) return null;
   return (
     <div className="border-b border-default bg-subtle px-4 py-1.5 text-center">
-      <p className="text-sm leading-5 text-secondary">{DEMO_MODE_TEXT}</p>
+      <p className="text-balance text-sm leading-5 text-secondary">{DEMO_MODE_TEXT}</p>
     </div>
   );
 }

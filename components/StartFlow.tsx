@@ -336,10 +336,8 @@ export default function StartFlow() {
         {screen === "s6" && results ? (
           <ReadyStep
             cards={results.cards}
-            placement={placement}
             headingRef={headingRef}
             onCardsChange={(cards) => setResults({ ...results, cards })}
-            onPlacement={setPlacement}
             onBack={() => goTo("s4")}
             onNext={() => goTo("s7")}
           />
@@ -349,6 +347,7 @@ export default function StartFlow() {
             places={{ roles: results.roles, projects: results.projects }}
             resumeText={checkedText}
             placement={placement}
+            onPlacement={setPlacement}
             headingRef={headingRef}
             quietDownload={!feedbackSeen}
             onBack={() => goTo("s6")}
@@ -381,7 +380,7 @@ export default function StartFlow() {
                 <div aria-hidden="true" className="min-h-12 grow-303" />
               </>
             ) : (
-              <div className="mt-10 flex flex-col gap-4 pb-16 sm:mt-[42px]">
+              <div className="mt-6 flex flex-col gap-4 pb-12 sm:mt-[42px] sm:pb-16">
                 <JobPostChip title={jobPostTitle(jobPost)} onChange={handleChangeJobPost} />
                 <ResumeStep
                   value={resumeText}
@@ -397,13 +396,13 @@ export default function StartFlow() {
           </div>
         ) : (
           // S2 and S3: chip on the right, conversation column on the left (Figma 2a–3c).
-          <div className="mx-auto w-full max-w-[820px] px-4 pb-16 pt-[35px]">
+          <div className="mx-auto w-full max-w-[820px] px-4 pb-12 pt-6 sm:pb-16 sm:pt-[35px]">
             <FlowChip
               resumeLabel={screen === "s3" ? resumeLabel : (pdfName ?? resumeLabel)}
               onEdit={handleEdit}
             />
 
-            <div className="mt-20">
+            <div className="mt-6 sm:mt-20">
               {screen === "s2-reading" && (
                 <section>
                   <h1

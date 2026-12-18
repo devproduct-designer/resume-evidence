@@ -37,7 +37,7 @@ export function BlockerFlags({ blockers }: { blockers: Blocker[] }) {
         const words = blockerWords(b);
         const end = /[.!?]$/.test(words) ? "" : "."; // no double full stop
         return (
-          <li key={i} className="rounded-xl bg-blocker-soft px-4 py-3 text-sm leading-5 text-error">
+          <li key={i} className="rounded-xl bg-blocker-soft px-4 py-3 text-sm leading-5 text-error-strong">
             <strong className="font-medium">{BOARD.blockerPrefix}</strong> {BOARD.blockerKind[b.kind]} — {words}
             {end}
           </li>
@@ -117,7 +117,7 @@ export default function ResultsBoard({
   return (
     <div className="flex flex-col gap-5">
       {showFieldNote && <FieldNote />}
-      <SummaryCard counts={counts} nextStep={nextStep} />
+      <SummaryCard headingLevel="h1" counts={counts} nextStep={nextStep} />
       <BlockerFlags blockers={blockers} />
 
       {/* JPG 4b: when everything is shown, only the Shown section */}

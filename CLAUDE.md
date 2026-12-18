@@ -70,9 +70,9 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - Every error keeps the job post and resume the user already entered.
 
 ## Building the resume (S6–S8)
-- `lib/resume/build.ts` builds the final text in the browser: the text checked in S2 (contacts included) + each added line under its role / project, at the top or end ("Where should new lines go?", asked once in S6). The role's own bullet sign is used. 0 lines → the exact same text.
+- `lib/resume/build.ts` builds the final text in the browser: the text checked in S2 (contacts included) + each added line under its role / project, at the top or end of the role (the "New lines on top" switch on S7, on by default; the preview updates at once). The role's own bullet sign is used. 0 lines → the exact same text.
 - S6 lists every new line (related in blue) with "Change" (same checks as a user's own edit). "Back to gaps" returns to the same chat (S4/S5 stays mounted, hidden).
-- S7: preview with highlights ("Highlight new lines" turns them off). Copy text and the PDF never have highlights or NEW tags.
+- S7: preview with highlights (colour bar + light background, NEW at the end of the line). "Highlight new lines" (desktop only; always on on mobile) turns them off. Copy text and the PDF never have highlights or NEW tags.
 - PDF: `lib/resume/pdf.ts`, jsPDF + Noto Sans (`public/fonts`, OFL), both loaded only on click. Made in the browser, never sent anywhere. Real selectable text, A4, one column. File name from the person's name. The test reads it back with pdf.js.
 - S8: feedback popup after the first download only, once per visit (Start over doesn't reset it). Never blocks: Skip / Esc closes. 1–5 required; comment and email optional. Nothing is saved yet: TODO(19 Dec) with the anonymous counts.
 - "Check another job post" keeps the checked resume and starts again at the job post.
@@ -96,6 +96,7 @@ Login, stored resumes, Word export, job-suggestion emails, a proactive "job watc
 ## Design tokens (use these, not raw hex)
 - bg/page #FFFCF9 · bg/surface #FFFFFF · bg/subtle #F9F9F9 · bg/highlight #85B7A1 at 20%
 - text/primary #211F1E · text/secondary #6B6E7D · text/success #15803D · text/error #DC2626
+- text/error-strong #B91C1C (red text on bg/blocker, 5.87:1) · text/success-strong #166534 (green text on the bg/highlight wash, 6.18:1). text/error and text/success are just under 4.5:1 on those tinted backgrounds.
 - border/default #D5D6DF · border/highlight #85B7A1 at 30%
 - action/primary #211F1E (black: chat actions) · action/confirm #16A34A (green: finishing actions only — Build your resume, Download PDF)
 - status/shown #16A34A · status/shown-accent #0FB96F · status/needs-input #C0A400 · status/not-shown #6B6E7D · status/related-work #2A5AC1 · status/blocker #DC2626

@@ -17,7 +17,7 @@ export default function ProgressBar({ step, totalSteps }: ProgressBarProps) {
       className="h-2 w-full overflow-hidden rounded-full bg-highlight"
     >
       <div
-        className="h-full rounded-full bg-shown-accent transition-[width] duration-300"
+        className="h-full rounded-full bg-shown-accent transition-[width] duration-300 motion-reduce:transition-none"
         style={{ width: `${percent}%` }}
       />
     </div>

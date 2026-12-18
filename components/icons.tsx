@@ -128,20 +128,20 @@ export function RetryIcon({ className }: IconProps) {
   );
 }
 
-// Tick (S6 list of new lines, S8 "PDF downloaded")
+// Tick from Figma 6a: a bold, filled tick (thick short stroke, long stroke that tapers).
+// The same tick everywhere: S3 finished steps, S6 new lines, S8 "PDF downloaded".
 export function CheckIcon({ className }: IconProps) {
   return (
     <svg
       viewBox="0 0 24 24"
-      fill="none"
+      fill="currentColor"
       stroke="currentColor"
-      strokeWidth="2.4"
-      strokeLinecap="round"
+      strokeWidth="1"
       strokeLinejoin="round"
       className={className}
       aria-hidden="true"
     >
-      <path d="M4 12.5l5 5L20 6.5" />
+      <path d="M2.5 12.2 6.3 10.1 9.9 14.6 20.6 4.2 21.6 5.3 10.3 19.8Z" />
     </svg>
   );
 }
