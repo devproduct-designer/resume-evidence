@@ -47,6 +47,7 @@
   --duration-enter: 250ms; /* step, line or card appearing */
   --duration-loop: 1.6s; /* pulse + shimmer while a step runs (a loop, not a change) */
   --duration-draw: 1s; /* S5 drafting loader: green line draws left to right (a loop) */
+  --duration-sheet: 250ms; /* S8 mobile sheet sliding up (Dev 18 Dec) */
   --duration-panel: 200ms; /* S7 preview, S8 popup and thank-you card appearing (Dev D4: ≤200ms) */
   --delay-next-step: 150ms; /* next step appears just after the ✓ (keep in sync with STEP_ENTER_DELAY_MS) */
 }
@@ -90,6 +91,14 @@
   /* Font: Geist (loaded in app/layout.tsx) */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/*
+  Always keep room for the scrollbar (Dev 18 Dec). Some screens scroll and some
+  don't; without this, centred content jumped ~7px sideways between screens.
+*/
+html {
+  scrollbar-gutter: stable;
 }
 
 body {
@@ -195,6 +204,15 @@ textarea::-webkit-scrollbar-button {
   .enter-panel {
     animation: enter-panel var(--duration-panel) var(--ease-out) both;
   }
+  /* S8 popup: desktop = the same fade + 8px rise; mobile = slides up from the bottom (Dev 18 Dec) */
+  .enter-sheet {
+    animation: enter-panel var(--duration-panel) var(--ease-out) both;
+  }
+  @media (max-width: 639.98px) {
+    .enter-sheet {
+      animation: sheet-up var(--duration-sheet) var(--ease-out) both;
+    }
+  }
   /* S8 thank-you card: fade only (Dev D4) */
   .fade-in {
     animation: fade-in var(--duration-panel) var(--ease-out) both;
@@ -238,6 +256,11 @@ textarea::-webkit-scrollbar-button {
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
   }
 }
 @keyframes fade-in {

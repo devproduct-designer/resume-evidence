@@ -44,9 +44,10 @@ export default function UnreadablePdfStep({
         <BotLine className="mt-4">I couldn&apos;t read any text from this PDF</BotLine>
       </div>
 
-      {/* -mx-3: the card's border sits 12px outside the text column, as in Figma */}
-      <div className="-mx-3 mt-2 rounded-xl border border-default bg-surface p-3">
-        <p id="unreadable-why" className="flex gap-2 text-base text-primary">
+      {/* Desktop: -mx-3, the card's border sits 12px outside the text column, as in Figma.
+          Mobile: inside the column, so both sides have the same 16px page margin (Dev 18 Dec). */}
+      <div className="mt-2 rounded-xl border border-default bg-surface p-3 sm:-mx-3">
+        <p id="unreadable-why" className="flex gap-2 text-[15px] text-primary sm:text-base">
           <QuestionIcon className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
           <span>Why: it looks like a scanned image or it&apos;s password-protected.</span>
         </p>

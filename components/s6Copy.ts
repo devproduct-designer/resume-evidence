@@ -23,9 +23,6 @@ export const READY = {
   editLabel: "Edit this line",
   cancel: "Cancel",
   saveLine: "Save line",
-  placeQuestion: "Where should new lines go?", // Dev's S6 decision (no JPG)
-  placeTop: "Top of the role",
-  placeEnd: "End of the role",
   backToGaps: "Back to gaps",
   seeUpdated: "See my updated resume",
   seeResume: "See my resume", // D3 #9: 0 lines added, nothing was updated
@@ -45,6 +42,7 @@ export const FINAL = {
   back: "Back to the summary", // mobile back arrow (M5), screen readers
   backLink: "Back", // desktop text link under the preview (Dev, not in JPG 7)
   previewLabel: "Preview of your resume",
+  newOnTop: "New lines on top", // Dev 18 Dec: one switch on S7 (on = top of the role, off = end)
 };
 
 // Toasts (CLAUDE.md fixed strings) and the two new error messages (Dev D5)

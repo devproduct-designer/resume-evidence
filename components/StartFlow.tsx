@@ -336,10 +336,8 @@ export default function StartFlow() {
         {screen === "s6" && results ? (
           <ReadyStep
             cards={results.cards}
-            placement={placement}
             headingRef={headingRef}
             onCardsChange={(cards) => setResults({ ...results, cards })}
-            onPlacement={setPlacement}
             onBack={() => goTo("s4")}
             onNext={() => goTo("s7")}
           />
@@ -349,6 +347,7 @@ export default function StartFlow() {
             places={{ roles: results.roles, projects: results.projects }}
             resumeText={checkedText}
             placement={placement}
+            onPlacement={setPlacement}
             headingRef={headingRef}
             quietDownload={!feedbackSeen}
             onBack={() => goTo("s6")}

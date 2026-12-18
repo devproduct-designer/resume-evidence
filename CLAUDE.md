@@ -70,9 +70,9 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - Every error keeps the job post and resume the user already entered.
 
 ## Building the resume (S6–S8)
-- `lib/resume/build.ts` builds the final text in the browser: the text checked in S2 (contacts included) + each added line under its role / project, at the top or end ("Where should new lines go?", asked once in S6). The role's own bullet sign is used. 0 lines → the exact same text.
+- `lib/resume/build.ts` builds the final text in the browser: the text checked in S2 (contacts included) + each added line under its role / project, at the top or end of the role (the "New lines on top" switch on S7, on by default; the preview updates at once). The role's own bullet sign is used. 0 lines → the exact same text.
 - S6 lists every new line (related in blue) with "Change" (same checks as a user's own edit). "Back to gaps" returns to the same chat (S4/S5 stays mounted, hidden).
-- S7: preview with highlights ("Highlight new lines" turns them off). Copy text and the PDF never have highlights or NEW tags.
+- S7: preview with highlights (colour bar + light background, NEW at the end of the line). "Highlight new lines" (desktop only; always on on mobile) turns them off. Copy text and the PDF never have highlights or NEW tags.
 - PDF: `lib/resume/pdf.ts`, jsPDF + Noto Sans (`public/fonts`, OFL), both loaded only on click. Made in the browser, never sent anywhere. Real selectable text, A4, one column. File name from the person's name. The test reads it back with pdf.js.
 - S8: feedback popup after the first download only, once per visit (Start over doesn't reset it). Never blocks: Skip / Esc closes. 1–5 required; comment and email optional. Nothing is saved yet: TODO(19 Dec) with the anonymous counts.
 - "Check another job post" keeps the checked resume and starts again at the job post.

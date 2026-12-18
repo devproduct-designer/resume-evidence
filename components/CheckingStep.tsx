@@ -8,7 +8,7 @@ import type { Blocker, Card, ErrorKind, Fit, Place, Requirement } from "@/lib/ai
 import BotLine from "./BotLine";
 import Button from "./Button";
 import Logo from "./Logo";
-import { QuestionIcon, RetryIcon, StopIcon } from "./icons";
+import { CheckIcon, QuestionIcon, RetryIcon, StopIcon } from "./icons";
 import {
   CHECKING_LABEL,
   CHECK_TIMEOUT_MS,
@@ -525,7 +525,7 @@ export default function CheckingStep({
                 className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center"
               >
                 {done ? (
-                  <span className="tick-pop text-success">✓</span>
+                  <CheckIcon className="tick-pop h-4 w-4 text-shown-accent" />
                 ) : (
                   <span className="text-needs-input">→</span>
                 )}
