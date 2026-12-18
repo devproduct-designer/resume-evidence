@@ -42,6 +42,7 @@ type ResultsStepProps = {
   onEdit: () => void; // pencil on the chip
   onStartOver: () => void; // 4c "Try another post": the same Start over question
   onBuild: () => void; // "Build your resume" / "I'm done, build my resume" → S6
+  onNewCheck: () => void; // the check expired: run a new check with the same job post and resume
 };
 
 export default function ResultsStep({
@@ -57,6 +58,7 @@ export default function ResultsStep({
   onEdit,
   onStartOver,
   onBuild,
+  onNewCheck,
 }: ResultsStepProps) {
   const isDesktop = useIsDesktop();
   const counts = countStatuses(cards); // every number on this screen comes from here
@@ -91,7 +93,7 @@ export default function ResultsStep({
   }
 
   // S5: the gap loop. It changes cards only through onCardsChange, so every count stays in step.
-  const loop = useGapLoop({ cards, onCardsChange, mock, checkId, showToast });
+  const loop = useGapLoop({ cards, onCardsChange, mock, checkId, showToast, onNewCheck });
   const allDone = loop.active?.kind === "all_done";
   const showBar = !isDesktop && loop.started; // mobile sticky bar (JPG M4)
 

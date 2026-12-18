@@ -107,6 +107,7 @@ export type MatchResult = { cards: Card[]; fit: Fit; roles: Place[]; projects: P
 //   demo_only     own input while the app runs in demo (mock) mode
 //   check_invalid stage 2 / gap chat without a valid check of this browser
 //   gap_limit     30 gap-chat AI requests in this check
+//   check_expired the check ID is unknown (2h unused, or given back): start a new check
 export type ErrorKind =
   | "busy"
   | "timeout"
@@ -118,7 +119,8 @@ export type ErrorKind =
   | "limit_global"
   | "demo_only"
   | "check_invalid"
-  | "gap_limit";
+  | "gap_limit"
+  | "check_expired";
 export const ERROR_KINDS: readonly ErrorKind[] = [
   "busy",
   "timeout",
@@ -131,4 +133,5 @@ export const ERROR_KINDS: readonly ErrorKind[] = [
   "demo_only",
   "check_invalid",
   "gap_limit",
+  "check_expired",
 ];

@@ -94,6 +94,13 @@ export const LIMIT_COPY = {
   button: "Try a sample",
 };
 
+// NEW state (Dev designs it later): the check ID expired (2h unused) or was given back.
+// "Start a new check" keeps the job post and resume and runs a new, counted check.
+export const CHECK_EXPIRED_COPY = {
+  message: "This check has expired. Start a new check to continue.",
+  button: "Start a new check",
+};
+
 /*
   REAL rules (keep these after the AI is wired):
   - Each step stays on screen at least this long, so people can read it.

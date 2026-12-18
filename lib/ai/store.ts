@@ -107,24 +107,43 @@ let localStore: Store | null = null;
 let testStore: Store | null | undefined;
 
 /*
+  On Vercel without the 2 Upstash settings: there is NO database (never the
+  pretend one, which would forget every count on each restart). Limits are
+  "down" with the reason "not_configured", and checks fail open.
+*/
+export function notConfigured(): boolean {
+  return testStore === undefined && !settings() && Boolean(process.env.VERCEL);
+}
+
+// "LIMITS_NOT_CONFIGURED" is logged once per server process, not on every check.
+let notConfiguredLogged = false;
+export function logNotConfigured() {
+  if (notConfiguredLogged) return;
+  notConfiguredLogged = true;
+  console.warn("LIMITS_NOT_CONFIGURED");
+}
+
+/*
   Which store to use:
   - tests: the fake one
   - the 2 settings are there: Upstash
-  - on Vercel without them: none → limits are "down" (fail open, logged)
-  - your laptop without them: the in-memory copy
+  - on Vercel without them: none (see notConfigured)
+  - your laptop without them: the in-memory copy (laptop and tests only)
 */
 export function getStore(): Store | null {
   if (testStore !== undefined) return testStore;
   const s = settings();
   if (s) return upstash(s.url, s.token);
-  if (process.env.VERCEL) return null;
+  if (process.env.VERCEL) return null; // never the pretend database on Vercel
   localStore ??= memoryStore();
   return localStore;
 }
 
 // Tests only: use this store (null = "Redis is down"). undefined = back to normal.
+// Also lets the "not configured" line be logged again.
 export function setStoreForTests(store: Store | null | undefined) {
   testStore = store;
+  notConfiguredLogged = false;
 }
 
 // Any store call, with the 1.5s limit. Throws if Redis is slow or fails.

@@ -356,6 +356,7 @@ export default function StartFlow() {
               onEdit={handleEdit}
               onStartOver={() => setStartOverOpen(true)}
               onBuild={handleBuild}
+              onNewCheck={() => startChecking(checkedText, resumeLabel)}
             />
           </div>
         )}

@@ -6,6 +6,7 @@ import BotLine from "./BotLine";
 import Button from "./Button";
 import FieldError from "./FieldError";
 import { QuestionIcon, StopIcon } from "./icons";
+import { CHECK_EXPIRED_COPY } from "./s2s3Copy";
 import { GAP } from "./s5Copy";
 import { answeredBodies, formLabel, questionsFor, type ActiveGap, type EntryBody, type FormPath, type GapLoop } from "./useGapLoop";
 
@@ -241,7 +242,21 @@ function AnswerForm({ loop, gap, path, places }: { loop: GapLoop; gap: ActiveGap
     </fieldset>
   );
 
-  const button = (
+  /*
+    The check expired: NEW state (Dev designs it later). The answers stay in the
+    boxes; instead of "Draft line" the person can start a new check with the same
+    job post and resume (a new, counted check).
+  */
+  const button = step?.expired ? (
+    <div className="mt-4">
+      <div role="alert">
+        <BotLine>{CHECK_EXPIRED_COPY.message}</BotLine>
+      </div>
+      <div className="mt-3 flex lg:justify-end">
+        <Button onClick={loop.newCheck}>{CHECK_EXPIRED_COPY.button}</Button>
+      </div>
+    </div>
+  ) : (
     <div className="mt-4 flex lg:justify-end">
       <Button onClick={send}>{path === "used" ? GAP.draftLine : path === "similar" ? GAP.relatedDraft : GAP.send}</Button>
     </div>

@@ -4,14 +4,14 @@ import { isSampleJobPost, isSampleResume as isRawSampleResume, sameText, SAMPLE_
 import { hideContactDetails } from "@/components/s2s3Copy";
 import { isLive } from "./mode";
 import { AiError } from "./run";
-import { getStore, withTimeout, type Store } from "./store";
+import { getStore, logNotConfigured, notConfigured, withTimeout, type Store } from "./store";
 
 // ---------- Numbers (Dev, 18 Dec) ----------
 export const DEVICE_DAILY_LIMIT = 5; // live checks per browser per day
 export const GLOBAL_DAILY_LIMIT = 40; // live checks per day, everyone together
 export const GAP_CALLS_PER_CHECK = 30; // gap-chat AI requests per check (questions = 1, one draft = 1)
 const DAY_COUNT_TTL = 48 * 3600; // day counters delete themselves after 48h
-const CHECK_TTL = 2 * 3600; // a check ID is valid for 2h
+const CHECK_TTL = 2 * 3600; // a check ID is valid for 2h after its last use (sliding)
 const DAYS_TTL = 90 * 24 * 3600; // "which days did this browser come" lives 90 days
 
 // ---------- The browser's random ID (cookie) ----------
@@ -81,8 +81,10 @@ export function limitsOff(): boolean {
 }
 
 // Redis failed or was slow: the check runs anyway, without counting (fail open).
-// One log line, no user data.
+// One log line, no user data. On Vercel without the Upstash settings the line
+// is LIMITS_NOT_CONFIGURED instead (logged once).
 function storeDown() {
+  if (notConfigured()) return logNotConfigured();
   console.warn("LIMITS_DB_DOWN");
 }
 
@@ -186,7 +188,11 @@ async function countReturning(store: Store, deviceId: string, day: string) {
 // ---------- Using a check (stage 2, gap chat) ----------
 
 /*
-  The check must exist and belong to this browser. Otherwise → 403 (check_invalid).
+  The check must exist and belong to this browser:
+  - no ID, a made-up shape, or another browser's check → 403 check_invalid
+  - a real-looking ID that Redis doesn't know (expired after 2h unused, or
+    given back after an error) → 403 check_expired: "Start a new check"
+  Every valid use resets the 2h (sliding expiry), so an active chat never expires.
   This closes the back door: no AI work without a check that stage 1 counted.
   Redis down: fail open, the mode comes from the ID's first letter.
   LIMITS_OFF (laptop only, for evals): a missing check ID is allowed.
@@ -211,7 +217,15 @@ export async function verifyCheck(checkId: string | undefined, deviceId: string)
     return { mode: fromId };
   }
   const record = parseRecord(raw);
-  if (!record || record.d !== deviceId) throw new AiError("check_invalid");
+  if (!record) throw new AiError("check_expired");
+  if (record.d !== deviceId) throw new AiError("check_invalid");
+  // Sliding expiry: 2 more hours from now (the gap counter keeps the same life).
+  try {
+    await withTimeout(store.expire(keys.check(checkId), CHECK_TTL));
+    await withTimeout(store.expire(keys.gapCalls(checkId), CHECK_TTL));
+  } catch {
+    storeDown(); // the check is valid; only the extra time failed
+  }
   return { mode: record.m };
 }
 
@@ -273,14 +287,20 @@ export async function refundCheck(checkId: string | undefined) {
 
 // ---------- Health ----------
 
-// One cheap PING. "ok" or "down". No counts, no user data.
-export async function limitsHealth(): Promise<"ok" | "down"> {
+// One cheap PING. No counts, no user data.
+// On Vercel without the Upstash settings: down, with the reason "not_configured".
+export type LimitsHealth = { limits: "ok" } | { limits: "down"; reason?: "not_configured" };
+export async function limitsHealth(): Promise<LimitsHealth> {
+  if (notConfigured()) {
+    logNotConfigured();
+    return { limits: "down", reason: "not_configured" };
+  }
   const store = getStore();
-  if (!store) return "down";
+  if (!store) return { limits: "down" };
   try {
     await withTimeout(store.ping());
-    return "ok";
+    return { limits: "ok" };
   } catch {
-    return "down";
+    return { limits: "down" };
   }
 }

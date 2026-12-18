@@ -20,6 +20,7 @@ const STATUS: Record<ErrorKind, number> = {
   demo_only: 403,
   check_invalid: 403,
   gap_limit: 429,
+  check_expired: 403,
 };
 
 export function errorResponse(error: unknown): Response {

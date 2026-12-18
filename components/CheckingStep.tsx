@@ -19,6 +19,7 @@ import {
   TYPE_MS_PER_LETTER,
   JOB_POST_TOO_LONG,
   LIMIT_COPY,
+  CHECK_EXPIRED_COPY,
   RESUME_TOO_LONG,
   S2_ERRORS,
   X1_COPY,
@@ -509,6 +510,21 @@ export default function CheckingStep({
         {/* retryRef: the screen's main button gets focus when it appears */}
         <Button ref={retryRef} onClick={onTrySample} className="mt-4">
           {LIMIT_COPY.button}
+        </Button>
+      </section>
+    );
+  }
+
+  // ---------- The check expired (stage 2 came too late) ----------
+  // NEW state, simple for now. "Start a new check": same job post and resume, a new counted check.
+  if (error === "check_expired") {
+    return (
+      <section className="w-full max-w-[480px]">
+        <h1 ref={headingRef} tabIndex={-1} className="text-base text-primary focus:outline-none">
+          {CHECK_EXPIRED_COPY.message}
+        </h1>
+        <Button ref={retryRef} onClick={handleRetry} className="mt-4">
+          {CHECK_EXPIRED_COPY.button}
         </Button>
       </section>
     );

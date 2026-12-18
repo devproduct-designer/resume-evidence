@@ -19,7 +19,7 @@ import {
 } from "./checks";
 import * as fixtures from "./fixtures";
 import { AiError } from "./run";
-import { memoryStore, setStoreForTests, type Store } from "./store";
+import { getStore, memoryStore, setStoreForTests, type Store } from "./store";
 
 // The pretend AI: every "live" call answers at once with the saved answers.
 // Same path the routes import ("@/lib/ai/run"), so their calls come here.
@@ -110,7 +110,7 @@ describe("giving a check back when our side fails", () => {
     await refundCheck(checkId);
     await refundCheck(checkId); // a second time changes nothing
     expect([await deviceCount(DEV_A), await globalCount()]).toEqual([0, 0]);
-    expect(await kind(verifyCheck(checkId, DEV_A))).toBe("check_invalid");
+    expect(await kind(verifyCheck(checkId, DEV_A))).toBe("check_expired"); // "Start a new check"
   });
 
   it("route: the AI fails → the check is given back", async () => {
@@ -123,11 +123,11 @@ describe("giving a check back when our side fails", () => {
 });
 
 describe("check ID: stage 2 and the gap chat need one, from the same browser", () => {
-  it("missing, made up, or from another browser → check_invalid", async () => {
+  it("missing, made up, or from another browser → check_invalid; unknown → check_expired", async () => {
     const { checkId } = await startCheck(DEV_A, "live", clock);
     expect(await kind(verifyCheck(undefined, DEV_A))).toBe("check_invalid");
     expect(await kind(verifyCheck("l_not-a-real-id", DEV_A))).toBe("check_invalid");
-    expect(await kind(verifyCheck("l_" + crypto.randomUUID(), DEV_A))).toBe("check_invalid"); // well formed, never started
+    expect(await kind(verifyCheck("l_" + crypto.randomUUID(), DEV_A))).toBe("check_expired"); // well formed, unknown
     expect(await kind(verifyCheck(checkId, DEV_B))).toBe("check_invalid");
     expect(await verifyCheck(checkId, DEV_A)).toEqual({ mode: "live" });
   });
@@ -144,6 +144,73 @@ describe("check ID: stage 2 and the gap chat need one, from the same browser", (
     const first = await (await stage1(SAMPLE_JOB_POST, true, DEV_A)).json();
     const res = await route(matchPOST, { resume: SAMPLE_RESUME, requirements: first.requirements, checkId: first.checkId }, DEV_B);
     expect(res.status).toBe(403);
+  });
+});
+
+describe("check ID expiry: 2h after its last use (sliding)", () => {
+  const HOUR = 3600 * 1000;
+  it("every valid use resets the 2h; 2h without use → check_expired", async () => {
+    const { checkId } = await startCheck(DEV_A, "live", clock);
+    clock += 1.9 * HOUR;
+    expect(await verifyCheck(checkId, DEV_A)).toEqual({ mode: "live" }); // used: 2h again from here
+    clock += 1.9 * HOUR; // 3h48 after the start, but only 1h54 after the last use
+    expect(await verifyCheck(checkId, DEV_A)).toEqual({ mode: "live" });
+    clock += 2 * HOUR + 1000; // 2h without use
+    expect(await kind(verifyCheck(checkId, DEV_A))).toBe("check_expired");
+  });
+
+  it("another browser's use doesn't keep it alive (and stays check_invalid)", async () => {
+    const { checkId } = await startCheck(DEV_A, "live", clock);
+    clock += 1.9 * HOUR;
+    expect(await kind(verifyCheck(checkId, DEV_B))).toBe("check_invalid");
+    clock += 0.2 * HOUR;
+    expect(await kind(verifyCheck(checkId, DEV_A))).toBe("check_expired");
+  });
+
+  it("route: the gap chat after expiry answers 403 check_expired", async () => {
+    const first = await (await stage1(SAMPLE_JOB_POST, true, DEV_A)).json();
+    // The route uses the real clock, so the expiry is simulated by removing the check.
+    await store.del(`development:check:${first.checkId}`);
+    const res = await route(gapPOST, { step: "questions", requirement: "SQL", jobPostLine: "SQL", checkId: first.checkId }, DEV_A);
+    expect([res.status, (await res.json()).error]).toEqual([403, "check_expired"]);
+  });
+});
+
+describe("production never uses the pretend database", () => {
+  function onVercelWithoutUpstash() {
+    setStoreForTests(undefined); // the real choice, not a test store
+    vi.stubEnv("VERCEL", "1");
+    for (const name of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"]) vi.stubEnv(name, "");
+  }
+
+  it("on Vercel without the Upstash settings: no store at all", () => {
+    onVercelWithoutUpstash();
+    expect(getStore()).toBeNull();
+  });
+
+  it("on a laptop without them: the in-memory store", () => {
+    setStoreForTests(undefined);
+    for (const name of ["KV_REST_API_URL", "KV_REST_API_TOKEN", "UPSTASH_REDIS_REST_URL", "UPSTASH_REDIS_REST_TOKEN"]) vi.stubEnv(name, "");
+    expect(getStore()).not.toBeNull();
+  });
+
+  it("health says down / not_configured; checks fail open; LIMITS_NOT_CONFIGURED logged once", async () => {
+    onVercelWithoutUpstash();
+    expect(await (await healthGET(get())).json()).toEqual({ limits: "down", reason: "not_configured" });
+    const result = await startCheck(DEV_A, "live", clock);
+    expect(result.counted).toBe(false);
+    expect(await verifyCheck(result.checkId, DEV_A)).toEqual({ mode: "live" }); // stage 2 still works
+    await healthGET(get());
+    const lines = vi.mocked(console.warn).mock.calls.map((c) => c[0]);
+    expect(lines.filter((l) => l === "LIMITS_NOT_CONFIGURED")).toHaveLength(1);
+    expect(lines).not.toContain("LIMITS_DB_DOWN");
+  });
+
+  it("route: a live check on Vercel without Upstash still runs (uncounted)", async () => {
+    onVercelWithoutUpstash();
+    vi.stubEnv("AI_MODE", "live");
+    const res = await stage1(OWN_JOB_POST, false, DEV_A);
+    expect([res.status, (await res.json()).demo]).toEqual([200, false]);
   });
 });
 

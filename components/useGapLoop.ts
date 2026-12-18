@@ -38,7 +38,7 @@ export type FormPath = GapPath; // used = follow-ups, similar = similar work, ot
 export type GapStep =
   | { name: "loading" } // questions on their way
   | { name: "choice" } // the 4 quick replies
-  | { name: "form"; path: FormPath; values?: string[]; role?: string; error?: string }
+  | { name: "form"; path: FormPath; values?: string[]; role?: string; error?: string; expired?: boolean }
   | { name: "havent" } // "Have you done any similar work…?"
   | { name: "declined" } // "Okay, I won't add it…" + Continue
   | { name: "drafting"; path: FormPath; values: string[]; role: string }
@@ -107,9 +107,10 @@ type Options = {
   checkId: string; // this check's ID: every gap-chat request sends it
   mock: string;
   showToast: (message: string, action?: ToastData["action"]) => void;
+  onNewCheck: () => void; // "Start a new check" after the check expired: same job post and resume
 };
 
-export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast }: Options) {
+export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast, onNewCheck }: Options) {
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [active, setActive] = useState<Active | null>(null);
 
@@ -290,8 +291,14 @@ export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast }: O
       })
       .catch((failure) => {
         if (controller.signal.aborted) return;
+        const kind = failure instanceof CheckError ? failure.kind : null;
+        // The check expired (2h unused): the form shows "Start a new check" (answers kept).
+        if (kind === "check_expired") {
+          setStep(key, { name: "form", path, values, role, expired: true });
+          return;
+        }
         // 30 gap-chat requests used in this check: say so (answers kept). Else the usual message.
-        const error = failure instanceof CheckError && failure.kind === "gap_limit" ? GAP.errors.gapLimit : GAP.errors.draftFailed;
+        const error = kind === "gap_limit" ? GAP.errors.gapLimit : GAP.errors.draftFailed;
         setStep(key, { name: "form", path, values, role, error });
       });
   }
@@ -390,6 +397,7 @@ export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast }: O
     saveEdit,
     cancelEdit,
     checkpointContinue,
+    newCheck: onNewCheck,
   };
 }
 
