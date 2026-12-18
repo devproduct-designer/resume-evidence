@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type Ref } from "react";
 import { CheckError, fetchMatches, fetchRequirements } from "@/lib/ai/api";
 import { countStatuses, orderGaps } from "@/lib/ai/counts";
 import { MAX_JOB_POST_CHARS, MAX_RESUME_CHARS } from "@/lib/ai/limits";
-import { checkJobPost } from "./s1Copy";
+import { checkJobPost, isSampleResume } from "./s1Copy";
 import FieldError from "./FieldError";
 import type { Blocker, Card, ErrorKind, Fit, Place, Requirement } from "@/lib/ai/types";
 import BotLine from "./BotLine";
@@ -18,6 +18,8 @@ import {
   STEP_ENTER_DELAY_MS,
   TYPE_MS_PER_LETTER,
   JOB_POST_TOO_LONG,
+  LIMIT_COPY,
+  CHECK_EXPIRED_COPY,
   RESUME_TOO_LONG,
   S2_ERRORS,
   X1_COPY,
@@ -47,11 +49,14 @@ type CheckingStepProps = {
   onJobPostChange: (jobPost: string) => void; // the job post was shortened in place
   onResumeChange: (resumeText: string) => void; // the resume was shortened in place
   onDone: (results: CheckResults) => void; // every step has its ✓: show the results (S4)
+  onCheckMode?: (demo: boolean) => void; // stage 1 said: demo (the sample) or live
+  onTrySample: () => void; // limit / demo-only screen: put the sample in both boxes
 };
 
 // What S4 needs from the two stages.
 // roles / projects: places for new lines (S5 buttons, S6 placement). Checked resume text.
-export type CheckResults = { cards: Card[]; blockers: Blocker[]; fit: Fit; roles: Place[]; projects: Place[] };
+// checkId: this check's ID from stage 1; the gap chat sends it with every request.
+export type CheckResults = { cards: Card[]; blockers: Blocker[]; fit: Fit; roles: Place[]; projects: Place[]; checkId: string };
 
 // The last ✓ stays on screen this long before the results replace the steps.
 const RESULTS_PAUSE_MS = 600;
@@ -181,7 +186,11 @@ export default function CheckingStep({
   onJobPostChange,
   onResumeChange,
   onDone,
+  onCheckMode,
+  onTrySample,
 }: CheckingStepProps) {
+  // This check's ID (stage 1 answer). Stage 2 and the gap chat need it.
+  const [checkId, setCheckId] = useState<string | null>(null);
   // Results of the two real AI stages (null = not finished yet).
   const [requirements, setRequirements] = useState<Requirement[] | null>(null); // stage 1
   const [cards, setCards] = useState<Card[] | null>(null); // stage 2
@@ -270,9 +279,12 @@ export default function CheckingStep({
       },
       mockNow === "slow" ? MOCK_SLOW_TIMEOUT_MS : CHECK_TIMEOUT_MS,
     );
-    fetchRequirements(jobPost, mockNow, controller.signal)
+    // Only "the resume is the sample: yes/no" goes with stage 1, never the resume.
+    fetchRequirements(jobPost, isSampleResume(resumeText), mockNow, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
+        setCheckId(result.checkId);
+        onCheckMode?.(result.demo);
         setBlockers(result.blockers);
         setRequirements(result.requirements);
       })
@@ -284,6 +296,8 @@ export default function CheckingStep({
       clearTimeout(limit);
       controller.abort();
     };
+    // resumeText / onCheckMode: left out on purpose. Changing them never restarts stage 1.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attempt, stopped, error, hasRequirements, jobPostTooLong, resumeTooLong, jobPost, mockNow]);
 
   /*
@@ -297,7 +311,7 @@ export default function CheckingStep({
   */
   const hasCards = cards !== null;
   useEffect(() => {
-    if (stopped || error || hasCards || !matchingAllowed || !requirements) return;
+    if (stopped || error || hasCards || !matchingAllowed || !requirements || !checkId) return;
     const resumeToSend = contactChoice === "hide" ? hideContactDetails(resumeText) : resumeText;
     const controller = new AbortController();
     const limit = setTimeout(
@@ -307,7 +321,7 @@ export default function CheckingStep({
       },
       mockNow === "match-slow" ? MOCK_SLOW_TIMEOUT_MS : CHECK_TIMEOUT_MS,
     );
-    fetchMatches(resumeToSend, requirements, mockNow, controller.signal)
+    fetchMatches(resumeToSend, requirements, checkId, mockNow, controller.signal)
       .then((result) => {
         if (controller.signal.aborted) return;
         countStatuses(result.cards); // stops here if the numbers don't add up
@@ -325,7 +339,7 @@ export default function CheckingStep({
       clearTimeout(limit);
       controller.abort();
     };
-  }, [attempt, stopped, error, hasCards, matchingAllowed, requirements, contactChoice, resumeText, mockNow]);
+  }, [attempt, stopped, error, hasCards, matchingAllowed, requirements, checkId, contactChoice, resumeText, mockNow]);
 
   // Show the next ✓ once that step is really finished AND it has been on
   // screen for MIN_STEP_VISIBLE_MS. This is the only waiting we add.
@@ -343,10 +357,10 @@ export default function CheckingStep({
 
   // All steps done: after a short pause, hand the results to S4.
   useEffect(() => {
-    if (!allDone || !cards || !fit || stopped || error) return;
-    const timer = setTimeout(() => onDone({ cards, blockers, fit, ...places }), RESULTS_PAUSE_MS);
+    if (!allDone || !cards || !fit || !checkId || stopped || error) return;
+    const timer = setTimeout(() => onDone({ cards, blockers, fit, ...places, checkId }), RESULTS_PAUSE_MS);
     return () => clearTimeout(timer);
-  }, [allDone, cards, blockers, fit, places, stopped, error, onDone]);
+  }, [allDone, cards, blockers, fit, places, checkId, stopped, error, onDone]);
 
   // When an error screen appears ("took too long" or X1), focus its retry button.
   useEffect(() => {
@@ -390,6 +404,7 @@ export default function CheckingStep({
     setStopped(false);
     setError(null);
     setRequirements(null);
+    setCheckId(null); // a new check gets a new ID (and is counted again)
     setCards(null);
     setBlockers([]);
     setFit(null);
@@ -471,6 +486,47 @@ export default function CheckingStep({
             Try again
           </span>
         </div>
+      </section>
+    );
+  }
+
+  // ---------- Free-check limit, or own input in demo mode ----------
+  // NEW screen, simple for now (Dev designs it later). The job post and resume are
+  // kept; "Try a sample" puts the sample in both boxes and goes to the job post step.
+  const limitMessage =
+    error === "limit_device"
+      ? LIMIT_COPY.device
+      : error === "limit_global"
+        ? LIMIT_COPY.global
+        : error === "demo_only"
+          ? LIMIT_COPY.demoOnly
+          : null;
+  if (limitMessage) {
+    return (
+      <section className="w-full max-w-[480px]">
+        <h1 ref={headingRef} tabIndex={-1} className="text-base text-primary focus:outline-none">
+          {limitMessage}
+        </h1>
+        {/* retryRef: the screen's main button gets focus when it appears */}
+        <Button ref={retryRef} onClick={onTrySample} className="mt-4">
+          {LIMIT_COPY.button}
+        </Button>
+      </section>
+    );
+  }
+
+  // ---------- The check expired (stage 2 came too late) ----------
+  // NEW state, simple for now. "Start a new check": same job post and resume, a new counted check.
+  if (error === "check_expired") {
+    return (
+      <section className="w-full max-w-[480px]">
+        <h1 ref={headingRef} tabIndex={-1} className="text-base text-primary focus:outline-none">
+          {CHECK_EXPIRED_COPY.message}
+        </h1>
+        <p className="mt-1 text-sm text-secondary">{CHECK_EXPIRED_COPY.note}</p>
+        <Button ref={retryRef} onClick={handleRetry} className="mt-4">
+          {CHECK_EXPIRED_COPY.button}
+        </Button>
       </section>
     );
   }

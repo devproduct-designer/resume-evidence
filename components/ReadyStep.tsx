@@ -83,6 +83,22 @@ export default function ReadyStep({ cards, headingRef, onCardsChange, onBack, on
             </ul>
           )}
 
+          {/* Small legend (6b, 6c, no lines added): "Shown · Not answered · Not shown".
+              A colour square + the word, so it never relies on colour alone. */}
+          {!(n > 0 && !stoppedEarly) && (
+            <ul aria-label={READY.legendLabel} className="mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-secondary">
+              {(["shown", "related", "needsInput", "notShown"] as const)
+                .filter((k) => k !== "related" || counts.related > 0)
+                .map((k, i) => (
+                  <li key={k} className="flex items-center gap-1.5">
+                    {i > 0 && <span aria-hidden="true">·</span>}
+                    <span aria-hidden="true" className={`h-2.5 w-2.5 shrink-0 rounded-sm ${GROUP_DOT[k]}`} />
+                    {READY.shortLegend[k]}
+                  </li>
+                ))}
+            </ul>
+          )}
+
           {n === 0 && <p className="mt-4 text-sm text-secondary">{READY.unchangedNote(counts.shown, counts.total)}</p>}
 
           {n > 0 && (

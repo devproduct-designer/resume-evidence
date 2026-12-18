@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { CheckError, sendFeedback } from "@/lib/ai/api";
+import { EMAIL_PATTERN, FEEDBACK_COMMENT_MAX } from "@/lib/feedbackRules";
 import Button from "./Button";
 import FieldError from "./FieldError";
 import { CheckIcon, CloseIcon } from "./icons";
@@ -11,17 +13,20 @@ import { FEEDBACK } from "./s6Copy";
     Mobile (Dev 18 Dec): a bottom sheet that slides up over a dark backdrop;
     tapping the backdrop closes it, same as Skip.
   - 1–5 is required to Send; the comment and the email are optional.
-  - Nothing is saved yet (Dev). TODO(19 Dec): store the rating and comment with
-    the anonymous counts. Until then Send only shows the thank-you card.
+  - Send saves it (POST /api/feedback): rating, comment, email if given, date,
+    source (sample / own). The thank-you card shows ONLY after a real save.
+    3 today already → "Thanks, we've got your feedback for today." (nothing saved).
+    Saving failed → "Couldn't send your feedback. Try again." (everything kept).
+  - The download already happened before this opens: feedback never blocks it.
 */
 
 type FeedbackPopupProps = {
+  checkId: string; // only to tell "sample" from "own"; not saved
   onClose: () => void;
   onCheckAnother: () => void; // keeps the resume, asks for a new job post
 };
 
 const SCALE = [1, 2, 3, 4, 5] as const;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Native radio buttons drawn as the grey tiles of JPG 8a; the picked one turns black.
 // Shorter than before (Dev 18 Dec): 48px tiles on mobile, 56px on desktop.
@@ -29,8 +34,11 @@ const TILE =
   "flex h-12 cursor-pointer items-center justify-center rounded-lg bg-subtle text-base font-medium text-primary hover:bg-default/60 has-[input:checked]:bg-action has-[input:checked]:text-white has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-action sm:h-14 sm:text-lg";
 const BOX = "block w-full rounded-lg border bg-surface px-3 text-sm text-primary placeholder:text-secondary";
 
-export default function FeedbackPopup({ onClose, onCheckAnother }: FeedbackPopupProps) {
-  const [sent, setSent] = useState(false);
+export default function FeedbackPopup({ checkId, onClose, onCheckAnother }: FeedbackPopupProps) {
+  // null = the form; "thanks" = saved (8b); "limit" = 3 today already, nothing saved
+  const [sent, setSent] = useState<null | "thanks" | "limit">(null);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState("");
   const [email, setEmail] = useState("");
@@ -62,13 +70,21 @@ export default function FeedbackPopup({ onClose, onCheckAnother }: FeedbackPopup
   function send() {
     const next: typeof errors = {};
     if (rating === null) next.rating = FEEDBACK.errors.rating;
-    if (email.trim() && !EMAIL.test(email.trim())) next.email = FEEDBACK.errors.email;
+    if (email.trim() && !EMAIL_PATTERN.test(email.trim())) next.email = FEEDBACK.errors.email;
     setErrors(next);
     if (next.rating) return firstTileRef.current?.focus();
     if (next.email) return emailRef.current?.focus();
-    // TODO(19 Dec): store { rating, comment } with the anonymous counts (and the email only if given).
-    // Never log or keep the resume or the job post here.
-    setSent(true);
+    if (sending || rating === null) return;
+    // Only these 3 fields (+ the check ID for sample / own). Never the resume or the job post.
+    setSending(true);
+    setSendError(null);
+    sendFeedback({ rating, comment, email: email.trim() }, checkId, new AbortController().signal)
+      .then(() => setSent("thanks"))
+      .catch((failure) => {
+        if (failure instanceof CheckError && failure.kind === "feedback_limit") setSent("limit");
+        else setSendError(FEEDBACK.failed); // never pretend it was saved; the form keeps everything
+      })
+      .finally(() => setSending(false));
   }
 
   const shell =
@@ -96,9 +112,9 @@ export default function FeedbackPopup({ onClose, onCheckAnother }: FeedbackPopup
           <CloseIcon className="h-4 w-4" />
         </button>
         <h2 id="thanks-title" ref={headingRef} tabIndex={-1} className="pr-10 text-lg font-medium text-primary focus:outline-none">
-          {FEEDBACK.thanks}
+          {sent === "limit" ? FEEDBACK.limit : FEEDBACK.thanks}
         </h2>
-        <p className="mt-1 text-sm text-secondary">{FEEDBACK.thanksBody}</p>
+        {sent === "thanks" && <p className="mt-1 text-sm text-secondary">{FEEDBACK.thanksBody}</p>}
         <div className="mt-4 flex justify-end">
           <Button variant="outline" onClick={onCheckAnother} className="h-11 w-full sm:h-9 sm:w-auto">
             {FEEDBACK.checkAnother}
@@ -168,7 +184,7 @@ export default function FeedbackPopup({ onClose, onCheckAnother }: FeedbackPopup
         value={comment}
         onChange={(e) => setComment(e.target.value)}
         placeholder={FEEDBACK.commentPlaceholder}
-        maxLength={1000}
+        maxLength={FEEDBACK_COMMENT_MAX}
         className={`${BOX} mt-2 h-16 resize-none border-default py-2`}
       />
 
@@ -194,12 +210,15 @@ export default function FeedbackPopup({ onClose, onCheckAnother }: FeedbackPopup
 
       <p className="mt-3 text-sm text-secondary">{FEEDBACK.privacy}</p>
 
+      {/* Saving failed: say so, keep everything, Send tries again */}
+      <div role="alert">{sendError && <p className="mt-3 text-sm text-error">{sendError}</p>}</div>
+
       <div className="mt-4 grid grid-cols-2 gap-2">
         <Button variant="outline" onClick={close} className="h-11 sm:h-10">
           {FEEDBACK.skip}
         </Button>
-        <Button onClick={send} className="h-11 sm:h-10">
-          {FEEDBACK.send}
+        <Button onClick={send} aria-busy={sending || undefined} className="h-11 sm:h-10">
+          {sending ? FEEDBACK.sending : FEEDBACK.send}
         </Button>
       </div>
     </section>

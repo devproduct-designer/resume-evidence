@@ -35,12 +35,14 @@ type ResultsStepProps = {
   fit: Fit;
   places: Places; // the resume's roles and projects, for "Which role / project should this go under?"
   mock: string; // testing only: the ?mock= scenario, also for the gap loop
+  checkId: string; // this check's ID (stage 1): the gap chat sends it
   resumeLabel: string;
   headingRef?: Ref<HTMLElement>; // focus lands on the "Results" label on arrival
   onCardsChange: (cards: Card[]) => void;
   onEdit: () => void; // pencil on the chip
   onStartOver: () => void; // 4c "Try another post": the same Start over question
   onBuild: () => void; // "Build your resume" / "I'm done, build my resume" → S6
+  onNewCheck: () => void; // the check expired: run a new check with the same job post and resume
 };
 
 export default function ResultsStep({
@@ -49,14 +51,17 @@ export default function ResultsStep({
   fit,
   places,
   mock,
+  checkId,
   resumeLabel,
   headingRef,
   onCardsChange,
   onEdit,
   onStartOver,
   onBuild,
+  onNewCheck,
 }: ResultsStepProps) {
   const isDesktop = useIsDesktop();
+  const chatScrollRef = useRef<HTMLDivElement>(null); // desktop: the chat's own scroll box
   const counts = countStatuses(cards); // every number on this screen comes from here
   const groups = useMemo(() => groupCards(cards), [cards]);
   const gap = firstGap(cards);
@@ -89,7 +94,7 @@ export default function ResultsStep({
   }
 
   // S5: the gap loop. It changes cards only through onCardsChange, so every count stays in step.
-  const loop = useGapLoop({ cards, onCardsChange, mock, showToast });
+  const loop = useGapLoop({ cards, onCardsChange, mock, checkId, showToast, onNewCheck });
   const allDone = loop.active?.kind === "all_done";
   const showBar = !isDesktop && loop.started; // mobile sticky bar (JPG M4)
 
@@ -117,7 +122,7 @@ export default function ResultsStep({
     const card = cards.find((c) => c.id === id);
     if (!card || card.status !== "shown") return;
     onCardsChange(markWrong(cards, id));
-    sendEvent("wrong_match");
+    sendEvent("wrong_match", checkId);
     showToast(CARD.movedToNeedsInput);
     focusAfterMove.current = id;
   }
@@ -201,6 +206,14 @@ export default function ResultsStep({
     };
   }
 
+  /*
+    Where keyboard focus lands when the results load (Dev, 19 Dec): the question
+    card's main action ("Start with …", "Build your resume"), never the blocker flag.
+    No button to press (the gap loop already started): the "Results" label.
+  */
+  const primaryButton = !loop.started ? question?.buttons.find((b) => b.variant !== "outline") : undefined;
+  const focusOnAction = Boolean(primaryButton);
+
   const chat = (
     <div className="flex flex-col">
       <FlowChip resumeLabel={resumeLabel} onEdit={onEdit} />
@@ -216,7 +229,10 @@ export default function ResultsStep({
           "Your resume already shows 5 of 12" is the h1. Focus still lands here on arrival,
           at the start of the chat, so the Tab order stays the same. */}
       <p
-        ref={(el) => setRef(headingRef, el)}
+        // Focus lands here only when the question card has no button to press (see focusTarget)
+        ref={(el) => {
+          if (!focusOnAction) setRef(headingRef, el);
+        }}
         tabIndex={-1}
         className="mt-6 flex items-center gap-2 text-base text-secondary focus:outline-none lg:mt-20"
       >
@@ -239,12 +255,20 @@ export default function ResultsStep({
 
       {message && <p className="mt-4 text-base leading-6 text-primary">{message}</p>}
 
-      {blockers.map((b, i) => (
-        <p key={i} className="mt-4 text-base leading-6 text-primary">
-          <strong className="font-semibold">{CHAT.notePrefix}</strong>
-          {CHAT.note(blockerWords(b))}
-        </p>
-      ))}
+      {blockers.map((b, i) =>
+        // Location with its own words found ("On-site, Berlin"): one plain line.
+        // Anything else keeps "Note: the job post says …".
+        b.kind === "location" && b.detail ? (
+          <p key={i} className="mt-4 text-base leading-6 text-primary">
+            {CHAT.locationNote(b.detail.replace(/[.\s]+$/, ""))}
+          </p>
+        ) : (
+          <p key={i} className="mt-4 text-base leading-6 text-primary">
+            <strong className="font-semibold">{CHAT.notePrefix}</strong>
+            {CHAT.note(blockerWords(b))}
+          </p>
+        ),
+      )}
 
       {/* The question card (same look as the S3 privacy card) */}
       {question && (
@@ -253,18 +277,19 @@ export default function ResultsStep({
             <QuestionIcon className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
             <span>{question.text}</span>
           </p>
-          {/* Desktop: buttons on ONE line; a long "Start with …" shortens with "…".
+          {/* Desktop: buttons side by side; a long "Start with …" wraps to 2 lines,
+              never cut with "…" (Dev, 19 Dec).
               Mobile (Dev 18 Dec, nothing cut off): stacked full width, main action on top,
               44px tall, the full label (may wrap to 2 lines). The order is flipped in the
               code too, so the Tab order matches what you see. */}
-          <div className={isDesktop ? "mt-3 flex items-center justify-end gap-2" : "mt-3 flex flex-col gap-2"}>
+          <div className={isDesktop ? "mt-3 flex items-stretch justify-end gap-2" : "mt-3 flex flex-col gap-2"}>
             {(isDesktop ? question.buttons : [...question.buttons].reverse()).map((b) =>
               // Once the gap loop has started, this card is history: same look, no buttons (JPG 4a).
               loop.started ? (
                 <span
                   key={b.label}
                   aria-hidden="true"
-                  className={`inline-flex items-center rounded-lg text-sm ${isDesktop ? FIT_ONE_LINE : FULL_WIDTH} ${
+                  className={`inline-flex items-center rounded-lg text-sm ${isDesktop ? FIT_WRAP : FULL_WIDTH} ${
                     b.variant === "outline"
                       ? "shrink-0 border border-default bg-surface px-3 text-primary"
                       : b.variant === "confirm"
@@ -277,10 +302,12 @@ export default function ResultsStep({
               ) : (
                 <Button
                   key={b.label}
+                  // Results loaded: keyboard focus goes to the main action, not the flag or the label
+                  ref={b === primaryButton ? (el: HTMLButtonElement | null) => setRef(headingRef, el) : undefined}
                   variant={b.variant}
                   onClick={b.onClick}
                   aria-haspopup={b.onClick === onStartOver ? "dialog" : undefined}
-                  className={isDesktop ? `${FIT_ONE_LINE} ${b.variant === "outline" ? "shrink-0 px-3" : ""}` : FULL_WIDTH}
+                  className={isDesktop ? `${FIT_WRAP} ${b.variant === "outline" ? "shrink-0 px-3" : ""}` : FULL_WIDTH}
                 >
                   {b.label}
                 </Button>
@@ -291,7 +318,7 @@ export default function ResultsStep({
       )}
 
       {/* S5: the gap loop, under the first messages */}
-      <GapChat loop={loop} places={places} onBuild={onBuild} />
+      <GapChat loop={loop} places={places} onBuild={onBuild} scrollRef={isDesktop ? chatScrollRef : undefined} />
 
       {/* Mobile only, for now: "I'm done" as a text link (desktop has it in the header).
           Dev decides the final place after testing. Gone once every gap is done (JPG 5d). */}
@@ -321,9 +348,13 @@ export default function ResultsStep({
       />
 
       {isDesktop ? (
-        <div className="grid flex-1 grid-cols-2">
-          <div className="border-r border-default px-10 pb-16 pt-[30px]">{chat}</div>
-          <div className="bg-surface px-7 pb-16 pt-[30px]">
+        // Desktop (Dev, 19 Dec): chat and board scroll on their own, so the board
+        // stays where it is while the person answers. 5rem = the header.
+        <div className="grid h-[calc(100dvh-5rem)] min-h-[480px] grid-cols-2">
+          <div ref={chatScrollRef} className="min-h-0 overflow-y-auto border-r border-default px-10 pb-16 pt-[30px]">
+            {chat}
+          </div>
+          <div className="min-h-0 overflow-y-auto bg-surface px-7 pb-16 pt-[30px]">
             <ResultsBoard
               groups={groups}
               counts={counts}
@@ -388,6 +419,7 @@ function setRef<T>(ref: Ref<T> | undefined, el: T | null) {
   else if (ref) ref.current = el;
 }
 
-// The S4 question card's buttons: one line on desktop, stacked full width on mobile.
-const FIT_ONE_LINE = "h-9 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap";
+// The S4 question card's buttons: side by side on desktop, stacked full width on mobile.
+// Never cut: a long label wraps to a 2nd line (the button grows from 36px).
+const FIT_WRAP = "h-auto! min-h-9 min-w-0 whitespace-normal py-2 text-left leading-5";
 const FULL_WIDTH = "h-auto! min-h-11 w-full justify-center px-3 py-2 text-center leading-5";

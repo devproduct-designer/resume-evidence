@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchDraft, fetchGapQuestions } from "@/lib/ai/api";
+import { CheckError, fetchDraft, fetchGapQuestions, sendEvent } from "@/lib/ai/api";
 import { checkEditedLine } from "@/lib/ai/draftGuard";
 import { acceptLine, addedCounts, declineGap, gapPosition, isCheckpoint, nextGap, undoLine } from "@/lib/ai/gapLoop";
 import { fallbackQuestions } from "@/lib/ai/gapQuestions";
@@ -38,7 +38,7 @@ export type FormPath = GapPath; // used = follow-ups, similar = similar work, ot
 export type GapStep =
   | { name: "loading" } // questions on their way
   | { name: "choice" } // the 4 quick replies
-  | { name: "form"; path: FormPath; values?: string[]; role?: string; error?: string }
+  | { name: "form"; path: FormPath; values?: string[]; role?: string; error?: string; expired?: boolean }
   | { name: "havent" } // "Have you done any similar work…?"
   | { name: "declined" } // "Okay, I won't add it…" + Continue
   | { name: "drafting"; path: FormPath; values: string[]; role: string }
@@ -104,11 +104,13 @@ export function answeredBodies(gap: ActiveGap, path: FormPath, values: string[])
 type Options = {
   cards: Card[];
   onCardsChange: (cards: Card[]) => void;
+  checkId: string; // this check's ID: every gap-chat request sends it
   mock: string;
   showToast: (message: string, action?: ToastData["action"]) => void;
+  onNewCheck: () => void; // "Start a new check" after the check expired: same job post and resume
 };
 
-export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
+export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast, onNewCheck }: Options) {
   const [entries, setEntries] = useState<ChatEntry[]>([]);
   const [active, setActive] = useState<Active | null>(null);
 
@@ -133,16 +135,17 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
     (card: Card) => {
       let pending = questionCache.current.get(card.id);
       if (!pending) {
-        pending = fetchGapQuestions(card.requirement, card.jobPostLine, mock, new AbortController().signal)
+        pending = fetchGapQuestions(card.requirement, card.jobPostLine, checkId, mock, new AbortController().signal)
           .then((r) => r.questions)
           .catch(() => fallbackQuestions(card.requirement)); // never blocks the loop
         questionCache.current.set(card.id, pending);
       }
       return pending;
     },
-    [mock],
+    [mock, checkId],
   );
 
+  const firstFilledSent = useRef(false); // gap_filled_first: sent once per check (a new check = a new loop)
   const draftAbort = useRef<AbortController | null>(null);
   useEffect(() => () => draftAbort.current?.abort(), []); // leaving the screen stops a draft
 
@@ -262,7 +265,7 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
     draftAbort.current?.abort();
     const controller = new AbortController();
     draftAbort.current = controller;
-    fetchDraft(gap.requirement, path, qa, mock, controller.signal)
+    fetchDraft(gap.requirement, path, qa, checkId, mock, controller.signal)
       .then(({ result }) => {
         if (controller.signal.aborted) return;
         // The questions and the answer stay "open" (shown above the draft) until the line is
@@ -287,9 +290,17 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
           setStep(key, { ...base, line: result.line, leftOut: result.leftOut, status: result.status, needsEdit: false });
         }
       })
-      .catch(() => {
+      .catch((failure) => {
         if (controller.signal.aborted) return;
-        setStep(key, { name: "form", path, values, role, error: GAP.errors.draftFailed }); // answers kept
+        const kind = failure instanceof CheckError ? failure.kind : null;
+        // The check expired (2h unused): the form shows "Start a new check" (answers kept).
+        if (kind === "check_expired") {
+          setStep(key, { name: "form", path, values, role, expired: true });
+          return;
+        }
+        // 30 gap-chat requests used in this check: say so (answers kept). Else the usual message.
+        const error = kind === "gap_limit" ? GAP.errors.gapLimit : GAP.errors.draftFailed;
+        setStep(key, { name: "form", path, values, role, error });
       });
   }
 
@@ -310,6 +321,11 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
     onCardsChange(updated);
     push(...answeredBodies(gap, gap.step.path, gap.step.values), { kind: "line", line, answers: sources });
     markDone(gap);
+    // Anonymous count: the first line added in this check (the server counts it once per check).
+    if (!firstFilledSent.current) {
+      firstFilledSent.current = true;
+      sendEvent("gap_filled_first", checkId);
+    }
 
     // Toast "Line added · Undo": the line goes, the card goes back where it was.
     const { cardId, origin } = gap;
@@ -387,6 +403,7 @@ export function useGapLoop({ cards, onCardsChange, mock, showToast }: Options) {
     saveEdit,
     cancelEdit,
     checkpointContinue,
+    newCheck: onNewCheck,
   };
 }
 

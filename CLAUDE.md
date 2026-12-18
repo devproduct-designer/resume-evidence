@@ -12,7 +12,7 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - Never add a skill, tool, number, outcome or job title the user did not write or say. Every word in a drafted line must come from the user's answers; only small joining words ("and", "for", "in") may be added.
 - No level inflation: "led", "owned", "managed a team" only if the user used those words.
 - No match score or percentage. Use "shown", never "proven".
-- Never promise "ATS pass" or shortlisting. "ATS-friendly format" is fine.
+- Never promise "ATS pass" or shortlisting, and never show an ATS score. S7 says "ATS-readable format" with an info button: "Single column, selectable text, standard headings: the format ATS tools read most reliably."
 - Must-have tags only when the job post itself says "must have", "required", "mandatory" or "essential" (in the line or in the nearest heading above it). Never guessed. "Additional" / "nice to have" sections are not must-have.
 - Do not store resumes or job posts. Track only anonymous counts.
 - Phone and email are hidden while checking and always put back in the final resume.
@@ -60,7 +60,28 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - Role: buttons with the roles found in the resume (each part checked to be real resume text). Asked only with 2+ roles. Never free text.
 - No role (freshers, unclear resumes): "Which project should this go under?" with buttons for the resume's projects (names checked to be real resume text) + "None of these". None of these, or no projects → the Skills / Key Skills section → else the end of the resume.
 - Similar work → Related work added (blue), never Shown. "Type something else" that says the user hasn't done it → stays Not shown.
-- Live draft eval: `lib/ai/evals/draftEvalSet.ts`, run with `npm run eval:draft` (dev server with AI_MODE=live).
+- Live draft eval: `lib/ai/evals/draftEvalSet.ts`, run with `npm run eval:draft` (dev server with AI_MODE=live and LIMITS_OFF=1). `npm run eval` also needs LIMITS_OFF=1 on the dev server, or the free-check limit stops it after 5 checks.
+
+## Free checks and limits (v1, `lib/ai/checks.ts`, `lib/ai/store.ts`)
+- Demo vs live, decided by the server for each check:
+  - Sample job post + sample resume (same text, spaces and line breaks ignored) → demo: saved answers, no AI call, never counted, works after the limit too. An edited sample is own input.
+  - Own input + AI_MODE=live → the real AI, counted.
+  - Own input in demo (mock) mode → never run the mock on it: "Demo mode works only with the sample. Try a sample to see how it works." + "Try a sample". `?mock=…` test scenarios still run on any input, in demo mode only.
+  - Stage 1 never sees the resume: the browser sends only "resume is the sample: yes/no". Stage 2 checks it against the real resume.
+- The demo strip shows only while demo answers are in use: always in demo mode; in live mode only during a sample check.
+- Limits per day, India time (a new day at midnight IST): 5 live checks per browser, 40 for everyone. A check = one call to `/api/requirements`; stage 2 and the gap chat belong to it.
+- Each check gets a check ID, linked to the browser. It lives 2h after its LAST use (sliding: every valid request resets the 2h). `/api/match` and `/api/gap` need a valid one from the same browser, else 403 (check_invalid). A real-looking ID that Redis no longer knows (2h unused, or given back) → 403 check_expired: "This check has expired. Start a new check to continue." + "Start a new check", which keeps the job post and resume and runs a new, counted check. Gap chat: at most 30 requests per live check (questions = 1, one draft = 1); then "You've reached the limit for this check. Start a new check to continue."
+- Our side fails (AI error, server error, unusable answer): the check is given back (both counts −1) and its ID stops working.
+- Stop by the person still counts as a check (Dev's decision, 18 Dec): the AI cost was already spent.
+- Limit messages: "You've used today's 5 free checks. Come back tomorrow, or try the sample anytime." (browser) / "Today's free checks are used up. Come back tomorrow, or try the sample anytime." (everyone). "Try a sample" fills both boxes and goes to the job post step. Inputs kept until then.
+- Browser ID: cookie `rev_did`, a random UUID, HttpOnly, Secure in production, SameSite=Lax, 180 days, set on the first API call. No personal data.
+- Storage: Upstash Redis (`@upstash/redis`), env KV_REST_API_URL / KV_REST_API_TOKEN (or UPSTASH_REDIS_REST_URL / _TOKEN). Keys start with the environment (`production:`, `preview:`, `development:`). Only counters, random IDs and dates: never resume or job-post text, never an IP.
+- Returning browsers (anonymous): on each counted check, the date goes into `days:{id}` (90 days). First day ever → `metric:devices_total` +1; exactly a 2nd day → `metric:devices_returning` +1.
+- Redis down or slower than 1.5s → fail open: the check runs uncounted, one log line `LIMITS_DB_DOWN`. `GET /api/health` → {"limits":"ok"} or {"limits":"down"}.
+- Production never uses the pretend (in-memory) database. On Vercel without the Upstash settings: no database, checks fail open (uncounted), `LIMITS_NOT_CONFIGURED` logged once, and `/api/health` → {"limits":"down","reason":"not_configured"}. The in-memory store is only for a laptop without the settings, and for tests.
+- LIMITS_OFF=1 turns limits off on a laptop (for evals); ignored on Vercel.
+- The $5 monthly spend limit in the Anthropic Console stays as the last safety net.
+- Privacy: the privacy popup, and the privacy page when there is one, must include: "A random ID in a cookie counts your free checks for the day and whether this browser came back on another day. It isn't linked to you."
 
 ## Flow (v1)
 S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, stop icon) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.
@@ -74,7 +95,7 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - S6 lists every new line (related in blue) with "Change" (same checks as a user's own edit). "Back to gaps" returns to the same chat (S4/S5 stays mounted, hidden).
 - S7: preview with highlights (colour bar + light background, NEW at the end of the line). "Highlight new lines" (desktop only; always on on mobile) turns them off. Copy text and the PDF never have highlights or NEW tags.
 - PDF: `lib/resume/pdf.ts`, jsPDF + Noto Sans (`public/fonts`, OFL), both loaded only on click. Made in the browser, never sent anywhere. Real selectable text, A4, one column. File name from the person's name. The test reads it back with pdf.js.
-- S8: feedback popup after the first download only, once per visit (Start over doesn't reset it). Never blocks: Skip / Esc closes. 1–5 required; comment and email optional. Nothing is saved yet: TODO(19 Dec) with the anonymous counts.
+- S8: feedback popup after the first download only, once per visit (Start over doesn't reset it). Never blocks: Skip / Esc closes. 1–5 required; comment and email optional. Send saves it (see "Feedback and counts"); the Thank you card shows only after a real save. Download is never blocked by feedback.
 - "Check another job post" keeps the checked resume and starts again at the job post.
 
 ## Agent-UX controls (decision D9, all in v1)
@@ -84,6 +105,25 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 3. "Job post line" on each Shown card shows the job-post line it matched.
 4. "Not a match?" moves a card back to Needs your input, with the toast "Moved to Needs your input. I'll ask you about it."; count it anonymously (wrong-match rate).
 5. After "Looks right ✓", a toast "Line added · Undo" removes the line and returns the card.
+
+## Feedback and counts (v1, `lib/ai/feedback.ts`, `lib/ai/metrics.ts`)
+- `POST /api/feedback` (same own-site check) saves `{env}:feedback:{random id}` = {rating, comment?, email?, date, source}, deleted after 365 days. source = "sample" or "own" (from the check ID; the check ID itself is not saved). Comment max 1000 characters; email optional, format checked (browser and server, `lib/feedbackRules.ts`).
+- NEVER stored with feedback: resume or job-post text, answers, the browser ID, the check ID, an IP. The email links to nothing else.
+- Max 3 feedback per browser per day: `{env}:lim:fb:{browser id}:{date}` (48h). Over → "Thanks, we've got your feedback for today.", nothing saved.
+- Feedback is NOT fail open: Redis down → "Couldn't send your feedback. Try again." (form kept). Never pretend it was saved.
+- Anonymous counts (numbers only): checks_started (live check started), gap_filled_first (first "Looks right ✓" in a check, once per check), downloads, feedback_sent (own only), wrong_match. Keys `{env}:metric:{event}:{date}` (India date, 400 days) and `{env}:metric:{event}:total` (no expiry). `{env}:metric:once:gap_filled_first:{check id}` (48h) only stops double counting.
+- The sample (demo checks) is never counted in the real counts (design rule 12). It has its own counts, never mixed: sample_checks_started (sample job post + sample resume), sample_downloads. Counting runs after the answer is sent (Next.js `after()`) and skips silently if Redis fails: it never blocks or slows anyone.
+- Contact email: env NEXT_PUBLIC_CONTACT_EMAIL; when it isn't set, Dev's address hey.dev.design@gmail.com (`components/LegalPage.tsx`). Never a made-up address.
+
+## Pre-launch UI rules (19 Dec)
+- Buttons never cut their text with "…": a long label (e.g. "Start with Forecasting weekly demand") wraps to 2 lines, on every screen size.
+- Location blocker: the chat says "One thing to check: this job is On-site, Berlin." (the job post's own words, plain text); the board flag keeps icon + text. When results load, keyboard focus goes to the question card's main action, never the flag.
+- S6: under the bar, a small legend "Shown · Not answered · Not shown" (colour square + word) whenever the full legend isn't shown.
+- Desktop S4/S5: chat and board scroll separately; the board stays put. The chat follows new messages only while the person is near the bottom (150px); otherwise "↓ New message" jumps to the latest. Reduced motion: no smooth scroll. Mobile unchanged.
+
+## Privacy and Terms pages
+- `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms.
+- Every line must stay true to the code. Change the page (and its date) whenever what is sent, stored or counted changes.
 
 ## Not in v1
 Login, stored resumes, Word export, job-suggestion emails, a proactive "job watcher" agent, an open free-chat box, match scores.

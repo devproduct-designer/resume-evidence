@@ -37,6 +37,9 @@ export const CHAT = {
   tryAnotherPost: "Try another post",
   // Blocker in the chat (Dev #1: the job-post line itself, nothing guessed about the resume)
   notePrefix: "Note:",
+  // Location blocker in the chat (Dev, 19 Dec): plain text, with the job post's own words.
+  // The board flag keeps its icon + text, so the two look different.
+  locationNote: (words: string) => `One thing to check: this job is ${words}.`,
   note: (words: string) => ` the job post says “${words}”`,
   // JPG 3a; full requirement name (Dev #8), "gap" when there is only one
   startQuestion: (gaps: number, name: string) => `Let's fill the ${plural(gaps, "gap")}. Start with ${name}?`,

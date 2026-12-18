@@ -18,6 +18,9 @@ export const READY = {
   notAnswered: (n: number) =>
     n === 1 ? "1 gap not answered. I didn't add anything for it." : `${n} gaps not answered. I didn't add anything for them.`, // 6b
   legend: { shown: "Shown", related: "Related work added", needsInput: "Needs your input", notShown: "Not shown" }, // D3 #7
+  // Small legend under the bar when the full one isn't shown (Dev, 19 Dec): text, not colour only.
+  legendLabel: "Bar colours",
+  shortLegend: { shown: "Shown", related: "Related work added", needsInput: "Not answered", notShown: "Not shown" },
   relatedNote: "Related work", // screen readers: the blue tick can't be seen
   change: "Change", // D3 #5: text button, not a pencil icon
   editLabel: "Edit this line",
@@ -31,8 +34,11 @@ export const READY = {
 // ---------- S7 Final draft (JPG 7, M5) ----------
 export const FINAL = {
   subtitle: "Next: download it and apply", // JPG 7
-  ats: "ATS-friendly format", // CLAUDE.md: never "ATS pass"
-  atsShort: "ATS-friendly", // M5
+  // Dev, 19 Dec: "readable", never a score or a "pass" (CLAUDE.md)
+  ats: "ATS-readable format",
+  atsShort: "ATS-readable format", // M5: the full label too (the pill wraps under the name)
+  atsInfoLabel: "About ATS-readable format",
+  atsInfo: "Single column, selectable text, standard headings: the format ATS tools read most reliably.",
   highlight: "Highlight new lines", // v2 (no JPG)
   copyText: "Copy text",
   downloadPdf: "Download PDF", // CLAUDE.md fixed string
@@ -72,6 +78,10 @@ export const FEEDBACK = {
     rating: "Pick a number from 1 to 5.", // new
     email: "Enter a valid email, or leave it empty.", // new
   },
+  sending: "Sending…",
+  // Feedback storage (Dev, 18 Dec)
+  failed: "Couldn't send your feedback. Try again.",
+  limit: "Thanks, we've got your feedback for today.",
   // 8b
   thanks: "Thank you",
   thanksBody: "It helps me make this tool more honest and useful",

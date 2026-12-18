@@ -49,6 +49,15 @@ export const ERRORS = {
     "This file is too big (over 5 MB). Try a smaller PDF or paste the text instead.", // JPG 1d
 };
 
+/*
+  Is this the sample? Same text, ignoring spaces and line breaks.
+  Sample job post + sample resume = a demo check: saved answers, no AI, never
+  counted (lib/ai/checks.ts). An edited sample counts as the person's own input.
+*/
+export const sameText = (a: string, b: string) => a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim();
+export const isSampleJobPost = (text: string) => sameText(text, SAMPLE_JOB_POST);
+export const isSampleResume = (text: string) => sameText(text, SAMPLE_RESUME);
+
 // ---------- Checks ----------
 
 const MIN_JOB_POST_LENGTH = 50; // same as prototype-v2

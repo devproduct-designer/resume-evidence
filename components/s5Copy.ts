@@ -10,6 +10,7 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 // ---------- Chat ----------
 export const GAP = {
+  newMessage: "New message", // desktop: shown with "↓" when the person scrolled up (Dev, 19 Dec)
   // JPG 4a "Gap 1 of 3: Tableau". A Not shown card opened with "I've done this" shows only its name (Dev, G).
   label: (n: number, of: number, name: string) => `Gap ${n} of ${of}: ${name}`,
   fromJobPost: "From the job post:", // Dev decision 4 (not in the JPG)
@@ -40,6 +41,7 @@ export const GAP = {
     role: "Pick the role this goes under.", // new (Dev, A)
     project: "Pick the project this goes under.", // new (Dev D2)
     draftFailed: "Couldn't draft that. Try again.", // plan
+    gapLimit: "You've reached the limit for this check. Start a new check to continue.", // Dev: 30 gap-chat requests per check
     tellMore: "Tell me a bit more: what did you do, and where?", // Dev: answer too short ("Hey", "ok")
   },
 

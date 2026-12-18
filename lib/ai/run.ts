@@ -17,7 +17,6 @@ import {
   requirementsMessage,
   translateMessage,
 } from "./prompts";
-import { isLive } from "./mode"; // mock by default; AI_MODE=live only (also used by the layout)
 import { track, trackUsage } from "./track";
 import type { ErrorKind, Requirement } from "./types";
 
@@ -182,26 +181,18 @@ async function askMock<T>(stage: "requirements" | "match", scenario: string, goo
 
 // ---------- The two stages ----------
 
-export function askRequirements(jobPost: string, mock: string, signal: AbortSignal): Promise<RequirementsAnswer> {
-  if (!isLive()) {
-    // Test scenarios (?mock=…) are made for the sample, so they stay as saved.
-    // Plain mock mode: the saved answer quotes the sample job post, so for any
-    // other job post use that post's own lines.
-    return askMock("requirements", mock, fixtures.REQUIREMENTS_GOOD, fixtures.REQUIREMENTS_SCENARIOS, signal).then((answer) =>
-      mock ? answer : fixtures.mockRequirementsFor(jobPost, answer),
-    );
-  }
+/*
+  live: decided by the ROUTE for each check (lib/ai/checks.ts), not here:
+  the sample is always demo (saved answers, no AI call, even when AI_MODE=live);
+  the person's own input is live only when AI_MODE=live.
+*/
+export function askRequirements(jobPost: string, mock: string, signal: AbortSignal, live: boolean): Promise<RequirementsAnswer> {
+  if (!live) return askMock("requirements", mock, fixtures.REQUIREMENTS_GOOD, fixtures.REQUIREMENTS_SCENARIOS, signal);
   return askLive("requirements", REQUIREMENTS_SYSTEM, requirementsMessage(jobPost), RequirementsAnswer, signal);
 }
 
-export function askMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal): Promise<MatchAnswer> {
-  if (!isLive()) {
-    // Plain mock mode with requirements that aren't the sample's: no saved
-    // match fits them, so every card asks the person (Needs your input).
-    return askMock("match", mock, fixtures.MATCH_GOOD, fixtures.MATCH_SCENARIOS, signal).then((answer) =>
-      mock ? answer : fixtures.mockMatchesFor(requirements, answer),
-    );
-  }
+export function askMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal, live: boolean): Promise<MatchAnswer> {
+  if (!live) return askMock("match", mock, fixtures.MATCH_GOOD, fixtures.MATCH_SCENARIOS, signal);
   return askLive("match", MATCH_SYSTEM, matchMessage(resume, requirements, today()), MatchAnswer, signal);
 }
 
@@ -230,8 +221,8 @@ async function mockTrouble(stage: "questions" | "draft" | "translate", mock: str
   }
 }
 
-export async function askGapQuestions(requirement: string, jobPostLine: string, mock: string, signal: AbortSignal): Promise<GapQuestionsAnswer> {
-  if (isLive()) {
+export async function askGapQuestions(requirement: string, jobPostLine: string, mock: string, signal: AbortSignal, live: boolean): Promise<GapQuestionsAnswer> {
+  if (live) {
     return askLive("questions", QUESTIONS_SYSTEM, questionsMessage(requirement, jobPostLine), GapQuestionsAnswer, signal);
   }
   await mockTrouble("questions", mock, signal);
@@ -243,15 +234,16 @@ export async function askDraft(
   retry: { previous: string; problems: string[] } | undefined,
   mock: string,
   signal: AbortSignal,
+  live: boolean,
 ): Promise<DraftAnswer> {
-  if (isLive()) return askLive("draft", DRAFT_SYSTEM, draftMessage(req.path, req.qa, retry), DraftAnswer, signal);
+  if (live) return askLive("draft", DRAFT_SYSTEM, draftMessage(req.path, req.qa, retry), DraftAnswer, signal);
   await mockTrouble("draft", mock, signal);
   if (mock === "draft-empty") return { line: "", left_out: [], kind: "same" };
   return fixtures.mockDraft(req, { inflate: mock === "draft-inflated" && !retry });
 }
 
-export async function askTranslate(answers: string[], mock: string, signal: AbortSignal): Promise<TranslateAnswer> {
-  if (isLive()) return askLive("translate", TRANSLATE_SYSTEM, translateMessage(answers), TranslateAnswer, signal);
+export async function askTranslate(answers: string[], mock: string, signal: AbortSignal, live: boolean): Promise<TranslateAnswer> {
+  if (live) return askLive("translate", TRANSLATE_SYSTEM, translateMessage(answers), TranslateAnswer, signal);
   await mockTrouble("translate", mock, signal);
   return { line: fixtures.echoAnswer(answers) };
 }

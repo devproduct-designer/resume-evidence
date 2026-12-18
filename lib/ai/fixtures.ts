@@ -1,7 +1,6 @@
 import { needsMore, saysNotDone } from "./answerCheck";
 import { fallbackQuestions } from "./gapQuestions";
-import { cleanLine, findJobPostSpan } from "./guard";
-import { MAX_REQUIREMENTS, type DraftAnswer, type DraftRequest, type GapQuestionsAnswer, type MatchAnswer, type RequirementsAnswer } from "./schemas";
+import type { DraftAnswer, DraftRequest, GapQuestionsAnswer, MatchAnswer, RequirementsAnswer } from "./schemas";
 
 /*
   SAVED AI ANSWERS for mock mode. Tests and the "Try a sample" flow use these,
@@ -126,55 +125,6 @@ export const MATCH_FEW_SHOWN: MatchAnswer = {
     m.requirement_id === "r1" || m.requirement_id === "r2" ? m : { ...m, status: "gap" as const, resume_line: "" },
   ),
 };
-
-/*
-  Mock mode with a job post that is NOT the sample.
-  The saved answers above quote the sample job post. For any other job post the
-  guard would drop every line, and the check would end on an error screen.
-  So the mock uses THIS job post's own lines instead: its list items (or, with
-  no list, its lines of 3+ words). Nothing is invented: every requirement is a
-  real line of the job post, and the guard still checks each one.
-  Mock mode only. The live AI never uses this.
-*/
-const LIST_ITEM = /^\s*([-*•·▪–]|\d+[.)])\s+/;
-const LABEL = /^[A-Za-z][A-Za-z &/-]{0,24}:\s+/; // "Must have: …" → the text after the label
-
-export function mockRequirementsFor(jobPost: string, saved: RequirementsAnswer): RequirementsAnswer {
-  const quoted = [...saved.requirements, ...saved.blockers].map((r) => r.job_post_line);
-  if (quoted.some((line) => findJobPostSpan(jobPost, line) !== -1)) return saved; // the sample: keep the saved answer
-
-  const lines = jobPost.split(/\r?\n/);
-  const listItems = lines.filter((line) => LIST_ITEM.test(line));
-  const picked = (listItems.length > 0 ? listItems : lines)
-    .map(cleanLine)
-    .filter((line) => line.split(" ").length >= 3 && !line.endsWith(":"));
-  return {
-    requirements: picked.slice(0, MAX_REQUIREMENTS).map((line) => ({
-      requirement: shortName(line.replace(LABEL, "")),
-      job_post_line: line,
-      must_have: false, // the code decides must-have from the job post anyway
-    })),
-    blockers: [],
-  };
-}
-
-// Stage 2, same idea: the saved matches are for the sample's requirements.
-// For other requirements, never pair them with unrelated sample lines:
-// every card becomes a gap the person answers in the chat.
-export function mockMatchesFor(requirements: { id: string; requirement: string }[], saved: MatchAnswer): MatchAnswer {
-  const sampleNames = new Set(REQUIREMENTS_GOOD.requirements.map((r) => r.requirement));
-  if (requirements.every((r) => sampleNames.has(r.requirement))) return saved;
-  return {
-    ...saved,
-    matches: requirements.map((r) => ({ requirement_id: r.id, status: "gap" as const, resume_line: "", gap_category: "other" as const, hint_line: "" })),
-  };
-}
-
-// The card title: the line itself, cut at a word if it's long. Only the job post's own words.
-function shortName(text: string): string {
-  if (text.length <= 48) return text;
-  return text.slice(0, 48).replace(/\s+\S*$/, "") + "…";
-}
 
 // Extra saved answers by name, for each stage. "invented" and "all-shown" apply to both.
 export const REQUIREMENTS_SCENARIOS: Record<string, RequirementsAnswer> = {

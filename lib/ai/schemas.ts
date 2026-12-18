@@ -84,9 +84,13 @@ export { MAX_JOB_POST_CHARS, MAX_RESUME_CHARS, MAX_REQUIREMENTS } from "./limits
 
 // "mock" picks a saved answer (tests only). See mock.ts.
 const mock = z.string().max(40).optional();
+// The check this request belongs to (from stage 1). Required by stage 2 and the gap chat.
+const checkId = z.string().max(40).optional();
 
 export const RequirementsRequest = z.object({
   jobPost: z.string().min(1),
+  // Only "the resume is the sample: yes/no". Stage 1 never sees the resume itself.
+  resumeIsSample: z.boolean().optional(),
   mock,
 });
 
@@ -103,6 +107,7 @@ export const MatchRequest = z.object({
     )
     .min(1)
     .max(MAX_REQUIREMENTS),
+  checkId,
   mock,
 });
 
@@ -117,6 +122,7 @@ export const GapRequest = z.discriminatedUnion("step", [
     step: z.literal("questions"),
     requirement: z.string().min(1).max(300),
     jobPostLine: z.string().min(1).max(2_000),
+    checkId,
     mock,
   }),
   z.object({
@@ -124,6 +130,7 @@ export const GapRequest = z.discriminatedUnion("step", [
     requirement: z.string().min(1).max(300),
     path: z.enum(["used", "similar", "other"]),
     qa: z.array(QuestionAndAnswer).min(1).max(3),
+    checkId,
     mock,
   }),
 ]);
