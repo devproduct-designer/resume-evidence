@@ -1,6 +1,6 @@
 // BROWSER side: how components call our two API routes.
 // No key, no SDK here — just fetch to our own server.
-import type { Blocker, DraftResult, ErrorKind, GapPath, GapQuestions, MatchResult, Requirement } from "./types";
+import { ERROR_KINDS, type Blocker, type DraftResult, type ErrorKind, type GapPath, type GapQuestions, type MatchResult, type Requirement } from "./types";
 
 export class CheckError extends Error {
   constructor(public kind: ErrorKind) {
@@ -19,11 +19,13 @@ async function post<T>(url: string, body: object, signal: AbortSignal): Promise<
     });
   } catch (error) {
     if (signal.aborted) throw error; // stopped on purpose: the caller ignores it
-    throw new CheckError("busy"); // offline / network problem
+    throw new CheckError("unexpected"); // offline / network problem: NOT "too many requests"
   }
   const data = await response.json().catch(() => null);
   if (data?.ok) return data as T;
-  throw new CheckError(data?.error ?? "busy");
+  // Only a kind our own server sends counts. Anything else (an HTML error page,
+  // a crash, a login page in front of the site) is "unexpected", never "busy".
+  throw new CheckError(ERROR_KINDS.includes(data?.error) ? data.error : "unexpected");
 }
 
 // `mock` picks a saved answer for testing (from ?mock=… in the address).

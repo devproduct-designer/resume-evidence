@@ -99,5 +99,8 @@ export type Place = { label: string; parts: string[] };
 export type MatchResult = { cards: Card[]; fit: Fit; roles: Place[]; projects: Place[] };
 
 // What can go wrong, as the browser sees it.
-// busy → X1 screen · timeout → "That took too long" · the rest → X1 too.
-export type ErrorKind = "busy" | "timeout" | "bad_answer" | "too_large" | "bad_request";
+// busy (the AI is really busy) → X1 "Too many requests" · timeout → "That took too long"
+// too_large → shown in place · everything else → X1 "Something went wrong on our side".
+// unexpected: the network failed, or the server's answer wasn't one we know.
+export type ErrorKind = "busy" | "timeout" | "bad_answer" | "too_large" | "bad_request" | "unexpected";
+export const ERROR_KINDS: readonly ErrorKind[] = ["busy", "timeout", "bad_answer", "too_large", "bad_request", "unexpected"];

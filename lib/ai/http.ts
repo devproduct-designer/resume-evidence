@@ -14,6 +14,7 @@ const STATUS: Record<ErrorKind, number> = {
   bad_answer: 502,
   too_large: 413,
   bad_request: 400,
+  unexpected: 500,
 };
 
 export function errorResponse(error: unknown): Response {
@@ -28,11 +29,7 @@ export function errorResponse(error: unknown): Response {
   - it must have the right shape
 */
 export async function readRequest<T extends z.ZodType>(request: Request, shape: T): Promise<z.infer<T>> {
-  // Same check Next.js uses for Server Actions: Origin must match the host
-  // (X-Forwarded-Host behind a proxy like Vercel, otherwise Host).
-  const origin = request.headers.get("origin");
-  const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
-  if (origin && host && new URL(origin).host !== host) throw new AiError("bad_request");
+  if (!isOwnSite(request.headers)) throw new AiError("bad_request");
 
   const text = await request.text();
   if (text.length > MAX_BODY_CHARS) throw new AiError("too_large");
@@ -45,4 +42,35 @@ export async function readRequest<T extends z.ZodType>(request: Request, shape: 
   const parsed = shape.safeParse(body);
   if (!parsed.success) throw new AiError("bad_request");
   return parsed.data;
+}
+
+/*
+  Did this request come from a page on our own site? Stops other websites from
+  making a visitor's browser call our routes (and spend our AI credits).
+  - Sec-Fetch-Site: the BROWSER sets it, and a page can't change it.
+    "same-origin" means our own page sent it → allowed.
+    "cross-site" / "same-site" means another site sent it → only if Origin is ours.
+  - Origin must match the host the browser used: X-Forwarded-Host behind a proxy
+    like Vercel (its first value: proxies can add more), otherwise Host.
+    Case doesn't matter. A broken or "null" Origin is refused.
+  - No Origin and no Sec-Fetch-Site: not sent by a browser page (curl, tests).
+    Allowed, as before: no other website can make a browser do that.
+*/
+export function isOwnSite(headers: Headers): boolean {
+  const fetchSite = headers.get("sec-fetch-site");
+  if (fetchSite === "same-origin") return true;
+
+  const origin = headers.get("origin");
+  if (!origin) return fetchSite === null || fetchSite === "none";
+
+  let originHost: string;
+  try {
+    originHost = new URL(origin).host.toLowerCase();
+  } catch {
+    return false; // "null" or broken
+  }
+  const hosts = [headers.get("x-forwarded-host")?.split(",")[0], headers.get("host")]
+    .map((h) => h?.trim().toLowerCase())
+    .filter(Boolean);
+  return hosts.includes(originHost);
 }
