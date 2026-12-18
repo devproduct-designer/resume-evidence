@@ -6,6 +6,7 @@ When Figma is updated, tick the last column.
 
 | Date | Screen | Change in the app | Why | Figma updated |
 | --- | --- | --- | --- | --- |
+| 2026-12-18 | X1 error (S3) | New error screen for every error except "AI busy": title "Couldn't finish the check", text "Something went wrong on our side. Try again.", same "Try again" button and layout as X1. "Too many requests" now shows ONLY when the AI is really busy (or credits finished). Needs a Figma frame (no X1 screen in Figma yet). | Bug fix (Dev): an unexpected error must never say "Too many requests". | ☐ |
 | 2026-12-18 | Tokens (new) | Two new text colours: text/error-strong #B91C1C and text/success-strong #166534. Used only for text on tinted backgrounds (bg/blocker, bg/highlight wash). Add them to the Figma colour styles. | UX review #4, #5 (Dev): text/error is 4.38:1 and text/success 4.33:1 on those backgrounds. | ☐ |
 | 2026-12-18 | Evidence board (desktop board + M3 sheet) | Blocker text "Check before applying: Location — …" is text/error-strong #B91C1C (was #DC2626). Red background unchanged. 5.87:1. | UX review #4. | ☐ |
 | 2026-12-18 | 4a / 4e / 4f / 4d board cards being answered; 7 Final draft | "Answering in chat" / "Editing in chat" and the NEW tag use text/success-strong #166534 (6.18:1). NEW tag 12px semibold (was 10px). The "Not shown" pill on a card being answered turns text/primary (was text/secondary, 4.37:1). Green wash and green bar unchanged. | UX review #5. | ☐ |

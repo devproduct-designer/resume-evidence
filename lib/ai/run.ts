@@ -121,8 +121,8 @@ export function toAiError(error: unknown): AiError {
       return new AiError("busy");
     }
     if (error.status === 401 || error.status === 403) {
-      track("ai_auth_error"); // key missing or wrong: Dev must fix
-      return new AiError("busy");
+      track("ai_auth_error"); // key missing or wrong: Dev must fix. Our fault, so not "too many requests".
+      return new AiError("unexpected");
     }
     if (error.status === 429 || error.status === 529 || (error.status ?? 0) >= 500) {
       track("ai_busy");
@@ -183,12 +183,25 @@ async function askMock<T>(stage: "requirements" | "match", scenario: string, goo
 // ---------- The two stages ----------
 
 export function askRequirements(jobPost: string, mock: string, signal: AbortSignal): Promise<RequirementsAnswer> {
-  if (!isLive()) return askMock("requirements", mock, fixtures.REQUIREMENTS_GOOD, fixtures.REQUIREMENTS_SCENARIOS, signal);
+  if (!isLive()) {
+    // Test scenarios (?mock=…) are made for the sample, so they stay as saved.
+    // Plain mock mode: the saved answer quotes the sample job post, so for any
+    // other job post use that post's own lines.
+    return askMock("requirements", mock, fixtures.REQUIREMENTS_GOOD, fixtures.REQUIREMENTS_SCENARIOS, signal).then((answer) =>
+      mock ? answer : fixtures.mockRequirementsFor(jobPost, answer),
+    );
+  }
   return askLive("requirements", REQUIREMENTS_SYSTEM, requirementsMessage(jobPost), RequirementsAnswer, signal);
 }
 
 export function askMatches(resume: string, requirements: Requirement[], mock: string, signal: AbortSignal): Promise<MatchAnswer> {
-  if (!isLive()) return askMock("match", mock, fixtures.MATCH_GOOD, fixtures.MATCH_SCENARIOS, signal);
+  if (!isLive()) {
+    // Plain mock mode with requirements that aren't the sample's: no saved
+    // match fits them, so every card asks the person (Needs your input).
+    return askMock("match", mock, fixtures.MATCH_GOOD, fixtures.MATCH_SCENARIOS, signal).then((answer) =>
+      mock ? answer : fixtures.mockMatchesFor(requirements, answer),
+    );
+  }
   return askLive("match", MATCH_SYSTEM, matchMessage(resume, requirements, today()), MatchAnswer, signal);
 }
 

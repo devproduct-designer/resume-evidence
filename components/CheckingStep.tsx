@@ -21,6 +21,7 @@ import {
   RESUME_TOO_LONG,
   S2_ERRORS,
   X1_COPY,
+  X1_UNEXPECTED_COPY,
   checkingSteps,
   contactQuestion,
   findContactDetails,
@@ -131,9 +132,9 @@ function TooLongInput({
   );
 }
 
-// Turns any failure into what the person sees. Unknown problems count as a bad answer.
+// Turns any failure into what the person sees. Unknown problems are "unexpected" (never "busy").
 function errorKind(error: unknown): ErrorKind {
-  return error instanceof CheckError ? error.kind : "bad_answer";
+  return error instanceof CheckError ? error.kind : "unexpected";
 }
 
 function prefersReducedMotion() {
@@ -474,20 +475,23 @@ export default function CheckingStep({
     );
   }
 
-  // ---------- X1: AI busy, credits finished, or an unusable answer ----------
-  // Copy from prototype-v2 (X1). Shown in place: the job post and resume are kept.
+  // ---------- X1: something went wrong ----------
+  // Shown in place: the job post and resume are kept.
+  // "Too many requests" (prototype-v2) ONLY when the AI is really busy; every
+  // other error gets the honest general message.
   if (error) {
+    const copy = error === "busy" ? X1_COPY : X1_UNEXPECTED_COPY;
     return (
       <section className="w-full max-w-[480px]">
         <h1 ref={headingRef} tabIndex={-1} className="text-base text-primary focus:outline-none">
-          {X1_COPY.title}
+          {copy.title}
         </h1>
         <div role="alert">
-          <BotLine className="mt-4">{X1_COPY.body}</BotLine>
+          <BotLine className="mt-4">{copy.body}</BotLine>
         </div>
         {/* ml-7: lines up with the text after the 20px icon + 8px gap */}
         <Button ref={retryRef} onClick={handleRetry} className="ml-7 mt-3">
-          {X1_COPY.button}
+          {copy.button}
         </Button>
       </section>
     );

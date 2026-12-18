@@ -67,10 +67,18 @@ export const JOB_POST_TOO_LONG =
 export const RESUME_TOO_LONG =
   "This resume is too long to check. Remove older roles or extra sections, and keep your recent experience.";
 
-// X1 (prototype-v2): AI busy, credits finished, or an answer we can't use.
+// X1 (prototype-v2): ONLY when the AI is really busy (or credits finished).
 export const X1_COPY = {
   title: "Too many requests",
   body: "Too many checks happened in a short time. Wait a moment and try again.",
+  button: "Try again",
+};
+
+// Every other error (an answer we can't use, a network or server problem).
+// Honest: we don't know it was "too many requests", so we don't say it (Dev, 18 Dec).
+export const X1_UNEXPECTED_COPY = {
+  title: "Couldn't finish the check",
+  body: "Something went wrong on our side. Try again.",
   button: "Try again",
 };
 
