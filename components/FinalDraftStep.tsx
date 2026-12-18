@@ -3,6 +3,7 @@ import { addedLines } from "@/lib/ai/gapLoop";
 import type { Card } from "@/lib/ai/types";
 import { buildResume, fileNameFor, type Placement, type ResumeLine } from "@/lib/resume/build";
 import Button from "./Button";
+import AtsBadge from "./AtsBadge";
 import type { Places } from "./GapChat";
 import { ArrowLeftIcon } from "./icons";
 import ReadyHero from "./ReadyHero";
@@ -126,7 +127,9 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
             <p className="min-w-0 text-base font-medium text-primary [overflow-wrap:anywhere]">{fileName}</p>
           </div>
           {/* ml-11 = 36px back button + 8px gap: the pill lines up with the name */}
-          <span className="ml-11 mt-2 inline-block rounded-full border border-shown px-3 py-0.5 text-sm text-success">{FINAL.atsShort}</span>
+          <div className="ml-11 mt-2">
+            <AtsBadge label={FINAL.atsShort} />
+          </div>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-2 sm:hidden">
           <Button variant="outline" onClick={copyText} className="h-11">
@@ -141,7 +144,9 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
         <div className="hidden flex-wrap items-center justify-between gap-3 sm:flex">
           <div className="flex min-w-0 items-center gap-4">
             <p className="truncate text-[15px] font-semibold text-primary">{fileName}</p>
-            <span className="shrink-0 rounded-full border border-shown px-2.5 py-1 text-sm text-success">{FINAL.ats}</span>
+            <span className="shrink-0">
+              <AtsBadge label={FINAL.ats} />
+            </span>
           </div>
           <div className="flex items-center gap-6">
             <Button variant="text" onClick={copyText}>

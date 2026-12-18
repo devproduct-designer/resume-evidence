@@ -31,8 +31,11 @@ export const READY = {
 // ---------- S7 Final draft (JPG 7, M5) ----------
 export const FINAL = {
   subtitle: "Next: download it and apply", // JPG 7
-  ats: "ATS-friendly format", // CLAUDE.md: never "ATS pass"
-  atsShort: "ATS-friendly", // M5
+  // Dev, 19 Dec: "readable", never a score or a "pass" (CLAUDE.md)
+  ats: "ATS-readable format",
+  atsShort: "ATS-readable format", // M5: the full label too (the pill wraps under the name)
+  atsInfoLabel: "About ATS-readable format",
+  atsInfo: "Single column, selectable text, standard headings: the format ATS tools read most reliably.",
   highlight: "Highlight new lines", // v2 (no JPG)
   copyText: "Copy text",
   downloadPdf: "Download PDF", // CLAUDE.md fixed string

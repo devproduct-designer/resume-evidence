@@ -12,7 +12,7 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 - Never add a skill, tool, number, outcome or job title the user did not write or say. Every word in a drafted line must come from the user's answers; only small joining words ("and", "for", "in") may be added.
 - No level inflation: "led", "owned", "managed a team" only if the user used those words.
 - No match score or percentage. Use "shown", never "proven".
-- Never promise "ATS pass" or shortlisting. "ATS-friendly format" is fine.
+- Never promise "ATS pass" or shortlisting, and never show an ATS score. S7 says "ATS-readable format" with an info button: "Single column, selectable text, standard headings: the format ATS tools read most reliably."
 - Must-have tags only when the job post itself says "must have", "required", "mandatory" or "essential" (in the line or in the nearest heading above it). Never guessed. "Additional" / "nice to have" sections are not must-have.
 - Do not store resumes or job posts. Track only anonymous counts.
 - Phone and email are hidden while checking and always put back in the final resume.
