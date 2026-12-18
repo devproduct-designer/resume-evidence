@@ -205,6 +205,14 @@ export default function ResultsStep({
     };
   }
 
+  /*
+    Where keyboard focus lands when the results load (Dev, 19 Dec): the question
+    card's main action ("Start with …", "Build your resume"), never the blocker flag.
+    No button to press (the gap loop already started): the "Results" label.
+  */
+  const primaryButton = !loop.started ? question?.buttons.find((b) => b.variant !== "outline") : undefined;
+  const focusOnAction = Boolean(primaryButton);
+
   const chat = (
     <div className="flex flex-col">
       <FlowChip resumeLabel={resumeLabel} onEdit={onEdit} />
@@ -220,7 +228,10 @@ export default function ResultsStep({
           "Your resume already shows 5 of 12" is the h1. Focus still lands here on arrival,
           at the start of the chat, so the Tab order stays the same. */}
       <p
-        ref={(el) => setRef(headingRef, el)}
+        // Focus lands here only when the question card has no button to press (see focusTarget)
+        ref={(el) => {
+          if (!focusOnAction) setRef(headingRef, el);
+        }}
         tabIndex={-1}
         className="mt-6 flex items-center gap-2 text-base text-secondary focus:outline-none lg:mt-20"
       >
@@ -243,12 +254,20 @@ export default function ResultsStep({
 
       {message && <p className="mt-4 text-base leading-6 text-primary">{message}</p>}
 
-      {blockers.map((b, i) => (
-        <p key={i} className="mt-4 text-base leading-6 text-primary">
-          <strong className="font-semibold">{CHAT.notePrefix}</strong>
-          {CHAT.note(blockerWords(b))}
-        </p>
-      ))}
+      {blockers.map((b, i) =>
+        // Location with its own words found ("On-site, Berlin"): one plain line.
+        // Anything else keeps "Note: the job post says …".
+        b.kind === "location" && b.detail ? (
+          <p key={i} className="mt-4 text-base leading-6 text-primary">
+            {CHAT.locationNote(b.detail.replace(/[.\s]+$/, ""))}
+          </p>
+        ) : (
+          <p key={i} className="mt-4 text-base leading-6 text-primary">
+            <strong className="font-semibold">{CHAT.notePrefix}</strong>
+            {CHAT.note(blockerWords(b))}
+          </p>
+        ),
+      )}
 
       {/* The question card (same look as the S3 privacy card) */}
       {question && (
@@ -282,6 +301,8 @@ export default function ResultsStep({
               ) : (
                 <Button
                   key={b.label}
+                  // Results loaded: keyboard focus goes to the main action, not the flag or the label
+                  ref={b === primaryButton ? (el: HTMLButtonElement | null) => setRef(headingRef, el) : undefined}
                   variant={b.variant}
                   onClick={b.onClick}
                   aria-haspopup={b.onClick === onStartOver ? "dialog" : undefined}
