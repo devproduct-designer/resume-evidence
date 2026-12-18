@@ -53,7 +53,7 @@ export default function JobPostStep({
       />
       <FieldError id="job-post-error" message={error} />
 
-      <div className="mt-5 flex items-center justify-end gap-5">
+      <div className="mt-4 flex items-center justify-end gap-2 sm:mt-5 sm:gap-5">
         <Button variant="text" onClick={onTrySample}>
           Try a sample
         </Button>

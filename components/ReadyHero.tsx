@@ -10,13 +10,13 @@ import { READY } from "./s6Copy";
 */
 export default function ReadyHero({ subtitle, headingRef }: { subtitle: string; headingRef?: Ref<HTMLHeadingElement> }) {
   return (
-    <div className="bg-gradient-to-b from-shown-accent/20 to-page to-85% px-4 pb-10 pt-10 text-center sm:pb-12 sm:pt-11">
-      <h1 ref={headingRef} tabIndex={-1} className="text-[34px] font-medium leading-tight text-primary focus:outline-none sm:text-[46px]">
+    <div className="bg-gradient-to-b from-shown-accent/20 to-page to-85% px-4 pb-8 pt-8 text-center sm:pb-12 sm:pt-11">
+      <h1 ref={headingRef} tabIndex={-1} className="text-balance text-[28px] font-medium leading-[34px] text-primary focus:outline-none sm:text-[46px] sm:leading-tight">
         {READY.titleBefore}
         {/* Green text uses text/success (CLAUDE.md): #16A34A is too light for text */}
         <span className="text-success">{READY.titleGreen}</span>
       </h1>
-      <p className="mt-2 text-lg text-secondary sm:text-[22px]">{subtitle}</p>
+      <p className="mt-2 text-balance text-lg text-secondary sm:text-[22px]">{subtitle}</p>
     </div>
   );
 }

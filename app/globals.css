@@ -20,6 +20,10 @@
   --text-secondary: #6b6e7d;
   --text-success: #15803d;
   --text-error: #dc2626;
+  /* Darker text for tinted backgrounds (Dev 18 Dec): red text on bg/blocker,
+     green text on bg/highlight. The normal ones are just under 4.5:1 there. */
+  --text-error-strong: #b91c1c;
+  --text-success-strong: #166534;
 
   /* Borders */
   --border-default: #d5d6df;
@@ -71,6 +75,8 @@
   --color-secondary: var(--text-secondary);
   --color-success: var(--text-success);
   --color-error: var(--text-error);
+  --color-error-strong: var(--text-error-strong); /* text-error-strong */
+  --color-success-strong: var(--text-success-strong); /* text-success-strong */
 
   /* Borders → border-default, border-highlight-line */
   --color-default: var(--border-default);
@@ -105,6 +111,31 @@ body {
   background: var(--bg-page);
   color: var(--text-primary);
   font-family: var(--font-geist-sans), sans-serif;
+}
+
+/*
+  Phones: every button and link gets a tap area of at least 44 x 44px (Dev 18 Dec).
+  It is an invisible ::after box centred on the control, so nothing moves or changes
+  colour. Example: a 36px-high button gets an invisible 44px-high area (4px above and
+  below). Controls already 44px or bigger are unchanged (max() keeps their own size).
+  @layer base: Tailwind classes like "absolute" still win over "position: relative".
+  Gaps between controls are kept wide enough that two areas never overlap.
+*/
+@layer base {
+  @media (max-width: 639.98px) {
+    :is(button, a[href], [role="switch"]):not(.sr-only) {
+      position: relative;
+    }
+    :is(button, a[href], [role="switch"]):not(.sr-only)::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+  }
 }
 
 /* Focus ring from CLAUDE.md: 2px #211F1E, 2px offset. Shows only for keyboard focus. */

@@ -109,19 +109,24 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
         <ReadyHero subtitle={FINAL.subtitle} headingRef={headingRef} />
       </div>
 
-      <div className="mx-auto w-full max-w-[792px] px-4 pb-16 pt-4 sm:pt-0">
-        {/* Mobile bar (M5): back, file name, ATS pill; then the two buttons */}
-        <div className="flex items-center gap-2 sm:hidden">
-          <button
-            type="button"
-            onClick={onBack}
-            aria-label={FINAL.back}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-subtle text-primary"
-          >
-            <ArrowLeftIcon className="h-5 w-5" />
-          </button>
-          <p className="min-w-0 truncate text-base font-medium text-primary">{fileName}</p>
-          <span className="shrink-0 rounded-full border border-shown px-2.5 py-0.5 text-sm text-success">{FINAL.atsShort}</span>
+      <div className="mx-auto w-full max-w-[792px] px-4 pb-12 pt-4 sm:pb-16 sm:pt-0">
+        {/* Mobile bar (M5): back + the FULL file name (never cut off, Dev 18 Dec),
+            the ATS pill under the name; then the two buttons */}
+        <div className="sm:hidden">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onBack}
+              aria-label={FINAL.back}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-subtle text-primary"
+            >
+              <ArrowLeftIcon className="h-5 w-5" />
+            </button>
+            {/* [overflow-wrap:anywhere]: a very long name breaks onto a 2nd line instead of "…" */}
+            <p className="min-w-0 text-base font-medium text-primary [overflow-wrap:anywhere]">{fileName}</p>
+          </div>
+          {/* ml-11 = 36px back button + 8px gap: the pill lines up with the name */}
+          <span className="ml-11 mt-2 inline-block rounded-full border border-shown px-3 py-0.5 text-sm text-success">{FINAL.atsShort}</span>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-2 sm:hidden">
           <Button variant="outline" onClick={copyText} className="h-11">
@@ -150,7 +155,7 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
         <section
           aria-label={FINAL.previewLabel}
           tabIndex={0}
-          className="enter-panel mt-5 rounded-xl border border-default bg-surface px-4 py-5 sm:mt-6 sm:max-h-[405px] sm:overflow-y-auto sm:px-6 sm:py-6"
+          className="enter-panel mt-4 rounded-xl border border-default bg-surface px-4 py-4 sm:mt-6 sm:max-h-[405px] sm:overflow-y-auto sm:px-6 sm:py-6"
         >
           <ResumePreview lines={built.lines} highlight={highlight} controls={controls} />
         </section>
@@ -272,7 +277,7 @@ function Bullet({ line, highlight }: { line: ResumeLine; highlight: boolean }) {
       </span>
       <span className="min-w-0 flex-1">{line.text}</span>
       {on && (
-        <span className={`shrink-0 self-start pt-0.5 text-[10px] font-semibold tracking-wide ${related ? "text-related-work" : "text-success"}`}>
+        <span className={`shrink-0 self-start pt-0.5 text-xs font-semibold tracking-wide ${related ? "text-related-work" : "text-success-strong"}`}>
           {related ? FINAL.relatedTag : FINAL.newTag}
         </span>
       )}

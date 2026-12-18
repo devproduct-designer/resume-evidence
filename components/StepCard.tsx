@@ -26,11 +26,11 @@ export default function StepCard({
       <h1
         ref={headingRef}
         tabIndex={-1}
-        className="mt-5 text-xl font-semibold tracking-tight text-primary focus:outline-none"
+        className="mt-4 text-xl sm:mt-5 font-semibold tracking-tight text-primary focus:outline-none"
       >
         {title}
       </h1>
-      <p className="mt-1 text-[13px] leading-5 text-secondary">{description}</p>
+      <p className="mt-1 text-sm leading-5 text-secondary sm:text-[13px]">{description}</p>
 
       {children}
     </section>

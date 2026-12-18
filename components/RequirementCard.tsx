@@ -28,7 +28,7 @@ type RequirementCardProps = {
 // S5 (JPG 4a / 4e): the card being answered gets a green border and a note under its name.
 function OpenNote({ open }: { open?: { editing: boolean } | null }) {
   if (!open) return null;
-  return <p className="mt-1 text-sm leading-5 text-success">{open.editing ? GAP_BOARD.editing : GAP_BOARD.answering}</p>;
+  return <p className="mt-1 text-sm leading-5 text-success-strong">{open.editing ? GAP_BOARD.editing : GAP_BOARD.answering}</p>;
 }
 const OPEN_LOOK = "border border-shown bg-highlight";
 
@@ -123,11 +123,12 @@ export default function RequirementCard({ card, onWrong, onOpen, open }: Require
             <span id={titleId} className="block text-base leading-6 text-primary">
               {card.requirement}
             </span>
-            {open && <span className="mt-1 block text-sm leading-5 text-success">{open.editing ? GAP_BOARD.editing : GAP_BOARD.answering}</span>}
+            {open && <span className="mt-1 block text-sm leading-5 text-success-strong">{open.editing ? GAP_BOARD.editing : GAP_BOARD.answering}</span>}
           </span>
           <span className="flex shrink-0 items-center gap-2">
             {card.mustHave && <MustHavePill />}
-            <span className="rounded bg-default/40 px-2 py-0.5 text-xs leading-5 text-secondary">{CARD.notShownPill}</span>
+            {/* On the green "being answered" look the grey text is too faint: dark text there (Dev 18 Dec, 4.5:1) */}
+            <span className={`rounded bg-default/40 px-2 py-0.5 text-xs leading-5 ${open ? "text-primary" : "text-secondary"}`}>{CARD.notShownPill}</span>
           </span>
         </button>
         <div className="px-4">

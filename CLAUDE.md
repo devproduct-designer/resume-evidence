@@ -96,6 +96,7 @@ Login, stored resumes, Word export, job-suggestion emails, a proactive "job watc
 ## Design tokens (use these, not raw hex)
 - bg/page #FFFCF9 · bg/surface #FFFFFF · bg/subtle #F9F9F9 · bg/highlight #85B7A1 at 20%
 - text/primary #211F1E · text/secondary #6B6E7D · text/success #15803D · text/error #DC2626
+- text/error-strong #B91C1C (red text on bg/blocker, 5.87:1) · text/success-strong #166534 (green text on the bg/highlight wash, 6.18:1). text/error and text/success are just under 4.5:1 on those tinted backgrounds.
 - border/default #D5D6DF · border/highlight #85B7A1 at 30%
 - action/primary #211F1E (black: chat actions) · action/confirm #16A34A (green: finishing actions only — Build your resume, Download PDF)
 - status/shown #16A34A · status/shown-accent #0FB96F · status/needs-input #C0A400 · status/not-shown #6B6E7D · status/related-work #2A5AC1 · status/blocker #DC2626

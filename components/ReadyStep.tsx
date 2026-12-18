@@ -55,8 +55,8 @@ export default function ReadyStep({ cards, headingRef, onCardsChange, onBack, on
     <div className="flex flex-1 flex-col">
       <ReadyHero subtitle={READY.subtitle} headingRef={headingRef} />
 
-      <div className="mx-auto w-full max-w-[692px] px-4 pb-16">
-        <section aria-labelledby="ready-title" className="rounded-xl border border-default bg-surface px-4 py-5 sm:px-6 sm:py-6">
+      <div className="mx-auto w-full max-w-[692px] px-4 pb-12 sm:pb-16">
+        <section aria-labelledby="ready-title" className="rounded-xl border border-default bg-surface px-4 py-4 sm:px-6 sm:py-6">
           <h2 id="ready-title" className="text-xl font-medium text-primary">
             {n > 0 ? READY.added(n, counts.shown, counts.total) : READY.unchanged}
           </h2>
@@ -86,7 +86,7 @@ export default function ReadyStep({ cards, headingRef, onCardsChange, onBack, on
           {n === 0 && <p className="mt-4 text-sm text-secondary">{READY.unchangedNote(counts.shown, counts.total)}</p>}
 
           {n > 0 && (
-            <ul className="mt-5 flex flex-col gap-4">
+            <ul className="mt-4 flex sm:mt-5 flex-col gap-4">
               {added.map((c) => (
                 <AddedLine key={c.id} card={c} onSave={(line) => onCardsChange(changeLine(cards, c.id, line))} />
               ))}

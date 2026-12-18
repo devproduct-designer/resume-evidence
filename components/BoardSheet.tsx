@@ -128,7 +128,7 @@ export default function BoardSheet({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => onTab(t.key)}
                 onKeyDown={handleTabKey}
-                className={`-mb-px flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-1 text-[13px] leading-4 ${
+                className={`-mb-px flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap border-b-2 px-1 text-sm leading-5 ${
                   selected ? "border-action text-primary" : "border-transparent text-secondary hover:text-primary"
                 }`}
               >
