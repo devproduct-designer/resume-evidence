@@ -251,6 +251,8 @@ function AnswerForm({ loop, gap, path, places }: { loop: GapLoop; gap: ActiveGap
     <div className="mt-4">
       <div role="alert">
         <BotLine>{CHECK_EXPIRED_COPY.message}</BotLine>
+        {/* ml-7: lines up with the text after the bot icon */}
+        <p className="ml-7 mt-1 text-sm text-secondary">{CHECK_EXPIRED_COPY.note}</p>
       </div>
       <div className="mt-3 flex lg:justify-end">
         <Button onClick={loop.newCheck}>{CHECK_EXPIRED_COPY.button}</Button>

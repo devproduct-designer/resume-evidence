@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckError, fetchDraft, fetchGapQuestions } from "@/lib/ai/api";
+import { CheckError, fetchDraft, fetchGapQuestions, sendEvent } from "@/lib/ai/api";
 import { checkEditedLine } from "@/lib/ai/draftGuard";
 import { acceptLine, addedCounts, declineGap, gapPosition, isCheckpoint, nextGap, undoLine } from "@/lib/ai/gapLoop";
 import { fallbackQuestions } from "@/lib/ai/gapQuestions";
@@ -145,6 +145,7 @@ export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast, onN
     [mock, checkId],
   );
 
+  const firstFilledSent = useRef(false); // gap_filled_first: sent once per check (a new check = a new loop)
   const draftAbort = useRef<AbortController | null>(null);
   useEffect(() => () => draftAbort.current?.abort(), []); // leaving the screen stops a draft
 
@@ -320,6 +321,11 @@ export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast, onN
     onCardsChange(updated);
     push(...answeredBodies(gap, gap.step.path, gap.step.values), { kind: "line", line, answers: sources });
     markDone(gap);
+    // Anonymous count: the first line added in this check (the server counts it once per check).
+    if (!firstFilledSent.current) {
+      firstFilledSent.current = true;
+      sendEvent("gap_filled_first", checkId);
+    }
 
     // Toast "Line added · Undo": the line goes, the card goes back where it was.
     const { cardId, origin } = gap;

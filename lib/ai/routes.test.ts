@@ -162,8 +162,8 @@ describe("errors keep a clear kind", () => {
     expect(wrong.status).toBe(400);
   });
 
-  it("event route: only wrong_match, no text, logs just the count", async () => {
-    const ok = await call(eventPOST, { event: "wrong_match" });
+  it("event route: known names only, no text, logs just the count (live checks only)", async () => {
+    const ok = await call(eventPOST, { event: "wrong_match", checkId: "l_11111111-1111-4111-8111-111111111111" });
     expect(await ok.json()).toEqual({ ok: true });
     const logged = vi.mocked(console.info).mock.calls.map((c) => String(c[0]));
     expect(logged).toContain(JSON.stringify({ event: "wrong_match", n: 1 }));

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Button from "./Button";
 
@@ -14,6 +15,7 @@ export const PRIVACY_COOKIE_LINE =
 // It opens a small popup in the bottom-right corner (Figma 1g);
 // on mobile a bottom sheet over a dark backdrop (Dev 18 Dec). Smaller footer on mobile.
 // It's a <button> because it opens a popup, not a new page.
+// Next to it, "Terms" is a link to /terms; the popup links to the full /privacy page (Dev, 18 Dec).
 export default function AppFooter() {
   const [open, setOpen] = useState(false);
   const linkRef = useRef<HTMLButtonElement>(null);
@@ -39,7 +41,7 @@ export default function AppFooter() {
   }, [open]);
 
   return (
-    <footer className="flex justify-center py-4 sm:py-6">
+    <footer className="flex justify-center gap-6 py-4 sm:py-6">
       <button
         ref={linkRef}
         type="button"
@@ -51,6 +53,12 @@ export default function AppFooter() {
       >
         Privacy
       </button>
+      <Link
+        href="/terms"
+        className="relative rounded-sm text-sm text-secondary before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-[''] hover:text-primary hover:underline sm:text-base"
+      >
+        Terms
+      </Link>
 
       {/* Mobile only: dark backdrop behind the sheet. Tapping it closes the sheet. */}
       {open && <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-scrim sm:hidden" />}
@@ -71,6 +79,9 @@ export default function AppFooter() {
             <li>Contact details can be hidden while checking</li>
             <li>{PRIVACY_COOKIE_LINE}</li>
           </ul>
+          <Link href="/privacy" onClick={() => setOpen(false)} className="mt-4 inline-block rounded-sm text-sm text-primary underline">
+            Read the full privacy page
+          </Link>
           <Button ref={gotItRef} onClick={() => setOpen(false)} className="mt-4 h-11 w-full sm:h-9">
             Got it
           </Button>

@@ -95,7 +95,7 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - S6 lists every new line (related in blue) with "Change" (same checks as a user's own edit). "Back to gaps" returns to the same chat (S4/S5 stays mounted, hidden).
 - S7: preview with highlights (colour bar + light background, NEW at the end of the line). "Highlight new lines" (desktop only; always on on mobile) turns them off. Copy text and the PDF never have highlights or NEW tags.
 - PDF: `lib/resume/pdf.ts`, jsPDF + Noto Sans (`public/fonts`, OFL), both loaded only on click. Made in the browser, never sent anywhere. Real selectable text, A4, one column. File name from the person's name. The test reads it back with pdf.js.
-- S8: feedback popup after the first download only, once per visit (Start over doesn't reset it). Never blocks: Skip / Esc closes. 1–5 required; comment and email optional. Nothing is saved yet: TODO(19 Dec) with the anonymous counts.
+- S8: feedback popup after the first download only, once per visit (Start over doesn't reset it). Never blocks: Skip / Esc closes. 1–5 required; comment and email optional. Send saves it (see "Feedback and counts"); the Thank you card shows only after a real save. Download is never blocked by feedback.
 - "Check another job post" keeps the checked resume and starts again at the job post.
 
 ## Agent-UX controls (decision D9, all in v1)
@@ -105,6 +105,19 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 3. "Job post line" on each Shown card shows the job-post line it matched.
 4. "Not a match?" moves a card back to Needs your input, with the toast "Moved to Needs your input. I'll ask you about it."; count it anonymously (wrong-match rate).
 5. After "Looks right ✓", a toast "Line added · Undo" removes the line and returns the card.
+
+## Feedback and counts (v1, `lib/ai/feedback.ts`, `lib/ai/metrics.ts`)
+- `POST /api/feedback` (same own-site check) saves `{env}:feedback:{random id}` = {rating, comment?, email?, date, source}, deleted after 365 days. source = "sample" or "own" (from the check ID; the check ID itself is not saved). Comment max 1000 characters; email optional, format checked (browser and server, `lib/feedbackRules.ts`).
+- NEVER stored with feedback: resume or job-post text, answers, the browser ID, the check ID, an IP. The email links to nothing else.
+- Max 3 feedback per browser per day: `{env}:lim:fb:{browser id}:{date}` (48h). Over → "Thanks, we've got your feedback for today.", nothing saved.
+- Feedback is NOT fail open: Redis down → "Couldn't send your feedback. Try again." (form kept). Never pretend it was saved.
+- Anonymous counts (numbers only): checks_started (live check started), gap_filled_first (first "Looks right ✓" in a check, once per check), downloads, feedback_sent (own only), wrong_match. Keys `{env}:metric:{event}:{date}` (India date, 400 days) and `{env}:metric:{event}:total` (no expiry). `{env}:metric:once:gap_filled_first:{check id}` (48h) only stops double counting.
+- The sample (demo checks) is never counted (design rule 12). Counting runs after the answer is sent (Next.js `after()`) and skips silently if Redis fails: it never blocks or slows anyone.
+- Contact email: env NEXT_PUBLIC_CONTACT_EMAIL. Missing → the privacy page says "Contact email coming soon". Never a made-up address.
+
+## Privacy and Terms pages
+- `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms.
+- Every line must stay true to the code. Change the page (and its date) whenever what is sent, stored or counted changes.
 
 ## Not in v1
 Login, stored resumes, Word export, job-suggestion emails, a proactive "job watcher" agent, an open free-chat box, match scores.

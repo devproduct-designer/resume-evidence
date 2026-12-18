@@ -121,7 +121,7 @@ export default function ResultsStep({
     const card = cards.find((c) => c.id === id);
     if (!card || card.status !== "shown") return;
     onCardsChange(markWrong(cards, id));
-    sendEvent("wrong_match");
+    sendEvent("wrong_match", checkId);
     showToast(CARD.movedToNeedsInput);
     focusAfterMove.current = id;
   }

@@ -523,6 +523,7 @@ export default function CheckingStep({
         <h1 ref={headingRef} tabIndex={-1} className="text-base text-primary focus:outline-none">
           {CHECK_EXPIRED_COPY.message}
         </h1>
+        <p className="mt-1 text-sm text-secondary">{CHECK_EXPIRED_COPY.note}</p>
         <Button ref={retryRef} onClick={handleRetry} className="mt-4">
           {CHECK_EXPIRED_COPY.button}
         </Button>

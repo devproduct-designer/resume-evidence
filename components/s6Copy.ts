@@ -72,6 +72,10 @@ export const FEEDBACK = {
     rating: "Pick a number from 1 to 5.", // new
     email: "Enter a valid email, or leave it empty.", // new
   },
+  sending: "Sending…",
+  // Feedback storage (Dev, 18 Dec)
+  failed: "Couldn't send your feedback. Try again.",
+  limit: "Thanks, we've got your feedback for today.",
   // 8b
   thanks: "Thank you",
   thanksBody: "It helps me make this tool more honest and useful",

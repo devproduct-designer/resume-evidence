@@ -9,6 +9,7 @@ import {
 } from "@/lib/ai/guard";
 import { checkMode, deviceFrom, isOurFault, refundCheck, startCheck, withDevice } from "@/lib/ai/checks";
 import { errorResponse, readRequest } from "@/lib/ai/http";
+import { countLater } from "@/lib/ai/metrics";
 import { AiError, askRequirements, toAiError } from "@/lib/ai/run";
 import { MAX_JOB_POST_CHARS, RequirementsRequest } from "@/lib/ai/schemas";
 import { track, trackAll } from "@/lib/ai/track";
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
     const check = await startCheck(device.id, mode); // may refuse: limit_device / limit_global
     checkId = check.checkId;
     const live = mode === "live";
+    if (live) countLater("checks_started"); // anonymous count, after the answer is sent; never the sample
 
     // request.signal: if the user presses stop, the AI call is cancelled too.
     const answer = await askRequirements(jobPost, mock, request.signal, live);

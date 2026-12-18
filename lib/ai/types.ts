@@ -108,6 +108,8 @@ export type MatchResult = { cards: Card[]; fit: Fit; roles: Place[]; projects: P
 //   check_invalid stage 2 / gap chat without a valid check of this browser
 //   gap_limit     30 gap-chat AI requests in this check
 //   check_expired the check ID is unknown (2h unused, or given back): start a new check
+//   feedback_limit  3 feedback from this browser today: nothing saved
+//   feedback_failed the feedback couldn't be saved (database down): never pretend it was
 export type ErrorKind =
   | "busy"
   | "timeout"
@@ -120,7 +122,9 @@ export type ErrorKind =
   | "demo_only"
   | "check_invalid"
   | "gap_limit"
-  | "check_expired";
+  | "check_expired"
+  | "feedback_limit"
+  | "feedback_failed";
 export const ERROR_KINDS: readonly ErrorKind[] = [
   "busy",
   "timeout",
@@ -134,4 +138,6 @@ export const ERROR_KINDS: readonly ErrorKind[] = [
   "check_invalid",
   "gap_limit",
   "check_expired",
+  "feedback_limit",
+  "feedback_failed",
 ];

@@ -65,15 +65,22 @@ export function fetchDraft(
 }
 
 /*
-  Anonymous count from the browser (only "wrong_match" for now). Sends the
-  event NAME only, never card text. Fire and forget: if it fails, nothing
-  changes for the person. keepalive lets it finish even if the tab closes.
+  Anonymous count from the browser. Sends the event NAME and the check ID
+  (so the server can skip demo checks), never card text. Demo checks ("d_…")
+  aren't sent at all. Fire and forget: if it fails, nothing changes for the
+  person. keepalive lets it finish even if the tab closes.
 */
-export function sendEvent(event: "wrong_match") {
+export function sendEvent(event: "wrong_match" | "gap_filled_first" | "downloads", checkId: string) {
+  if (!checkId.startsWith("l_")) return; // the sample is never counted
   fetch("/api/event", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ event }),
+    body: JSON.stringify({ event, checkId }),
     keepalive: true,
   }).catch(() => {});
+}
+
+// S8 feedback. The check ID only tells the server "sample" or "own"; it isn't saved.
+export function sendFeedback(feedback: { rating: number; comment: string; email: string }, checkId: string, signal: AbortSignal) {
+  return post<{ ok: true }>("/api/feedback", { ...feedback, checkId: checkId || undefined }, signal);
 }

@@ -98,6 +98,8 @@ export const LIMIT_COPY = {
 // "Start a new check" keeps the job post and resume and runs a new, counted check.
 export const CHECK_EXPIRED_COPY = {
   message: "This check has expired. Start a new check to continue.",
+  // Dev, 18 Dec: keeping lines across checks is v2.
+  note: "Lines you added in this check won't carry over.",
   button: "Start a new check",
 };
 

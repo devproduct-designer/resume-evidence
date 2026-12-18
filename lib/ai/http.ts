@@ -21,6 +21,8 @@ const STATUS: Record<ErrorKind, number> = {
   check_invalid: 403,
   gap_limit: 429,
   check_expired: 403,
+  feedback_limit: 429,
+  feedback_failed: 503,
 };
 
 export function errorResponse(error: unknown): Response {

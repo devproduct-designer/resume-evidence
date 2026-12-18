@@ -6,6 +6,7 @@ import AppHeader from "./AppHeader";
 import BotLine from "./BotLine";
 import CheckingStep, { type CheckResults, type ContactChoice } from "./CheckingStep";
 import { setDemoRunning } from "./DemoStrip";
+import { sendEvent } from "@/lib/ai/api";
 import FlowChip from "./FlowChip";
 import JobPostChip from "./JobPostChip";
 import JobPostStep from "./JobPostStep";
@@ -284,6 +285,7 @@ export default function StartFlow() {
 
   // S7 → S8: first download opens the feedback popup (it says "PDF downloaded" itself).
   function handleDownloaded() {
+    if (results) sendEvent("downloads", results.checkId); // anonymous count, never the sample
     if (feedbackSeen) return;
     setFeedbackSeen(true);
     setFeedbackOpen(true);
@@ -497,7 +499,7 @@ export default function StartFlow() {
 
       {/* S8: sits on top of S7 without blocking it */}
       {feedbackOpen && screen === "s7" && (
-        <FeedbackPopup onClose={() => setFeedbackOpen(false)} onCheckAnother={handleCheckAnother} />
+        <FeedbackPopup checkId={results?.checkId ?? ""} onClose={() => setFeedbackOpen(false)} onCheckAnother={handleCheckAnother} />
       )}
 
       <StartOverDialog
