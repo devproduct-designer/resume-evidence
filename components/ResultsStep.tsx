@@ -257,18 +257,19 @@ export default function ResultsStep({
             <QuestionIcon className="mt-0.5 h-5 w-5 shrink-0 text-secondary" />
             <span>{question.text}</span>
           </p>
-          {/* Desktop: buttons on ONE line; a long "Start with …" shortens with "…".
+          {/* Desktop: buttons side by side; a long "Start with …" wraps to 2 lines,
+              never cut with "…" (Dev, 19 Dec).
               Mobile (Dev 18 Dec, nothing cut off): stacked full width, main action on top,
               44px tall, the full label (may wrap to 2 lines). The order is flipped in the
               code too, so the Tab order matches what you see. */}
-          <div className={isDesktop ? "mt-3 flex items-center justify-end gap-2" : "mt-3 flex flex-col gap-2"}>
+          <div className={isDesktop ? "mt-3 flex items-stretch justify-end gap-2" : "mt-3 flex flex-col gap-2"}>
             {(isDesktop ? question.buttons : [...question.buttons].reverse()).map((b) =>
               // Once the gap loop has started, this card is history: same look, no buttons (JPG 4a).
               loop.started ? (
                 <span
                   key={b.label}
                   aria-hidden="true"
-                  className={`inline-flex items-center rounded-lg text-sm ${isDesktop ? FIT_ONE_LINE : FULL_WIDTH} ${
+                  className={`inline-flex items-center rounded-lg text-sm ${isDesktop ? FIT_WRAP : FULL_WIDTH} ${
                     b.variant === "outline"
                       ? "shrink-0 border border-default bg-surface px-3 text-primary"
                       : b.variant === "confirm"
@@ -284,7 +285,7 @@ export default function ResultsStep({
                   variant={b.variant}
                   onClick={b.onClick}
                   aria-haspopup={b.onClick === onStartOver ? "dialog" : undefined}
-                  className={isDesktop ? `${FIT_ONE_LINE} ${b.variant === "outline" ? "shrink-0 px-3" : ""}` : FULL_WIDTH}
+                  className={isDesktop ? `${FIT_WRAP} ${b.variant === "outline" ? "shrink-0 px-3" : ""}` : FULL_WIDTH}
                 >
                   {b.label}
                 </Button>
@@ -392,6 +393,7 @@ function setRef<T>(ref: Ref<T> | undefined, el: T | null) {
   else if (ref) ref.current = el;
 }
 
-// The S4 question card's buttons: one line on desktop, stacked full width on mobile.
-const FIT_ONE_LINE = "h-9 min-w-0 overflow-hidden text-ellipsis whitespace-nowrap";
+// The S4 question card's buttons: side by side on desktop, stacked full width on mobile.
+// Never cut: a long label wraps to a 2nd line (the button grows from 36px).
+const FIT_WRAP = "h-auto! min-h-9 min-w-0 whitespace-normal py-2 text-left leading-5";
 const FULL_WIDTH = "h-auto! min-h-11 w-full justify-center px-3 py-2 text-center leading-5";
