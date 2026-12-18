@@ -3,7 +3,7 @@
 // demo checks (and to count gap_filled_first once per check); it is never logged.
 import { z } from "zod";
 import { errorResponse, readRequest } from "@/lib/ai/http";
-import { countLater, isLiveCheck } from "@/lib/ai/metrics";
+import { countLater, isDemoCheck, isLiveCheck } from "@/lib/ai/metrics";
 import { track } from "@/lib/ai/track";
 
 /*
@@ -25,6 +25,8 @@ export async function POST(request: Request) {
     if (isLiveCheck(checkId)) {
       track(event);
       countLater(event, event === "gap_filled_first" ? { once: checkId } : {});
+    } else if (isDemoCheck(checkId) && event === "downloads") {
+      countLater("sample_downloads"); // the sample's own count, never mixed with real downloads
     }
     return Response.json({ ok: true });
   } catch (error) {

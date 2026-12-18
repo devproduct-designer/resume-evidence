@@ -11,9 +11,20 @@ import { getStore, withTimeout } from "./store";
   - downloads         a PDF downloaded
   - feedback_sent     feedback saved (own input only)
   - wrong_match       "Not a match?" on a Shown card
-  Demo checks (the sample) are never counted (design rule 12).
+  Demo checks (the sample) are never counted in these (design rule 12).
+  The sample has its OWN counts, never mixed with the real ones (Dev, 19 Dec):
+  - sample_checks_started  a check with the sample job post + sample resume
+  - sample_downloads       a PDF downloaded from a sample check
 */
-export const METRIC_EVENTS = ["checks_started", "gap_filled_first", "downloads", "feedback_sent", "wrong_match"] as const;
+export const METRIC_EVENTS = [
+  "checks_started",
+  "gap_filled_first",
+  "downloads",
+  "feedback_sent",
+  "wrong_match",
+  "sample_checks_started",
+  "sample_downloads",
+] as const;
 export type MetricEvent = (typeof METRIC_EVENTS)[number];
 
 const DAILY_TTL = 400 * 24 * 3600; // a day's count deletes itself after 400 days; totals stay
@@ -27,6 +38,11 @@ function key(...parts: string[]): string {
 const LIVE_CHECK = /^l_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function isLiveCheck(checkId: unknown): checkId is string {
   return typeof checkId === "string" && LIVE_CHECK.test(checkId);
+}
+// A demo check's ID ("d_" + random UUID): the sample.
+const DEMO_CHECK = /^d_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isDemoCheck(checkId: unknown): checkId is string {
+  return typeof checkId === "string" && DEMO_CHECK.test(checkId);
 }
 
 /*

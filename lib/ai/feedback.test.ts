@@ -193,6 +193,15 @@ describe("anonymous counts", () => {
     expect([await metric("downloads", "total"), await metric("feedback_sent", "total"), await metric("checks_started", "total")]).toEqual([0, 0, 0]);
   });
 
+  it("the sample has its own counts: sample_checks_started, sample_downloads", async () => {
+    await post(requirementsPOST, { jobPost: SAMPLE_JOB_POST, resumeIsSample: true });
+    await post(eventPOST, { event: "downloads", checkId: DEMO_CHECK });
+    await post(eventPOST, { event: "wrong_match", checkId: DEMO_CHECK }); // other sample events: not counted
+    await settle();
+    expect([await metric("sample_checks_started"), await metric("sample_checks_started", "total"), await metric("sample_downloads")]).toEqual([1, 1, 1]);
+    expect([await metric("checks_started", "total"), await metric("downloads", "total"), await metric("wrong_match", "total")]).toEqual([0, 0, 0]);
+  });
+
   it("checks_started and feedback_sent count own input", async () => {
     vi.stubEnv("AI_MODE", "live");
     const res = await post(requirementsPOST, { jobPost: "Picker\n\n- Pack orders\n- Load trucks", resumeIsSample: false });

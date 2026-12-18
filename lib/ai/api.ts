@@ -66,12 +66,12 @@ export function fetchDraft(
 
 /*
   Anonymous count from the browser. Sends the event NAME and the check ID
-  (so the server can skip demo checks), never card text. Demo checks ("d_…")
-  aren't sent at all. Fire and forget: if it fails, nothing changes for the
+  (so the server can tell the sample apart), never card text. Demo checks ("d_…")
+  send only downloads (counted as sample_downloads). Fire and forget: if it fails, nothing changes for the
   person. keepalive lets it finish even if the tab closes.
 */
 export function sendEvent(event: "wrong_match" | "gap_filled_first" | "downloads", checkId: string) {
-  if (!checkId.startsWith("l_")) return; // the sample is never counted
+  if (!checkId.startsWith("l_") && !(event === "downloads" && checkId.startsWith("d_"))) return;
   fetch("/api/event", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
