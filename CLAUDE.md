@@ -119,7 +119,7 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - Buttons never cut their text with "…": a long label (e.g. "Start with Forecasting weekly demand") wraps to 2 lines, on every screen size.
 - Location blocker: the chat says "One thing to check: this job is On-site, Berlin." (the job post's own words, plain text); the board flag keeps icon + text. When results load, keyboard focus goes to the question card's main action, never the flag.
 - S6: under the bar, a small legend "Shown · Not answered · Not shown" (colour square + word) whenever the full legend isn't shown.
-- Desktop S4/S5: chat and board scroll separately; the board stays put. The chat follows new messages only while the person is near the bottom (150px); otherwise "↓ New message" jumps to the latest. Reduced motion: no smooth scroll. Mobile unchanged.
+- Desktop S4/S5: the page itself never scrolls (it fits the screen, `[data-fit-screen]` in globals.css); chat and board scroll separately with thin, light scrollbars (`.scroll-thin`, never hidden); the board stays put. The chat follows new messages only while the person is near the bottom (150px); otherwise "↓ New message" jumps to the latest. Reduced motion: no smooth scroll. Mobile unchanged.
 
 ## Privacy and Terms pages
 - `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms.

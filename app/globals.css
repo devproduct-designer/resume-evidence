@@ -201,6 +201,63 @@ textarea::-webkit-scrollbar-button {
 }
 
 /*
+  DESKTOP S4/S5 FITS THE SCREEN (Dev, 19 Dec)
+  The page itself doesn't scroll; only the chat and the board do (one scrollbar each,
+  not three). [data-fit-screen] is the S4 grid, only rendered on desktop; when it's
+  hidden (S6/S7 on top) the page scrolls as usual. 1024px = useIsDesktop.
+  The demo strip, header and footer keep their height; the grid takes the rest.
+*/
+@media (min-width: 1024px) {
+  body:has([data-fit-screen]:not([hidden] *)) {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+  body:has([data-fit-screen]:not([hidden] *)) main {
+    min-height: 0;
+  }
+}
+
+/*
+  THIN, LIGHT SCROLLBARS for the chat and the board (.scroll-thin).
+  Light grey thumb (border/default) on a transparent track; a bit darker
+  (between border/default and text/secondary) when the pointer is over the box,
+  it has keyboard focus inside, or the thumb is dragged. Never hidden: people
+  need to see there is more. 10px track, 3px clear edge = a 4px thumb.
+*/
+.scroll-thin::-webkit-scrollbar {
+  width: 10px;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background-color: var(--border-default);
+  background-clip: padding-box;
+  border: 3px solid transparent;
+  border-radius: 9999px;
+}
+.scroll-thin:hover::-webkit-scrollbar-thumb,
+.scroll-thin:focus-within::-webkit-scrollbar-thumb,
+.scroll-thin::-webkit-scrollbar-thumb:active {
+  background-color: color-mix(in srgb, var(--border-default), var(--text-secondary) 45%);
+}
+.scroll-thin::-webkit-scrollbar-button {
+  display: none; /* no arrow buttons */
+}
+/* Firefox has no ::-webkit-scrollbar: its own thin scrollbar, same colours */
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-default) transparent;
+  }
+  .scroll-thin:hover,
+  .scroll-thin:focus-within {
+    scrollbar-color: color-mix(in srgb, var(--border-default), var(--text-secondary) 45%) transparent;
+  }
+}
+
+/*
   S3 CHECKING ANIMATIONS
   Everything that moves is inside "no-preference". If the person turned on
   "reduce motion", none of it runs: steps and ticks just appear, the icon is still.

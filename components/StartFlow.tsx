@@ -343,7 +343,8 @@ export default function StartFlow() {
           returns to the same chat, with nothing lost.
         */}
         {results && (screen === "s4" || screen === "s6" || screen === "s7") && (
-          <div hidden={screen !== "s4"} className="flex flex-1 flex-col">
+          // min-h-0: lets the desktop S4 grid fit the screen (see data-fit-screen)
+          <div hidden={screen !== "s4"} className="flex min-h-0 flex-1 flex-col">
             {/* S4: full width, two columns on desktop (Figma 3a), chat + board sheet on mobile. */}
             <ResultsStep
               cards={results.cards}
