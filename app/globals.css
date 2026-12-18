@@ -201,6 +201,20 @@ textarea::-webkit-scrollbar-button {
 }
 
 /*
+  MOBILE TEXT BOXES: 16px (Dev, 3c). Under 16px, iPhone Safari zooms the page
+  in when a box gets focus. Under 768px every text input and textarea uses 16px;
+  768px and up keeps the Tailwind size (14px). Zoom itself stays allowed: no
+  maximum-scale / user-scalable in the viewport.
+  Outside any @layer on purpose, so it wins over Tailwind's text-sm utility.
+*/
+@media (max-width: 767.98px) {
+  textarea,
+  input:where(:not([type]), [type="text"], [type="email"], [type="search"], [type="url"], [type="tel"], [type="number"], [type="password"]) {
+    font-size: 16px;
+  }
+}
+
+/*
   DESKTOP S4/S5 FITS THE SCREEN (Dev, 19 Dec)
   The page itself doesn't scroll; only the chat and the board do (one scrollbar each,
   not three). [data-fit-screen] is the S4 grid, only rendered on desktop; when it's

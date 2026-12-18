@@ -116,6 +116,8 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - Contact email: env NEXT_PUBLIC_CONTACT_EMAIL; when it isn't set, Dev's address hey.dev.design@gmail.com (`components/LegalPage.tsx`). Never a made-up address.
 
 ## Pre-launch UI rules (19 Dec)
+- S5: a pencil "Change answer" (icon only, tooltip on desktop, 44px tap area on mobile) next to the open gap's picked quick reply takes the person back to the 4 options: the pick leaves the chat, the boxes are cleared, focus goes to the first option. Never on finished gaps.
+- Mobile (under 768px): every text input and textarea is 16px, so iPhone Safari doesn't zoom on focus. Desktop stays 14px. Never disable zoom (no maximum-scale / user-scalable=no).
 - Buttons never cut their text with "…": a long label (e.g. "Start with Forecasting weekly demand") wraps to 2 lines, on every screen size.
 - Location blocker: the chat says "One thing to check: this job is On-site, Berlin." (the job post's own words, plain text); the board flag keeps icon + text. When results load, keyboard focus goes to the question card's main action, never the flag.
 - S6: under the bar, a small legend "Shown · Not answered · Not shown" (colour square + word) whenever the full legend isn't shown.
