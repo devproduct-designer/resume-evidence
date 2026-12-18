@@ -30,14 +30,15 @@ export type EntryBody =
   | { kind: "bot"; text: string; sub?: string } // a short message card
   | { kind: "asked"; label: string; questions: string[] } // follow-up questions that were answered
   | { kind: "line"; line: string; answers: string[] }; // the accepted line (underlined words = the user's)
-export type ChatEntry = EntryBody & { key: string };
+// gapKey: set on the quick-reply question + the person's pick, so "Change answer" can take them back out.
+export type ChatEntry = EntryBody & { key: string; gapKey?: string };
 
 export type FormPath = GapPath; // used = follow-ups, similar = similar work, other = own words
 
 // The step of the gap being answered
 export type GapStep =
   | { name: "loading" } // questions on their way
-  | { name: "choice" } // the 4 quick replies
+  | { name: "choice"; focusFirst?: boolean } // the 4 quick replies (focusFirst: after "Change answer")
   | { name: "form"; path: FormPath; values?: string[]; role?: string; error?: string; expired?: boolean }
   | { name: "havent" } // "Have you done any similar work…?"
   | { name: "declined" } // "Okay, I won't add it…" + Continue
@@ -127,6 +128,10 @@ export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast, onN
   const newKey = () => `g${++keyCount.current}`;
   const push = useCallback((...bodies: EntryBody[]) => {
     setEntries((prev) => [...prev, ...bodies.map((b) => ({ ...b, key: `g${++keyCount.current}` }))]);
+  }, []);
+  // Same, marked as this gap's pick (removed again by "Change answer").
+  const pushPick = useCallback((gapKey: string, ...bodies: EntryBody[]) => {
+    setEntries((prev) => [...prev, ...bodies.map((b) => ({ ...b, key: `g${++keyCount.current}`, gapKey }))]);
   }, []);
 
   // Questions: asked once per gap, kept here; the next gap's are fetched early.
@@ -226,13 +231,26 @@ export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast, onN
       setStep(gap.key, { name: "form", path: "other" });
       return;
     }
-    push(askBody(gap, GAP.replies[reply]), { kind: "user", text: GAP.replies[reply] });
+    pushPick(gap.key, askBody(gap, GAP.replies[reply]), { kind: "user", text: GAP.replies[reply] });
     setStep(gap.key, reply === "havent" ? { name: "havent" } : { name: "form", path: reply });
+  }
+
+  /*
+    Pencil "Change answer" (Dev, 3b): back to the same gap's 4 quick replies.
+    The pick (and "Yes, similar work") leave the chat, anything typed in the
+    boxes is cleared, a running draft is stopped. Focus goes to the first option.
+    Only while the gap is still open: not once it's declined or its line is added.
+  */
+  function changeAnswer() {
+    if (!gap || !canChangeAnswer(gap.step)) return;
+    draftAbort.current?.abort();
+    setEntries((prev) => prev.filter((e) => e.gapKey !== gap.key));
+    setStep(gap.key, { name: "choice", focusFirst: true });
   }
 
   function haventYes() {
     if (!gap) return;
-    push({ kind: "ask", text: GAP.haventQuestion, options: [GAP.yesSimilar, GAP.no], picked: GAP.yesSimilar }, { kind: "user", text: GAP.yesSimilar });
+    pushPick(gap.key, { kind: "ask", text: GAP.haventQuestion, options: [GAP.yesSimilar, GAP.no], picked: GAP.yesSimilar }, { kind: "user", text: GAP.yesSimilar });
     setStep(gap.key, { name: "form", path: "similar" });
   }
 
@@ -403,8 +421,14 @@ export function useGapLoop({ cards, onCardsChange, mock, checkId, showToast, onN
     saveEdit,
     cancelEdit,
     checkpointContinue,
+    changeAnswer,
     newCheck: onNewCheck,
   };
 }
 
 export type GapLoop = ReturnType<typeof useGapLoop>;
+
+// "Change answer" shows while a pick can still be changed: after a quick reply, before the gap is finished.
+export function canChangeAnswer(step: GapStep): boolean {
+  return step.name === "form" || step.name === "havent" || step.name === "drafting" || step.name === "draft";
+}

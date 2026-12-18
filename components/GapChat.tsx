@@ -5,10 +5,10 @@ import type { Place } from "@/lib/ai/types";
 import BotLine from "./BotLine";
 import Button from "./Button";
 import FieldError from "./FieldError";
-import { QuestionIcon, StopIcon } from "./icons";
+import { PencilIcon, QuestionIcon, StopIcon } from "./icons";
 import { CHECK_EXPIRED_COPY } from "./s2s3Copy";
 import { GAP } from "./s5Copy";
-import { answeredBodies, formLabel, questionsFor, type ActiveGap, type EntryBody, type FormPath, type GapLoop } from "./useGapLoop";
+import { answeredBodies, canChangeAnswer, formLabel, questionsFor, type ActiveGap, type EntryBody, type FormPath, type GapLoop } from "./useGapLoop";
 
 /*
   S5 GAP LOOP CHAT (JPG 4a, 4d, 4e, 4f, 5a–5d, M4).
@@ -60,12 +60,45 @@ function FromJobPost({ line }: { line?: string }) {
   );
 }
 
-// The user's answer, on the right (JPG 4a)
-function UserBubble({ text }: { text: string }) {
-  return (
+// The user's answer, on the right (JPG 4a). onChange: the pencil "Change answer" next to it.
+function UserBubble({ text, onChange }: { text: string; onChange?: () => void }) {
+  const bubble = (
     <p className="ml-auto max-w-[500px] whitespace-pre-line rounded-lg border border-default bg-surface px-3 py-2 text-base leading-6 text-primary">
       {text}
     </p>
+  );
+  if (!onChange) return bubble;
+  return (
+    <div className="flex items-center justify-end gap-1">
+      <ChangeAnswerButton onClick={onChange} />
+      {bubble}
+    </div>
+  );
+}
+
+/*
+  Pencil, icon only (same pencil as S3). Screen readers: "Change answer".
+  Desktop: a tooltip on hover / keyboard focus. Mobile: a 44px tap area
+  (invisible padding, CLAUDE.md); the visible button stays 32px.
+*/
+function ChangeAnswerButton({ onClick }: { onClick: () => void }) {
+  return (
+    <span className="group relative shrink-0">
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={GAP.changeAnswer}
+        className="relative flex h-8 w-8 items-center justify-center rounded-md text-secondary before:absolute before:left-1/2 before:top-1/2 before:h-11 before:w-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-[''] hover:bg-subtle hover:text-primary lg:before:hidden"
+      >
+        <PencilIcon className="h-5 w-5" />
+      </button>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute right-0 top-full z-10 mt-1 hidden whitespace-nowrap rounded-md bg-action px-2 py-1 text-sm text-white shadow-md lg:group-focus-within:block lg:group-hover:block"
+      >
+        {GAP.changeAnswer}
+      </span>
+    </span>
   );
 }
 
@@ -102,7 +135,7 @@ function FrozenPills({ options, picked }: { options: string[]; picked: string })
 
 // ---------- The history ----------
 
-function Entry({ body }: { body: EntryBody }) {
+function Entry({ body, onChangeAnswer }: { body: EntryBody; onChangeAnswer?: () => void }) {
   switch (body.kind) {
     case "label":
       return <p className="text-base text-secondary">{body.text}</p>;
@@ -115,7 +148,7 @@ function Entry({ body }: { body: EntryBody }) {
         </div>
       );
     case "user":
-      return <UserBubble text={body.text} />;
+      return <UserBubble text={body.text} onChange={onChangeAnswer} />;
     case "bot":
       return (
         <div className={CARD}>
@@ -270,7 +303,13 @@ function AnswerForm({ loop, gap, path, places }: { loop: GapLoop; gap: ActiveGap
       <div className={CARD}>
         <Question>{withBold(gap.questions?.question ?? "", gap.requirement)}</Question>
         <FromJobPost line={gap.jobPostLine} />
-        <FrozenPills options={Object.values(GAP.replies)} picked={GAP.replies.other} />
+        {/* The pick ("Type something else") + the pencil to go back to the 4 options */}
+        <div className="flex items-end gap-1">
+          <div className="min-w-0 flex-1">
+            <FrozenPills options={Object.values(GAP.replies)} picked={GAP.replies.other} />
+          </div>
+          <ChangeAnswerButton onClick={loop.changeAnswer} />
+        </div>
         <div className="mt-3">{boxes}</div>
         {roleChoice}
         <FieldError id={errorId} message={error} />
@@ -404,11 +443,18 @@ function OpenGap({ loop, gap, places }: { loop: GapLoop; gap: ActiveGap; places:
     case "choice":
       return (
         <div className={CARD}>
-          <Question focus>{withBold(gap.questions?.question ?? "", gap.requirement)}</Question>
+          {/* After "Change answer", focus goes to the first option instead of the question */}
+          <Question focus={!s.focusFirst}>{withBold(gap.questions?.question ?? "", gap.requirement)}</Question>
           <FromJobPost line={gap.jobPostLine} />
           <div className="mt-3 flex flex-wrap gap-2">
-            {(Object.keys(GAP.replies) as (keyof typeof GAP.replies)[]).map((r) => (
-              <button key={r} type="button" onClick={() => loop.pickReply(r)} className={`${PILL} ${PILL_OFF} hover:bg-subtle`}>
+            {(Object.keys(GAP.replies) as (keyof typeof GAP.replies)[]).map((r, i) => (
+              <button
+                key={r}
+                type="button"
+                data-focus={(s.focusFirst && i === 0) || undefined}
+                onClick={() => loop.pickReply(r)}
+                className={`${PILL} ${PILL_OFF} hover:bg-subtle`}
+              >
                 {GAP.replies[r]}
               </button>
             ))}
@@ -490,6 +536,11 @@ export default function GapChat({
   scrollRef?: RefObject<HTMLElement | null>;
 }) {
   const { entries, active } = loop;
+  // The pencil sits on the open gap's LAST pick only (never on finished gaps).
+  const changeKey =
+    active?.kind === "gap" && canChangeAnswer(active.step)
+      ? entries.findLast((e) => e.kind === "user" && e.gapKey === active.key)?.key
+      : undefined;
   const openRef = useRef<HTMLDivElement>(null);
   const following = useRef(true); // was the person near the bottom (or did we just follow)?
   const ignoreScrollUntil = useRef(0); // our own scrolling doesn't count as "the person scrolled up"
@@ -548,7 +599,7 @@ export default function GapChat({
   return (
     <div className="mt-6 flex flex-col gap-6 lg:mt-10 lg:gap-10">
       {entries.map((e) => (
-        <Entry key={e.key} body={e} />
+        <Entry key={e.key} body={e} onChangeAnswer={e.key === changeKey ? loop.changeAnswer : undefined} />
       ))}
 
       <div ref={openRef}>
