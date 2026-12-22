@@ -16,6 +16,16 @@ export function trackAll(counts: Record<string, number>) {
   for (const [event, n] of Object.entries(counts)) track(event, n);
 }
 
+// How long one stage took. Logged when it fails too, so slow failures are visible.
+export async function timed<T>(stage: string, work: () => Promise<T>): Promise<T> {
+  const started = Date.now();
+  try {
+    return await work();
+  } finally {
+    console.info(JSON.stringify({ event: "stage_ms", stage, ms: Date.now() - started }));
+  }
+}
+
 // Token use of one AI call (numbers only), to check the cost estimate.
 export function trackUsage(stage: string, usage: { input_tokens: number; output_tokens: number }, effort: string) {
   console.info(

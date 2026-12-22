@@ -17,7 +17,7 @@ import type { DraftResult } from "./types";
   ("Tell me a bit more…", answer kept). Nothing is drafted from "Hey".
 
   Each AI call can take a while, so if the first two already took too long,
-  we skip to step 4 instead of running past the 60-second limit.
+  we skip to step 4 instead of making the person wait even longer.
 */
 const TIME_BUDGET_MS = 35_000;
 
@@ -108,7 +108,7 @@ export async function draftLine(req: DraftRequest, mock: string, signal: AbortSi
   }
   trackProblems("redraft", problems);
 
-  // 3. Translate only (skipped if we are already close to the time limit)
+  // 3. Translate only (skipped if the first two already took too long)
   if (Date.now() - started < TIME_BUDGET_MS) {
     const third = await askTranslate(answers, mock, signal, live);
     line = oneLine(third.line);

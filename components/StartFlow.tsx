@@ -7,6 +7,7 @@ import BotLine from "./BotLine";
 import CheckingStep, { type CheckResults, type ContactChoice } from "./CheckingStep";
 import { setDemoRunning } from "./DemoStrip";
 import { sendEvent } from "@/lib/ai/api";
+import FlowBoundary from "./FlowBoundary";
 import FlowChip from "./FlowChip";
 import JobPostChip from "./JobPostChip";
 import JobPostStep from "./JobPostStep";
@@ -43,16 +44,60 @@ type Screen =
   | "s6" // resume ready
   | "s7"; // final draft + Download PDF
 
+/*
+  What to bring back if the page crashes: a copy of the person's own input and
+  results, kept in this browser tab's memory only (never stored or sent).
+*/
+type Snapshot = {
+  jobPost: string;
+  resumeText: string;
+  checkedText: string;
+  resumeLabel: string;
+  results: CheckResults | null;
+  placement: Placement;
+  feedbackSeen: boolean;
+};
+
+/*
+  The flow inside its safety net. The copy lives HERE, outside the part that can
+  crash, so "Your job post and resume are still here" is true.
+  First crash → "Try again" goes back to the results, with every added line.
+  Crashes again → back to the resume step with both texts filled in (the results
+  may be what crashes it).
+*/
+export default function StartFlow() {
+  const latest = useRef<Snapshot | null>(null);
+  const crashes = useRef(0);
+  const [restore, setRestore] = useState<Snapshot | null>(null);
+  const remember = useCallback((snapshot: Snapshot) => {
+    latest.current = snapshot;
+  }, []);
+
+  function handleRetry() {
+    crashes.current++;
+    const saved = latest.current;
+    setRestore(saved && crashes.current > 1 ? { ...saved, results: null } : saved);
+  }
+
+  return (
+    <FlowBoundary onRetry={handleRetry}>
+      <Flow restore={restore} onChange={remember} />
+    </FlowBoundary>
+  );
+}
+
 // The whole flow S1 → S2 → S3 → S4/S5 → S6 → S7.
 // This component remembers everything ("state") and passes it down to each screen.
 // Nothing is sent or saved anywhere: it all stays in this browser tab.
-export default function StartFlow() {
-  const [screen, setScreen] = useState<Screen>("s1-job");
+function Flow({ restore, onChange }: { restore: Snapshot | null; onChange: (snapshot: Snapshot) => void }) {
+  const [screen, setScreen] = useState<Screen>(
+    restore?.results ? "s4" : restore?.jobPost && restore.resumeText ? "s1-resume" : "s1-job",
+  );
 
   // S1
-  const [jobPost, setJobPost] = useState("");
+  const [jobPost, setJobPost] = useState(restore?.jobPost ?? "");
   const [jobPostError, setJobPostError] = useState<string | null>(null);
-  const [resumeText, setResumeText] = useState("");
+  const [resumeText, setResumeText] = useState(restore?.resumeText ?? "");
   const [resumeError, setResumeError] = useState<string | null>(null);
 
   // S2 (PDF only)
@@ -66,22 +111,29 @@ export default function StartFlow() {
   const [readingInPlace, setReadingInPlace] = useState(false); // new PDF read into the same box
 
   // S3
-  const [checkedText, setCheckedText] = useState(""); // the exact text being checked
-  const [resumeLabel, setResumeLabel] = useState("");
+  const [checkedText, setCheckedText] = useState(restore?.checkedText ?? ""); // the exact text being checked
+  const [resumeLabel, setResumeLabel] = useState(restore?.resumeLabel ?? "");
   const [contactChoice, setContactChoice] = useState<ContactChoice>(null);
   const [checkRun, setCheckRun] = useState(0); // new number = fresh check
   const [mock, setMock] = useState(""); // testing only: ?mock=… picks a saved AI answer
 
   // S4: the checked cards (changed by "Not a match?" and the gap loop), blocker flags and field match
-  const [results, setResults] = useState<CheckResults | null>(null);
+  const [results, setResults] = useState<CheckResults | null>(restore?.results ?? null);
   // S6: where new lines go, asked once for all of them (Dev). Kept if the user goes back to the gaps.
-  const [placement, setPlacement] = useState<Placement>("top");
+  const [placement, setPlacement] = useState<Placement>(restore?.placement ?? "top");
   // S8: the feedback popup opens after the first download only. "Seen" is never reset
   // (not even by Start over), so it shows once per visit.
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const [feedbackSeen, setFeedbackSeen] = useState(false);
+  const [feedbackSeen, setFeedbackSeen] = useState(restore?.feedbackSeen ?? false);
 
   const [startOverOpen, setStartOverOpen] = useState(false);
+
+  // Keep the crash copy up to date: the resume text the person sees or edits right now.
+  const currentResume =
+    screen === "s2-review" ? pdfText : screen === "s2-unreadable" ? pastedText : checkedText || resumeText;
+  useEffect(() => {
+    onChange({ jobPost, resumeText: currentResume, checkedText, resumeLabel, results, placement, feedbackSeen });
+  }, [onChange, jobPost, currentResume, checkedText, resumeLabel, results, placement, feedbackSeen]);
 
   // Keyboard users: when the screen changes, move focus to the new heading.
   const headingRef = useRef<HTMLHeadingElement>(null);

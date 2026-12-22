@@ -56,7 +56,9 @@ export function contactQuestion({ phone, email }: ContactDetails): string {
   The steps follow the two real AI stages (lib/ai, app/api):
   stage 1 = requirements, stage 2 = matching. No fake timers.
 */
-export const CHECK_TIMEOUT_MS = 60_000; // per stage; after this, show "That took too long"
+// Per stage; after this, show "That took too long". Longer than the server's own limits
+// (lib/ai/deadline.ts), so the server answers first and can give the check back.
+export const CHECK_TIMEOUT_MS = 125_000;
 export const MOCK_SLOW_TIMEOUT_MS = 3_000; // testing: ?mock=slow shows "took too long" after 3s
 
 // Job post over 40,000 characters (Dev's copy). Shown in place, job post editable.
@@ -79,6 +81,12 @@ export const X1_COPY = {
 export const X1_UNEXPECTED_COPY = {
   title: "Couldn't finish the check",
   body: "Something went wrong on our side. Try again.",
+  button: "Try again",
+};
+
+// The page itself crashed (FlowBoundary.tsx). Copy by Dev.
+export const CRASH_COPY = {
+  message: "Something went wrong on our side. Your job post and resume are still here.",
   button: "Try again",
 };
 

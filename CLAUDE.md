@@ -115,6 +115,14 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - The sample (demo checks) is never counted in the real counts (design rule 12). It has its own counts, never mixed: sample_checks_started (sample job post + sample resume), sample_downloads. Counting runs after the answer is sent (Next.js `after()`) and skips silently if Redis fails: it never blocks or slows anyone.
 - Contact email: env NEXT_PUBLIC_CONTACT_EMAIL; when it isn't set, Dev's address hey.dev.design@gmail.com (`components/LegalPage.tsx`). Never a made-up address.
 
+## Speed, time limits and crashes (22 Dec)
+- Stage 2 (`lib/ai/matching.ts`): live requirements are split into even groups of at most 5 that run at the same time (same prompt, effort and guard per group), then merged in job-post order. One profile for the whole check: most groups decide, a tie takes the careful side. One group fails → the whole check fails; never show unchecked requirements as Not shown. The demo isn't split.
+- Time limits, shortest first (`lib/ai/deadline.ts`): one AI try 100s < whole request 110s < Vercel maxDuration 120s < browser 125s. Keep this order: if the browser hangs up first, the server thinks it's Stop and the check stays counted.
+- Our timeout gives the check back; "Try again" starts a new check with the same inputs.
+- Each stage logs {"event":"stage_ms","stage":…,"ms":…}. Numbers only.
+- `components/FlowBoundary.tsx` catches a crash in the browser (never a white screen). The inputs and results are copied outside it, in memory only. The server log gets the error's name from a fixed list (`lib/crashNames.ts`), never its message.
+- Long live test pair (made up): `lib/ai/evals/longPair.ts`. Never use a real resume.
+
 ## Pre-launch UI rules (19 Dec)
 - S5: a pencil "Change answer" (icon only, tooltip on desktop, 44px tap area on mobile) inside the open gap's picked reply bubble, right of the text (like the S3 chip; for "Type something else", in the card next to the picked options), takes the person back to the 4 options: the pick leaves the chat, the boxes are cleared, focus goes to the first option. Never on finished gaps.
 - Mobile (under 768px): every text input and textarea is 16px, so iPhone Safari doesn't zoom on focus. Desktop stays 14px. Never disable zoom (no maximum-scale / user-scalable=no).
