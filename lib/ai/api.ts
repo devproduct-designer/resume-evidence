@@ -1,6 +1,7 @@
 // BROWSER side: how components call our two API routes.
 // No key, no SDK here — just fetch to our own server.
 import { ERROR_KINDS, type Blocker, type DraftResult, type ErrorKind, type GapPath, type GapQuestions, type MatchResult, type Requirement } from "./types";
+import { crashName } from "@/lib/crashNames";
 
 export class CheckError extends Error {
   constructor(public kind: ErrorKind) {
@@ -76,6 +77,16 @@ export function sendEvent(event: "wrong_match" | "gap_filled_first" | "downloads
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ event, checkId }),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+// The page crashed (FlowBoundary): the error's name only, one line in the server log. Nothing is saved.
+export function sendCrash(error: unknown) {
+  fetch("/api/event", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event: "client_crash", name: crashName(error) }),
     keepalive: true,
   }).catch(() => {});
 }

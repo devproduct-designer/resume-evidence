@@ -17,12 +17,12 @@ import {
   requirementsMessage,
   translateMessage,
 } from "./prompts";
+import { TRY_TIMEOUT_MS } from "./deadline";
 import { track, trackUsage } from "./track";
 import type { ErrorKind, Requirement } from "./types";
 
 export const MODEL = "claude-haiku-5-5";
 const MAX_TOKENS = 8000; // room for thinking + the JSON answer
-const TRY_TIMEOUT_MS = 25_000; // per try; 2 tries stay under the 60s limit
 
 
 // Today's date as "2026-12-16" (server clock, UTC), so date ranges become years.
@@ -56,6 +56,7 @@ let client: Anthropic | null = null;
 function getClient(): Anthropic {
   // new Anthropic() reads ANTHROPIC_API_KEY from the server environment by itself.
   // maxRetries 1: the SDK tries once more by itself on busy/overloaded/timeout.
+  // The request's own deadline (deadline.ts) stops it before Vercel does.
   client ??= new Anthropic({ maxRetries: 1, timeout: TRY_TIMEOUT_MS });
   return client;
 }
@@ -81,6 +82,8 @@ async function askLive<T extends z.ZodType>(
       { signal },
     );
   } catch (error) {
+    // The request's time was up (not a Stop by the person): count it as our timeout.
+    if (error instanceof Anthropic.APIUserAbortError && signal.reason?.name === "TimeoutError") track("ai_timeout");
     throw toAiError(error);
   }
 

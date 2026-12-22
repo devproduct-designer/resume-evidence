@@ -39,7 +39,12 @@ vi.mock("@/lib/ai/run", async (original) => {
     askGapQuestions: vi.fn(async (requirement: string) => fixtures.mockQuestions(requirement)),
   };
 });
-import { askRequirements } from "@/lib/ai/run";
+import { askMatches, askRequirements } from "@/lib/ai/run";
+import { maxDuration as gapMax } from "../../app/api/gap/route";
+import { maxDuration as matchMax } from "../../app/api/match/route";
+import { maxDuration as requirementsMax } from "../../app/api/requirements/route";
+import { CHECK_TIMEOUT_MS } from "../../components/s2s3Copy";
+import { REQUEST_DEADLINE_MS, TRY_TIMEOUT_MS } from "./deadline";
 
 let store: Store;
 // The routes use the real clock, so the tests start from "now" too.
@@ -119,6 +124,27 @@ describe("giving a check back when our side fails", () => {
     const res = await stage1(OWN_JOB_POST, false, DEV_A);
     expect((await res.json()).error).toBe("busy");
     expect([await deviceCount(DEV_A), await globalCount()]).toEqual([0, 0]);
+  });
+
+  it("route: matching times out on our side → given back, so Try again costs nothing extra", async () => {
+    vi.stubEnv("AI_MODE", "live");
+    for (let i = 0; i < DEVICE_DAILY_LIMIT - 1; i++) await startCheck(DEV_A, "live", clock); // 4 of 5 used
+    const first = await (await stage1(OWN_JOB_POST, false, DEV_A)).json();
+    vi.mocked(askMatches).mockRejectedValueOnce(new AiError("timeout"));
+    const res = await route(matchPOST, { resume: "My own resume", requirements: first.requirements, checkId: first.checkId }, DEV_A);
+    expect([res.status, (await res.json()).error]).toEqual([504, "timeout"]);
+    expect(await deviceCount(DEV_A)).toBe(DEVICE_DAILY_LIMIT - 1);
+    // Try again: a new check with the same inputs still fits in today's 5.
+    expect((await stage1(OWN_JOB_POST, false, DEV_A)).status).toBe(200);
+    expect(await deviceCount(DEV_A)).toBe(DEVICE_DAILY_LIMIT);
+  });
+
+  it("the browser waits longer than the server, or a timeout would look like Stop and stay counted", () => {
+    expect(TRY_TIMEOUT_MS).toBeLessThan(REQUEST_DEADLINE_MS);
+    for (const max of [requirementsMax, matchMax, gapMax]) {
+      expect(REQUEST_DEADLINE_MS).toBeLessThan(max * 1000);
+      expect(CHECK_TIMEOUT_MS).toBeGreaterThan(max * 1000);
+    }
   });
 });
 

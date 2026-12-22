@@ -8,15 +8,16 @@ import {
   uncoveredRequirementLines,
 } from "@/lib/ai/guard";
 import { checkMode, deviceFrom, isOurFault, refundCheck, startCheck, withDevice } from "@/lib/ai/checks";
+import { withDeadline } from "@/lib/ai/deadline";
 import { errorResponse, readRequest } from "@/lib/ai/http";
 import { countLater } from "@/lib/ai/metrics";
 import { isSampleJobPost } from "@/components/s1Copy";
 import { AiError, askRequirements, toAiError } from "@/lib/ai/run";
 import { MAX_JOB_POST_CHARS, RequirementsRequest } from "@/lib/ai/schemas";
-import { track, trackAll } from "@/lib/ai/track";
+import { timed, track, trackAll } from "@/lib/ai/track";
 
 // Runs on Node.js (the default; this project's cacheComponents setting forbids a `runtime` line).
-export const maxDuration = 60; // seconds (Vercel)
+export const maxDuration = 120; // seconds (Vercel; Hobby with Fluid compute allows up to 300). See lib/ai/deadline.ts
 
 /*
   Each call here starts a NEW check (lib/ai/checks.ts):
@@ -40,8 +41,9 @@ export async function POST(request: Request) {
     if (live) countLater("checks_started");
     else if (isSampleJobPost(jobPost) && resumeIsSample) countLater("sample_checks_started");
 
-    // request.signal: if the user presses stop, the AI call is cancelled too.
-    const answer = await askRequirements(jobPost, mock, request.signal, live);
+    // The AI calls are cancelled if the user presses stop, or when the request's time is up.
+    const signal = withDeadline(request);
+    const answer = await timed("requirements", () => askRequirements(jobPost, mock, signal, live));
     const first = guardRequirements(jobPost, answer);
     trackAll(first.rejections); // anonymous counts only
     let result = { requirements: first.requirements, blockers: first.blockers };
@@ -58,7 +60,7 @@ export async function POST(request: Request) {
       try {
         // Same mock scenario as the first ask (mock mode only; live mode ignores it),
         // so a saved test state like "all-shown" stays as it is.
-        const retry = await askRequirements(skippedLinesAsJobPost(missed), mock, request.signal, live);
+        const retry = await timed("requirements_reask", () => askRequirements(skippedLinesAsJobPost(missed), mock, signal, live));
         const merged = addMissedRequirements(jobPost, result, retry);
         trackAll(merged.rejections);
         result = { requirements: merged.requirements, blockers: merged.blockers };

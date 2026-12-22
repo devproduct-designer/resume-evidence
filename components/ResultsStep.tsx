@@ -353,11 +353,14 @@ export default function ResultsStep({
         // data-fit-screen (globals.css) makes the page exactly the screen's height, and
         // this grid takes what's left after the demo strip, header and footer.
         // grid-rows-[minmax(0,1fr)]: the one row may shrink below its content, so the columns scroll.
-        <div data-fit-screen className="grid min-h-0 flex-1 grid-cols-2 grid-rows-[minmax(0,1fr)]">
-          <div ref={chatScrollRef} className="scroll-thin min-h-0 overflow-y-auto border-r border-default px-10 pb-16 pt-[30px]">
+        // relative on both columns: hidden screen-reader text (sr-only) is position: absolute. Without
+        // it, that text hangs below the page, the page gets taller, and the chat's scrolling pushes
+        // the header off the screen (bug, 22 Dec). overflow-clip: nothing can stick out of the grid.
+        <div data-fit-screen className="grid min-h-0 overflow-clip flex-1 grid-cols-2 grid-rows-[minmax(0,1fr)]">
+          <div ref={chatScrollRef} className="scroll-thin relative min-h-0 overflow-y-auto border-r border-default px-10 pb-16 pt-[30px]">
             {chat}
           </div>
-          <div className="scroll-thin min-h-0 overflow-y-auto bg-surface px-7 pb-16 pt-[30px]">
+          <div className="scroll-thin relative min-h-0 overflow-y-auto bg-surface px-7 pb-16 pt-[30px]">
             <ResultsBoard
               groups={groups}
               counts={counts}
