@@ -97,6 +97,7 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - "End of the role" stops at the next line with dates after the bullets, even if the AI didn't list that role.
 - S6 lists every new line (related in blue) with "Change" (same checks as a user's own edit). "Back to gaps" returns to the same chat (S4/S5 stays mounted, hidden).
 - S7: preview with highlights (colour bar + light background, NEW at the end of the line). "Highlight new lines" (desktop only; always on on mobile) turns them off. Copy text and the PDF never have highlights or NEW tags.
+- S7 "Copy new lines" (only when lines were added) copies ONLY the added lines, under their role without dates (`newLinesText` in build.ts). "Copy text" still copies the full resume.
 - PDF: `lib/resume/pdf.ts`, jsPDF + Noto Sans (`public/fonts`, OFL), both loaded only on click. Made in the browser, never sent anywhere. Real selectable text, A4, one column. File name from the person's name. The test reads it back with pdf.js.
 - S8: feedback popup after the first download only, once per visit (Start over doesn't reset it). Never blocks: Skip / Esc closes. 1–5 required; comment and email optional. Send saves it (see "Feedback and counts"); the Thank you card shows only after a real save. Download is never blocked by feedback.
 - "Check another job post" keeps the checked resume and starts again at the job post.
@@ -139,6 +140,7 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 
 ## Privacy and Terms pages
 - `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms.
+- "← Back" (`components/BackButton.tsx`) goes back inside our site, or home when the page was opened directly. Never to another site.
 - Every line must stay true to the code. Change the page (and its date) whenever what is sent, stored or counted changes.
 
 ## Not in v1

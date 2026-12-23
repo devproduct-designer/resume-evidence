@@ -14,7 +14,7 @@
   - A new line uses the bullet sign the role already uses ("•", "-", "*"), or "•".
 */
 import type { Place } from "../ai/types";
-import { splitDate } from "./layout";
+import { layoutRows, splitDate } from "./layout";
 
 export type Placement = "top" | "end";
 
@@ -30,7 +30,11 @@ export type ResumeLine = {
   isNew?: "shown" | "related"; // a line added in the gap loop (highlight in the preview only)
 };
 
-export type BuiltResume = { lines: ResumeLine[]; plain: string };
+// The new lines of one place, for "Copy new lines". under = the role as the resume says it,
+// without the dates; "" = no role and no Skills section (the end of the resume).
+export type NewLineGroup = { under: string; lines: string[] };
+
+export type BuiltResume = { lines: ResumeLine[]; plain: string; groups: NewLineGroup[] };
 
 // ---------- Reading the lines ----------
 
@@ -111,6 +115,11 @@ function findPlace(lines: ResumeLine[], place: Place): number {
       bestScore = score;
     }
   });
+  // The job title can be on the line above ("UI/UX Designer" / "Pixelcraft Studio · 2022–Present").
+  const above = lines[best - 1];
+  if (above && above.kind !== "bullet" && above.kind !== "heading" && above.kind !== "blank") {
+    if (place.parts.some((p) => p && flat(above.text).includes(flat(p)))) return best - 1;
+  }
   return best;
 }
 
@@ -147,6 +156,7 @@ function blockOf(lines: ResumeLine[], start: number, otherStarts: number[], plac
   return {
     top: firstBullet >= 0 ? start + 1 + firstBullet : afterHeader,
     end: Math.max(last + 1, afterHeader),
+    headerEnd: afterHeader,
     bullet: firstBullet >= 0 ? inBlock[firstBullet].bullet! : "•",
   };
 }
@@ -170,19 +180,24 @@ export function buildResume(
   const startList = [...starts.values()];
 
   // Dev's rule: 0 lines added → the resume stays exactly as it was.
-  if (added.length === 0) return { lines, plain: text };
+  if (added.length === 0) return { lines, plain: text, groups: [] };
 
   // Where each new line goes, as "insert before line index n".
   type Insert = { at: number; line: ResumeLine; order: number };
   const inserts: Insert[] = [];
+  const groups = new Map<number, NewLineGroup>(); // key = the line where the place starts
   for (const a of [...added].sort((x, y) => x.order - y.order)) {
     const start = a.place ? starts.get(a.place) : undefined;
     let at: number;
     let bullet = "•";
+    let key = lines.length;
+    let under = "";
     if (start !== undefined) {
       const block = blockOf(lines, start, startList, all.find((p) => p.label === a.place));
       at = placement === "top" ? block.top : block.end;
       bullet = block.bullet;
+      key = start;
+      under = roleName(lines.slice(start, block.headerEnd));
     } else {
       // Dev D2: Skills / Key Skills, else the end of the resume.
       const skills = lines.findIndex((l) => l.kind === "heading" && SKILLS_HEADING.test(l.text));
@@ -190,12 +205,17 @@ export function buildResume(
         const block = blockOf(lines, skills, []);
         at = placement === "top" ? skills + 1 : block.end;
         bullet = block.bullet;
+        key = skills;
+        under = "Skills";
       } else {
         let last = lines.length - 1;
         while (last >= 0 && lines[last].kind === "blank") last--;
         at = last + 1;
       }
     }
+    const group = groups.get(key) ?? { under, lines: [] };
+    group.lines.push(a.line);
+    groups.set(key, group);
     inserts.push({ at, order: a.order, line: { text: a.line, kind: "bullet", bullet, isNew: a.status } });
   }
 
@@ -205,12 +225,27 @@ export function buildResume(
     for (const ins of inserts.filter((x) => x.at === i)) out.push(ins.line);
     if (i < lines.length) out.push(lines[i]);
   }
-  return { lines: out, plain: toPlain(out) };
+  const inOrder = [...groups].sort(([a], [b]) => a - b).map(([, group]) => group); // as in the resume
+  return { lines: out, plain: toPlain(out), groups: inOrder };
+}
+
+// "EXPERIENCE — Operations Executive, Northstar Retail (2022–Present)" → "Operations Executive, Northstar Retail"
+function roleName(header: ResumeLine[]): string {
+  const rows = layoutRows(header);
+  const names = rows.flatMap((r) => (r.kind === "role" ? [r.left] : r.kind === "text" ? [r.text] : []));
+  return names.join(", ") || flat(header[0].text);
 }
 
 // The resume as plain text (Copy text). No highlights, no NEW tags.
 export function toPlain(lines: ResumeLine[]): string {
   return lines.map((l) => (l.kind === "bullet" ? `${l.bullet} ${l.text}` : l.text)).join("\n");
+}
+
+// Only the new lines, under the role they belong to (S7 "Copy new lines").
+export function newLinesText(groups: NewLineGroup[]): string {
+  return groups
+    .map((g) => [g.under ? `Under: ${g.under}` : "At the end of your resume:", ...g.lines.map((l) => `• ${l}`)].join("\n"))
+    .join("\n\n");
 }
 
 // "RIYA SHARMA" → "Riya_Sharma_Resume.pdf". No name found → "Resume.pdf".

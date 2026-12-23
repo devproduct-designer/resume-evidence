@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
 import { addedLines } from "@/lib/ai/gapLoop";
 import type { Card } from "@/lib/ai/types";
-import { buildResume, fileNameFor, type Placement, type ResumeLine } from "@/lib/resume/build";
+import { buildResume, fileNameFor, newLinesText, type Placement, type ResumeLine } from "@/lib/resume/build";
 import { layoutRows, spaceAbove, type Row } from "@/lib/resume/layout";
 import Button from "./Button";
 import AtsBadge from "./AtsBadge";
@@ -59,15 +59,18 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
   const showToast = (message: string) => setToast({ id: ++toastId.current, message });
 
   // Plain text: no highlight, no NEW tags.
-  async function copyText() {
+  async function copy(text: string) {
     try {
-      await navigator.clipboard.writeText(built.plain);
+      await navigator.clipboard.writeText(text);
       showToast(TOASTS.copied);
     } catch {
       // Some browsers block the clipboard. Try the older way once, then say so.
-      showToast(copyTheOldWay(built.plain) ? TOASTS.copied : TOASTS.copyFailed);
+      showToast(copyTheOldWay(text) ? TOASTS.copied : TOASTS.copyFailed);
     }
   }
+
+  const copyText = () => copy(built.plain); // the full resume
+  const copyNewLines = () => copy(newLinesText(built.groups)); // only the added lines, under their role
 
   async function download() {
     if (making) return;
@@ -156,6 +159,16 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
             {downloadButton}
           </div>
         </div>
+
+        {/* Only the added lines, for people who keep their own layout (Dev, 23 Dec) */}
+        {hasNew && (
+          <div className="mt-4 flex items-center justify-between gap-4">
+            <p className="min-w-0 text-sm text-secondary">{FINAL.copyNewHint}</p>
+            <Button variant="outline" onClick={copyNewLines} className="shrink-0 whitespace-nowrap">
+              {FINAL.copyNew}
+            </Button>
+          </div>
+        )}
 
         {/* The preview. It scrolls on its own on desktop, so it can be reached and scrolled by keyboard. */}
         <section

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_RESUME } from "../../components/s1Copy";
 import { FRESHER_RESUME } from "../ai/fixtures";
 import type { Place } from "../ai/types";
-import { buildResume, fileNameFor, readLines, type NewLine } from "./build";
+import { buildResume, fileNameFor, newLinesText, readLines, type NewLine } from "./build";
 
 const NORTHSTAR: Place = { label: "Northstar Retail (2022–Present)", parts: ["Operations Executive", "Northstar Retail", "2022–Present"] };
 const SAMPLE_PLACES = { roles: [NORTHSTAR], projects: [] };
@@ -81,6 +81,33 @@ B.Com (2020)`;
     expect(out[out.indexOf("- Wrote SQL queries.") + 1]).toBe("- Checked reorder quantities.");
     expect(out[out.indexOf("- Counted stock.") + 1]).toBe("- Updated a Tableau board.");
     expect(out[out.indexOf("- Updated a Tableau board.") + 2]).toBe("EDUCATION");
+  });
+});
+
+describe("copy new lines", () => {
+  const text = (resume: string, roles: Place[], added: NewLine[], placement: "top" | "end" = "top") =>
+    newLinesText(buildResume(resume, { roles, projects: [] }, added, placement).groups);
+
+  it("the sample: only the new lines, under the role without dates", () => {
+    const added = [line("Updated a Tableau board.", NORTHSTAR.label, 1), line("Ran event shifts.", NORTHSTAR.label, 2, "related")];
+    const want = "Under: Operations Executive, Northstar Retail\n• Updated a Tableau board.\n• Ran event shifts.";
+    expect(text(SAMPLE_RESUME, [NORTHSTAR], added)).toBe(want);
+    expect(text(SAMPLE_RESUME, [NORTHSTAR], added, "end")).toBe(want);
+  });
+
+  it("two roles (one on 2 lines) and Skills: in resume order", () => {
+    const resume = "Asha Rao\n\nEXPERIENCE\nUI/UX Designer\nPixelcraft Studio · 2022–Present\n- Drew screens.\nIntern, Kestrel (2021)\n- Made icons.\n\nSKILLS\nFigma";
+    const roles: Place[] = [
+      { label: "P", parts: ["UI/UX Designer", "Pixelcraft Studio", "2022–Present"] },
+      { label: "K", parts: ["Intern", "Kestrel", "2021"] },
+    ];
+    expect(text(resume, roles, [line("C.", "", 1), line("B.", "K", 2), line("A.", "P", 3)])).toBe(
+      "Under: UI/UX Designer, Pixelcraft Studio\n• A.\n\nUnder: Intern, Kestrel\n• B.\n\nUnder: Skills\n• C.",
+    );
+  });
+
+  it("no role and no Skills section", () => {
+    expect(text("Neha Singh\n\nEDUCATION\nB.A. (2024)", [], [line("Answered calls.", "", 1)])).toBe("At the end of your resume:\n• Answered calls.");
   });
 });
 
