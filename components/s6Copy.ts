@@ -36,7 +36,6 @@ export const FINAL = {
   subtitle: "Next: download it and apply", // JPG 7
   // Dev, 19 Dec: "readable", never a score or a "pass" (CLAUDE.md)
   ats: "ATS-readable format",
-  atsShort: "ATS-readable format", // M5: the full label too (the pill wraps under the name)
   atsInfoLabel: "About ATS-readable format",
   atsInfo: "Single column, selectable text, standard headings: the format ATS tools read most reliably.",
   highlight: "Highlight new lines", // v2 (no JPG)

@@ -33,7 +33,7 @@ export default function AtsBadge({ label }: { label: string }) {
 
   return (
     <span ref={wrapRef} className="relative inline-flex items-center gap-1">
-      <span className="rounded-full border border-shown px-2.5 py-1 text-sm text-success">{label}</span>
+      <span className="whitespace-nowrap rounded-full border border-shown px-2.5 py-1 text-sm text-success">{label}</span>
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -46,7 +46,7 @@ export default function AtsBadge({ label }: { label: string }) {
       >
         <InfoIcon className="h-4 w-4" />
       </button>
-      <span id={tipId} role="status" className={open ? "absolute left-0 top-full z-20 mt-2 w-[min(280px,80vw)] rounded-lg border border-default bg-surface p-3 text-sm leading-5 text-primary shadow-md" : "sr-only"}>
+      <span id={tipId} role="status" className={open ? "absolute right-0 top-full z-20 sm:left-0 sm:right-auto mt-2 w-[min(280px,80vw)] rounded-lg border border-default bg-surface p-3 text-sm leading-5 text-primary shadow-md" : "sr-only"}>
         {open ? FINAL.atsInfo : ""}
       </span>
     </span>

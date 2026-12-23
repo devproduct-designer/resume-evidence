@@ -14,6 +14,7 @@
   - A new line uses the bullet sign the role already uses ("•", "-", "*"), or "•".
 */
 import type { Place } from "../ai/types";
+import { splitDate } from "./layout";
 
 export type Placement = "top" | "end";
 
@@ -33,7 +34,7 @@ export type BuiltResume = { lines: ResumeLine[]; plain: string };
 
 // ---------- Reading the lines ----------
 
-const BULLET = /^\s*([•●◦▪▸➢►✓\-*–·])\s+(.*)$/;
+const BULLET = /^\s*([•●○◦▪▫■□‣▸►➢➤✓✔∙\-*–·]|[\uF000-\uF0FF])\s+(.*)$/;
 // Section names a resume usually has (with or without a colon).
 const SECTION_WORDS =
   /^(professional |work |relevant )?(experience|employment|work history|education|projects?|academic projects|skills|key skills|technical skills|core skills|summary|profile|objective|career objective|certifications?|courses|achievements|awards|languages|interests|hobbies|internships?|volunteering|publications|references|personal details|strengths)\b/i;
@@ -59,12 +60,22 @@ function looksLikeName(text: string): boolean {
   return t.length > 0 && t.length <= 40 && /^[\p{L} .'-]+$/u.test(t) && t.split(/\s+/).length <= 5;
 }
 
+// A short line at the top with the contact details just under it: the person's title or city.
+function isHeaderLine(raw: string[], i: number): boolean {
+  if (raw[i].trim().length > 60 || /\.\s*$/.test(raw[i]) || splitDate(raw[i])) return false;
+  for (let j = i + 1; j < raw.length && j <= i + 3; j++) {
+    if (BULLET.test(raw[j]) || isHeading(raw[j])) return false;
+    if (/@|\d{5}|linkedin|www\.|https?:/i.test(raw[j])) return true;
+  }
+  return false;
+}
+
 // Splits the text into lines and gives each a kind. Exported for tests.
 export function readLines(text: string): ResumeLine[] {
   const raw = text.replace(/\r\n?/g, "\n").split("\n");
   let nameDone = false;
   let headerZone = true; // the lines at the top, before the first section
-  return raw.map((line): ResumeLine => {
+  return raw.map((line, i): ResumeLine => {
     if (!line.trim()) return { text: line, kind: "blank" };
     const b = BULLET.exec(line);
     if (b) {
@@ -79,7 +90,7 @@ export function readLines(text: string): ResumeLine[] {
       headerZone = false;
       return { text: line, kind: "heading" };
     }
-    if (headerZone && looksLikeContact(line)) return { text: line, kind: "contact" };
+    if (headerZone && (looksLikeContact(line) || isHeaderLine(raw, i))) return { text: line, kind: "contact" };
     headerZone = false;
     return { text: line, kind: "text" };
   });
@@ -109,8 +120,12 @@ function findPlace(lines: ResumeLine[], place: Place): number {
 */
 function blockOf(lines: ResumeLine[], start: number, otherStarts: number[], place?: Place) {
   let stop = lines.length;
+  let bulletSeen = false;
   for (let i = start + 1; i < lines.length; i++) {
-    if (lines[i].kind === "heading" || otherStarts.includes(i)) {
+    if (lines[i].kind === "bullet") bulletSeen = true;
+    // After this role's bullets, a line with dates is the next role, even if the AI didn't list it.
+    const nextRole = bulletSeen && lines[i].kind === "text" && splitDate(lines[i].text) !== null;
+    if (lines[i].kind === "heading" || otherStarts.includes(i) || nextRole) {
       stop = i;
       break;
     }
@@ -145,9 +160,6 @@ export function buildResume(
   placement: Placement,
 ): BuiltResume {
   const lines = readLines(text);
-  // Dev's rule: 0 lines added → the resume stays exactly as it was.
-  if (added.length === 0) return { lines, plain: text };
-
   const all = [...places.roles, ...places.projects];
   const starts = new Map<string, number>();
   for (const p of all) {
@@ -156,6 +168,9 @@ export function buildResume(
   }
   for (const i of starts.values()) if (lines[i].kind === "text") lines[i] = { ...lines[i], kind: "role" };
   const startList = [...starts.values()];
+
+  // Dev's rule: 0 lines added → the resume stays exactly as it was.
+  if (added.length === 0) return { lines, plain: text };
 
   // Where each new line goes, as "insert before line index n".
   type Insert = { at: number; line: ResumeLine; order: number };

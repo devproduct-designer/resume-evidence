@@ -2,6 +2,7 @@ import { Fragment, useMemo, useRef, useState, type ReactNode, type Ref } from "r
 import { addedLines } from "@/lib/ai/gapLoop";
 import type { Card } from "@/lib/ai/types";
 import { buildResume, fileNameFor, type Placement, type ResumeLine } from "@/lib/resume/build";
+import { layoutRows, spaceAbove, type Row } from "@/lib/resume/layout";
 import Button from "./Button";
 import AtsBadge from "./AtsBadge";
 import type { Places } from "./GapChat";
@@ -87,7 +88,7 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
   // Controls under the name block (Dev 18 Dec). Only when there are new lines.
   // Desktop: "Highlight new lines" on the left, the switch on the right. Mobile: the switch only.
   const controls = hasNew && (
-    <div className="my-3 flex items-center justify-between gap-4 rounded-lg bg-subtle px-3 py-2">
+    <div className="mt-3 flex items-center justify-between gap-4 rounded-lg bg-subtle px-3 py-2 font-sans">
       <label className="hidden cursor-pointer items-center gap-2 text-sm text-primary sm:flex">
         <input type="checkbox" checked={highlight} onChange={(e) => setHighlight(e.target.checked)} className="h-4 w-4 accent-[var(--action-primary)]" />
         {FINAL.highlight}
@@ -111,27 +112,25 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
       </div>
 
       <div className="mx-auto w-full max-w-[792px] px-4 pb-12 pt-4 sm:pb-16 sm:pt-0">
-        {/* Mobile bar (M5): back + the FULL file name (never cut off, Dev 18 Dec),
-            the ATS pill under the name; then the two buttons */}
-        <div className="sm:hidden">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={onBack}
-              aria-label={FINAL.back}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-subtle text-primary"
-            >
-              <ArrowLeftIcon className="h-5 w-5" />
-            </button>
-            {/* [overflow-wrap:anywhere]: a very long name breaks onto a 2nd line instead of "…" */}
-            <p className="min-w-0 text-base font-medium text-primary [overflow-wrap:anywhere]">{fileName}</p>
-          </div>
-          {/* ml-11 = 36px back button + 8px gap: the pill lines up with the name */}
-          <div className="ml-11 mt-2">
-            <AtsBadge label={FINAL.atsShort} />
-          </div>
+        {/* Mobile bar (M5): back, file name, ATS pill and its info button, all on ONE line
+            (Dev 23 Dec). Too long: the name gets "…", the pill never moves. Then the two buttons. */}
+        <div className="flex items-center gap-2 sm:hidden">
+          <button
+            type="button"
+            onClick={onBack}
+            aria-label={FINAL.back}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-subtle text-primary"
+          >
+            <ArrowLeftIcon className="h-5 w-5" />
+          </button>
+          <p title={fileName} className="min-w-0 flex-1 truncate text-[15px] font-semibold text-primary">
+            {fileName}
+          </p>
+          <span className="shrink-0">
+            <AtsBadge label={FINAL.ats} />
+          </span>
         </div>
-        <div className="mt-6 grid grid-cols-2 gap-2 sm:hidden">
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:hidden">
           <Button variant="outline" onClick={copyText} className="h-11">
             {FINAL.copyText}
           </Button>
@@ -141,14 +140,16 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
         </div>
 
         {/* Desktop bar (JPG 7) */}
-        <div className="hidden flex-wrap items-center justify-between gap-3 sm:flex">
-          <div className="flex min-w-0 items-center gap-4">
-            <p className="truncate text-[15px] font-semibold text-primary">{fileName}</p>
+        <div className="hidden items-center justify-between gap-4 sm:flex">
+          <div className="flex min-w-0 items-center gap-2">
+            <p title={fileName} className="min-w-0 truncate text-[15px] font-semibold text-primary">
+              {fileName}
+            </p>
             <span className="shrink-0">
               <AtsBadge label={FINAL.ats} />
             </span>
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex shrink-0 items-center gap-4">
             <Button variant="text" onClick={copyText}>
               {FINAL.copyText}
             </Button>
@@ -160,7 +161,7 @@ export default function FinalDraftStep({ cards, places, resumeText, placement, o
         <section
           aria-label={FINAL.previewLabel}
           tabIndex={0}
-          className="enter-panel mt-4 rounded-xl border border-default bg-surface px-4 py-4 sm:mt-6 sm:max-h-[405px] sm:overflow-y-auto sm:px-6 sm:py-6"
+          className="enter-panel relative mt-4 rounded-xl border border-default bg-surface px-4 py-4 sm:max-h-[405px] sm:overflow-y-auto sm:px-6 sm:py-6"
         >
           <ResumePreview lines={built.lines} highlight={highlight} controls={controls} />
         </section>
@@ -224,65 +225,74 @@ function PlacementSwitch({ placement, onPlacement }: { placement: Placement; onP
   );
 }
 
-// The resume, drawn like the PDF: name, contact line, headings with a rule, roles in bold, bullets.
-// The controls (if any) go right under the name block (name + contact lines).
+const PX = 1.4; // the PDF's 10pt text is 14px here
+
+/*
+  The resume, drawn like the PDF: the same rows and the same spacing (lib/resume/layout.ts),
+  in the PDF's own font (Noto Sans). The controls (if any) go right under the name block.
+*/
 function ResumePreview({ lines, highlight, controls }: { lines: ResumeLine[]; highlight: boolean; controls: ReactNode }) {
-  // Last line of the name block at the top (blank lines in between are fine). -1 = none: controls go first.
-  let nameBlockEnd = -1;
-  for (let i = 0; i < lines.length && ["name", "contact", "blank"].includes(lines[i].kind); i++) {
-    if (lines[i].kind !== "blank") nameBlockEnd = i;
-  }
+  const rows = layoutRows(lines);
+  // How many rows the name block has (name + contact lines). 0 = none: the controls go first.
+  const firstOther = rows.findIndex((r) => r.kind !== "name" && r.kind !== "contact");
+  const nameBlock = firstOther === -1 ? rows.length : firstOther;
   return (
-    <div className="text-primary">
-      {nameBlockEnd === -1 && controls}
-      {lines.map((l, i) => (
+    <div className="font-resume text-primary [overflow-wrap:anywhere]">
+      {nameBlock === 0 && controls}
+      {rows.map((row, i) => (
         <Fragment key={i}>
-          <PreviewLine line={l} highlight={highlight} />
-          {i === nameBlockEnd && controls}
+          <div style={{ paddingTop: spaceAbove(row, rows[i - 1]) * PX }}>
+            <PreviewRow row={row} highlight={highlight} />
+          </div>
+          {i === nameBlock - 1 && controls}
         </Fragment>
       ))}
     </div>
   );
 }
 
-// One line of the preview, styled like the PDF.
-function PreviewLine({ line: l, highlight }: { line: ResumeLine; highlight: boolean }) {
-  switch (l.kind) {
-    case "blank":
-      return <div aria-hidden="true" className="h-2" />;
+// One row of the preview, styled like the PDF.
+function PreviewRow({ row, highlight }: { row: Row; highlight: boolean }) {
+  switch (row.kind) {
     case "name":
-      return <p className="text-xl font-medium">{l.text}</p>;
+      return <p className="text-center text-[25px] font-bold leading-[34px]">{row.text}</p>;
     case "contact":
-      return <p className="mt-1 text-xs text-secondary">{l.text}</p>;
+      return <p className="text-center text-[13px] leading-[18px] text-secondary">{row.text}</p>;
     case "heading":
-      return <p className="mt-3 border-b border-primary pb-1 text-sm font-semibold">{l.text}</p>;
+      return <p className="border-b border-primary text-[15px] font-bold leading-5">{row.text}</p>;
     case "role":
-      return <p className="mt-1 text-sm font-semibold">{l.text}</p>;
+      return (
+        <p className="flex justify-between gap-4 text-sm font-bold leading-5">
+          <span className="min-w-0">{row.left}</span>
+          {/* The space keeps "Northwheel Logistics Mar 2023" apart when the text is selected */}
+          {row.right && <span className="shrink-0 whitespace-nowrap"> {row.right}</span>}
+        </p>
+      );
     case "text":
-      return <p className="text-sm">{l.text}</p>;
+      return <p className="text-sm leading-5">{row.text}</p>;
     case "bullet":
-      return <Bullet line={l} highlight={highlight} />;
+      return <Bullet row={row} highlight={highlight} />;
   }
 }
 
-// A bullet line. A new line (highlight on) gets only a colour bar + light background,
+// A bullet. A new line (highlight on) gets only a colour bar + light background,
 // and the NEW (related: RELATED) tag at the right end of the line (Dev 18 Dec).
-function Bullet({ line, highlight }: { line: ResumeLine; highlight: boolean }) {
-  const related = line.isNew === "related";
-  const on = highlight && !!line.isNew;
+function Bullet({ row, highlight }: { row: Extract<Row, { kind: "bullet" }>; highlight: boolean }) {
+  const related = row.isNew === "related";
+  const on = highlight && !!row.isNew;
   const wash = on
     ? related
       ? "bg-related-work/10 border-related-work"
       : "bg-highlight border-shown"
     : "border-transparent";
   return (
-    <p className={`my-0.5 flex gap-2 border-l-2 py-0.5 pl-2 pr-2 text-sm transition-colors duration-200 motion-reduce:transition-none ${wash}`}>
+    <p className={`flex gap-2 border-l-2 pl-1 text-sm leading-5 transition-colors duration-200 motion-reduce:transition-none ${wash}`}>
       <span aria-hidden="true" className="shrink-0">
-        {line.bullet}
+        •
       </span>
-      <span className="min-w-0 flex-1">{line.text}</span>
+      <span className="min-w-0 flex-1">{row.text}</span>
       {on && (
-        <span className={`shrink-0 self-start pt-0.5 text-xs font-semibold tracking-wide ${related ? "text-related-work" : "text-success-strong"}`}>
+        <span className={`shrink-0 self-start pr-2 text-xs font-bold leading-5 tracking-wide ${related ? "text-related-work" : "text-success-strong"}`}>
           {related ? FINAL.relatedTag : FINAL.newTag}
         </span>
       )}

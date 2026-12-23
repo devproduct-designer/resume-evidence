@@ -84,6 +84,15 @@ B.Com (2020)`;
   });
 });
 
+describe("build resume: a role the AI didn't list", () => {
+  it("end: the line stays under its own role, not under the next one", () => {
+    const resume = "Asha Rao\n\nEXPERIENCE\nDesigner, Acme (2021 – 2023)\n• Drew screens.\nJunior Designer, Kestrel 2019 – 2021\n• Made websites.";
+    const role: Place = { label: "Acme", parts: ["Designer", "Acme", "2021 – 2023"] };
+    const out = plainLines(buildResume(resume, { roles: [role], projects: [] }, [line("Tested forms.", "Acme", 1)], "end").plain);
+    expect(out[out.indexOf("• Drew screens.") + 1]).toBe("• Tested forms.");
+  });
+});
+
 describe("build resume: no role (Dev D2)", () => {
   const projects: Place[] = [
     { label: "Inventory Tracker for College Canteen", parts: ["Inventory Tracker for College Canteen"] },
