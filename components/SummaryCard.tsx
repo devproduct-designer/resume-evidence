@@ -35,8 +35,10 @@ export default function SummaryCard({ counts, nextStep, headingLevel = "h2", onP
     { key: "needsInput", n: counts.needsInput },
     { key: "notShown", n: counts.notShown },
   ];
-  const legend: { key: GroupKey; label: string; n: number }[] = [
+  const legend: { key: GroupKey | "related"; label: string; n: number }[] = [
     { key: "shown", label: SUMMARY.shown, n: counts.shown },
+    // Only when there is some (Dev 23 Dec)
+    ...(counts.related > 0 ? [{ key: "related" as const, label: SUMMARY.related, n: counts.related }] : []),
     { key: "needsInput", label: SUMMARY.needsInput, n: counts.needsInput },
     { key: "notShown", label: SUMMARY.notShown, n: counts.notShown },
   ];
@@ -76,7 +78,8 @@ export default function SummaryCard({ counts, nextStep, headingLevel = "h2", onP
                 // Mobile: tap a count to open that group on the board.
                 <button
                   type="button"
-                  onClick={() => onPickGroup(item.key)}
+                  // Related work has no tab of its own: it sits under "Shown"
+                  onClick={() => onPickGroup(item.key === "related" ? "shown" : item.key)}
                   className="-mx-1 flex min-h-8 items-center gap-2 rounded px-1 hover:bg-subtle"
                 >
                   {content}

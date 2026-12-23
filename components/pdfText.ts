@@ -4,6 +4,8 @@
 // pdf.js (pdfjs-dist) does the reading. It's loaded only when this runs,
 // so the first page of the app stays small and fast.
 
+import { textFromPages, type PdfItem, type PdfPage } from "@/lib/resume/pdfLines";
+
 export type PdfReadResult =
   | { ok: true; text: string }
   | { ok: false }; // scanned image, password-protected, or broken file
@@ -28,22 +30,17 @@ export async function readPdfText(file: File): Promise<PdfReadResult> {
     const loadingTask = pdfjs.getDocument({ data });
     const pdf = await loadingTask.promise;
 
-    const pages: string[] = [];
+    const pages: PdfPage[] = [];
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
       const page = await pdf.getPage(pageNumber);
       const content = await page.getTextContent();
-
-      let pageText = "";
-      for (const item of content.items) {
-        if (!("str" in item)) continue; // skip non-text markers
-        pageText += item.str;
-        if (item.hasEOL) pageText += "\n"; // end of a line in the PDF
-      }
-      pages.push(pageText);
+      // Text only (no markers), with its place on the page: that's how a bullet
+      // printed on 2 or 3 rows is put back together (lib/resume/pdfLines.ts).
+      pages.push({ items: content.items.filter((i) => "str" in i) as PdfItem[], width: page.view[2] });
     }
     await loadingTask.destroy(); // free the memory used for this PDF
 
-    const text = tidyText(pages.join("\n\n"));
+    const text = tidyText(textFromPages(pages));
     if (text.replace(/\s/g, "").length < MIN_READABLE_CHARACTERS) {
       return { ok: false }; // no real text: probably a scanned image
     }

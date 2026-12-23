@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import AppHeader from "./AppHeader";
+import BackButton from "./BackButton";
 
 // Shared layout for /privacy and /terms: the app header, one h1, a date, short sections.
 // Uses the app's tokens and type scale. Mobile first: 16px sides, 640px wide on desktop.
@@ -11,7 +12,8 @@ export function LegalPage({ title, children }: { title: string; children: ReactN
       <AppHeader />
       <main id="main" className="flex flex-1 justify-center px-4 py-8 sm:px-9 sm:py-12">
         <article className="w-full max-w-[640px]">
-          <h1 className="text-2xl font-medium text-primary sm:text-[32px] sm:leading-10">{title}</h1>
+          <BackButton />
+          <h1 className="mt-4 text-2xl font-medium text-primary sm:text-[32px] sm:leading-10">{title}</h1>
           <p className="mt-2 text-sm text-secondary">Last updated: {LEGAL_LAST_UPDATED}</p>
           <div className="mt-8 flex flex-col gap-8">{children}</div>
         </article>

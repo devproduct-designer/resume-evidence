@@ -138,6 +138,38 @@ body {
   }
 }
 
+/*
+  The S7 preview uses the PDF's own font, so it looks like the download.
+  The browser fetches it only when S7 shows; the PDF then reuses the same files.
+*/
+@font-face {
+  font-family: "Noto Sans Resume";
+  src: url("/fonts/NotoSans-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Sans Resume";
+  src: url("/fonts/NotoSans-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+.font-resume {
+  font-family: "Noto Sans Resume", var(--font-geist-sans), sans-serif;
+}
+
+/*
+  Board tabs: the sheet moves focus to the open tab by itself, and phones then drew the
+  ring after a tap. BoardSheet notes the last input (tap or key): no ring after a tap,
+  the normal ring as soon as a key is used.
+*/
+[data-input="pointer"] [role="tab"]:focus-visible {
+  outline: none;
+}
+[role="tab"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* Focus ring from CLAUDE.md: 2px #211F1E, 2px offset. Shows only for keyboard focus. */
 :focus-visible {
   outline: 2px solid var(--text-primary);

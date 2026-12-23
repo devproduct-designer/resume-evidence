@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PRODUCT_NAME } from "@/lib/product";
 import Logo from "./Logo";
 import Button from "./Button";
 import { IM_DONE } from "./s4Copy";
@@ -16,7 +17,7 @@ export default function AppHeader({ onStartOver, onDone }: AppHeaderProps) {
     <header className="flex h-16 items-center justify-between gap-4 border-b border-default px-4 sm:h-20 sm:px-9">
       <Link href="/" className="flex items-center gap-3 rounded-sm sm:gap-4">
         <Logo className="h-8 w-8 text-shown-accent sm:h-10 sm:w-10" />
-        <span className="text-xl font-medium text-primary sm:text-2xl">REvidence</span>
+        <span className="text-xl font-medium text-primary sm:text-2xl">{PRODUCT_NAME}</span>
       </Link>
       <div className="flex items-center gap-4">
         {/* Desktop only (≥1024px, same as the two-column layout). On smaller screens

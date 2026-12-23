@@ -12,9 +12,10 @@ import { MAX_REQUIREMENTS } from "./schemas";
   punctuation mark must match exactly.
 */
 
-// A bullet sign at the start of a line: "• ", "- ", "* ", "1. ", "2) " …
+// A bullet sign at the start of a line: "• ", "- ", "* ", "➢ ", "✓ ", "1. ", "2) " …
+// (\uF000-\uF0FF: Word's own bullet signs, in text copied from a PDF)
 // Also a bullet sign alone on its line ("*"), as some pasted job posts have.
-const BULLET = /^\s*(?:[•●◦▪‣*–-]|\d+[.)])(?:\s+|$)/;
+const BULLET = /^\s*(?:[•●○◦▪▫■□‣▸►➢➤✓✔·∙*–-]|[\uF000-\uF0FF]|\d+[.)])(?:\s+|$)/;
 // The job post's own must-have words (CLAUDE.md): "must have" / "must-have",
 // "required" (not "requirements"), "mandatory", "essential". Any capitals.
 const MUST_HAVE = /must[\s-]*have|\brequired\b|\bmandatory\b|\bessential\b/i;

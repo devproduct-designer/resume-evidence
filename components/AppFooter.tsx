@@ -59,6 +59,16 @@ export default function AppFooter() {
       >
         Terms
       </Link>
+      {/* Dev's portfolio, in a new tab (Dev, 23 Dec). Same style and tap area as the two before it. */}
+      <a
+        href="https://devdesign.framer.ai"
+        target="_blank"
+        rel="noopener"
+        aria-label="Built by Dev (opens in a new tab)"
+        className="relative rounded-sm text-sm text-secondary before:absolute before:inset-x-0 before:top-1/2 before:h-11 before:-translate-y-1/2 before:content-[''] hover:text-primary hover:underline sm:text-base"
+      >
+        Built by Dev
+      </a>
 
       {/* Mobile only: dark backdrop behind the sheet. Tapping it closes the sheet. */}
       {open && <div aria-hidden="true" onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-scrim sm:hidden" />}

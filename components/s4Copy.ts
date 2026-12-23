@@ -55,6 +55,7 @@ export const SUMMARY = {
   titleBefore: "Your resume already shows ", // JPG; the count is kept on one line
   titleCount: (shown: number, total: number) => `${shown} of ${total}`,
   shown: "Shown", // JPG legend
+  related: "Related work added", // same words as the board and S6
   needsInput: "Needs your input", // Dev: the same words everywhere
   notShown: "Not shown",
   // v2 copy (Dev #7). "on the left" only where the chat IS on the left (desktop).

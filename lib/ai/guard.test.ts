@@ -248,6 +248,11 @@ describe("resume line", () => {
       ),
     ).toBe(false);
     expect(isWholeResumeLine(SAMPLE_RESUME, "Led shifts and daily handovers for 5 warehouse associates.")).toBe(false);
+    // Other bullet signs are signs too: the words must still be the whole line, and two bullets never join
+    const signs = "➢ Counted stock.\n✓ Packed orders.\n\uF0B7 Checked bills.";
+    for (const q of ["Counted stock.", "Packed orders.", "Checked bills."]) expect(isWholeResumeLine(signs, q)).toBe(true);
+    expect(isWholeResumeLine(signs, "Counted stock. Packed orders.")).toBe(false);
+    expect(isWholeResumeLine(signs, "Counted")).toBe(false);
   });
 });
 

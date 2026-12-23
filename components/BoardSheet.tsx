@@ -61,6 +61,18 @@ export default function BoardSheet({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  // Tap or key? The tab's focus ring shows only after a key (globals.css, data-input).
+  // Listens on the whole page, because the sheet is opened by a button outside it.
+  useEffect(() => {
+    const note = (e: Event) => dialogRef.current?.setAttribute("data-input", e.type === "keydown" ? "keys" : "pointer");
+    document.addEventListener("pointerdown", note, true);
+    document.addEventListener("keydown", note, true);
+    return () => {
+      document.removeEventListener("pointerdown", note, true);
+      document.removeEventListener("keydown", note, true);
+    };
+  }, []);
+
   const n: Record<GroupKey, number> = { needsInput: counts.needsInput, notShown: counts.notShown, shown: counts.shown };
 
   function handleTabKey(e: KeyboardEvent<HTMLButtonElement>) {

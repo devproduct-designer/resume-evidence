@@ -32,7 +32,10 @@ describe("the PDF", () => {
     const pdf = makeResumePdf(jsPDF, built.lines, fonts, "Riya Sharma Resume").output("arraybuffer");
     const text = await textOf(pdf);
 
-    for (const l of built.lines) if (l.text.trim()) expect(text).toContain(l.text.trim().slice(0, 40));
+    // Every word of the resume is there, in the same order (section names in capitals, "—" and "( )" dropped)
+    const words = (s: string) => s.toUpperCase().match(/[\p{L}\p{N}@]+/gu) ?? [];
+    expect(words(text)).toEqual(built.lines.flatMap((l) => words(l.text)));
+    expect(text).not.toContain("Proofline"); // the product name is never on the page
     expect(text).toContain("+91 98XXX XXXXX");
     expect(text).toContain("riya.sharma@sample-mail.com");
     expect(text).not.toMatch(/\bNEW\b|RELATED/);
