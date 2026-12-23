@@ -86,12 +86,15 @@ The user stays in control (human-in-the-loop). It is not an agent: it never acts
 ## Flow (v1)
 S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editable box) → S3 checking (live steps, stop icon) + privacy choice → S4 results → S5 gap loop → S6 ready → S7 final draft + Download PDF → S8 feedback popup → Check another job post.
 - Matching runs only on the text the user checked in S2.
+- PDF text (`lib/resume/pdfLines.ts`): a bullet printed on several rows (also over a page break) is joined back into one line, using the place of the rows on the page. Unsure → not joined. The exact-quote guard stays as strict. Test PDF (made up): `lib/ai/evals/long-resume.pdf`, made from the .html next to it.
 - Gap loop: question → quick replies (I've used it / Similar work / I haven't done this / Type something else) → 1–2 follow-ups → drafting loader → draft with the user's words underlined → "Looks right ✓" or "Change" (inline edit).
 - "I'm done, build my resume" is available during the gap loop.
 - Every error keeps the job post and resume the user already entered.
 
 ## Building the resume (S6–S8)
 - `lib/resume/build.ts` builds the final text in the browser: the text checked in S2 (contacts included) + each added line under its role / project, at the top or end of the role (the "New lines on top" switch on S7, on by default; the preview updates at once). The role's own bullet sign is used. 0 lines → the exact same text.
+- Look (`lib/resume/layout.ts`, used by BOTH the S7 preview and the PDF, so they always match): name and contact line centered; section names in capitals with a thin rule; role + company bold on the left, dates on the right of the same line; "•" bullets; Noto Sans. Only the look: every word stays, in its order; Copy text stays as written. Never name a school or template style in the UI.
+- "End of the role" stops at the next line with dates after the bullets, even if the AI didn't list that role.
 - S6 lists every new line (related in blue) with "Change" (same checks as a user's own edit). "Back to gaps" returns to the same chat (S4/S5 stays mounted, hidden).
 - S7: preview with highlights (colour bar + light background, NEW at the end of the line). "Highlight new lines" (desktop only; always on on mobile) turns them off. Copy text and the PDF never have highlights or NEW tags.
 - PDF: `lib/resume/pdf.ts`, jsPDF + Noto Sans (`public/fonts`, OFL), both loaded only on click. Made in the browser, never sent anywhere. Real selectable text, A4, one column. File name from the person's name. The test reads it back with pdf.js.
@@ -129,7 +132,10 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - Buttons never cut their text with "…": a long label (e.g. "Start with Forecasting weekly demand") wraps to 2 lines, on every screen size.
 - Location blocker: the chat says "One thing to check: this job is On-site, Berlin." (the job post's own words, plain text); the board flag keeps icon + text. When results load, keyboard focus goes to the question card's main action, never the flag.
 - S6: under the bar, a small legend "Shown · Not answered · Not shown" (colour square + word) whenever the full legend isn't shown.
-- Desktop S4/S5: the page itself never scrolls (it fits the screen, `[data-fit-screen]` in globals.css); chat and board scroll separately with thin, light scrollbars (`.scroll-thin`, never hidden); the board stays put. The chat follows new messages only while the person is near the bottom (150px); otherwise "↓ New message" jumps to the latest. Reduced motion: no smooth scroll. Mobile unchanged.
+- Desktop S4/S5: the page itself never scrolls (it fits the screen, `[data-fit-screen]` in globals.css); chat and board scroll separately with thin, light scrollbars (`.scroll-thin`, never hidden); the board stays put. The chat follows new messages only while the person is near the bottom (150px); otherwise "↓ New message" jumps to the latest. Reduced motion: no smooth scroll. Mobile unchanged. "Draft line" is the person's own step: the chat always follows it, no "↓ New message".
+- S7 header row: file name + ATS pill + ⓘ on ONE line on every size; the name gets "…" first, the pill never wraps (23 Dec, replaces "never cut off").
+- Board tabs (mobile sheet): focus ring only after a key, never after a tap (`data-input` in BoardSheet + globals.css).
+- S4/S5 bar legend shows "Related work added (n)" when there is some; on mobile it opens the Shown tab.
 
 ## Privacy and Terms pages
 - `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms.

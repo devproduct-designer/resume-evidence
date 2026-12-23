@@ -579,6 +579,8 @@ export default function GapChat({
     const target = openRef.current?.querySelector<HTMLElement>("[data-focus]");
     if (!target) return;
     target.focus({ preventScroll: true });
+    // They just tapped "Draft line": that's their own step, so the chat goes with it.
+    if (active?.kind === "gap" && active.step.name === "drafting") following.current = true;
     if (!scrollRef?.current || following.current) {
       scrollToLatest();
       setShowJump(false);
