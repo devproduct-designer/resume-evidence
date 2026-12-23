@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { LegalPage, LegalSection } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Terms · Resume Evidence" };
+export const metadata: Metadata = { title: "Terms" };
 
 // NEW screen (Dev designs it later). Short and plain.
 export default function TermsPage() {

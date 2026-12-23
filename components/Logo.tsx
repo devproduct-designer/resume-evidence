@@ -1,4 +1,4 @@
-// The REvidence robot icon, drawn as SVG.
+// The Proofline robot icon, drawn as SVG.
 // It uses "currentColor", so its colour comes from the text colour class
 // you give it (for example text-shown-accent for green).
 // This is a close copy of the Figma logo. Swap in the exported SVG later if needed.

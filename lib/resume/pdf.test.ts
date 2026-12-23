@@ -35,6 +35,7 @@ describe("the PDF", () => {
     // Every word of the resume is there, in the same order (section names in capitals, "—" and "( )" dropped)
     const words = (s: string) => s.toUpperCase().match(/[\p{L}\p{N}@]+/gu) ?? [];
     expect(words(text)).toEqual(built.lines.flatMap((l) => words(l.text)));
+    expect(text).not.toContain("Proofline"); // the product name is never on the page
     expect(text).toContain("+91 98XXX XXXXX");
     expect(text).toContain("riya.sharma@sample-mail.com");
     expect(text).not.toMatch(/\bNEW\b|RELATED/);

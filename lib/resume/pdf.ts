@@ -13,6 +13,7 @@
 */
 import type { jsPDF as JsPDF } from "jspdf";
 import type { ResumeLine } from "./build";
+import { PRODUCT_NAME } from "../product";
 import { layoutRows, spaceAbove } from "./layout";
 
 export type PdfFonts = { regular: string; bold: string }; // TTF files as base64
@@ -45,7 +46,8 @@ export function makeResumePdf(JsPDFClass: typeof JsPDF, lines: ResumeLine[], fon
   doc.addFont("NotoSans-Regular.ttf", "NotoSans", "normal");
   doc.addFileToVFS("NotoSans-Bold.ttf", fonts.bold);
   doc.addFont("NotoSans-Bold.ttf", "NotoSans", "bold");
-  doc.setProperties({ title });
+  // File info only, never on the page. No author: the resume is the person's, not ours.
+  doc.setProperties({ title, creator: PRODUCT_NAME });
 
   const rows = layoutRows(lines);
   const bottom = PAGE.height - PAGE.margin;

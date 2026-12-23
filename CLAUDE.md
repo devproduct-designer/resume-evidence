@@ -1,9 +1,10 @@
 Read AGENTS.md first
 @AGENTS.md
 
-# Resume Evidence — project rules
+# Proofline — project rules
 
 ## What this is
+Product name: **Proofline** (Dev, 23 Dec; before: "Resume Evidence" / "REvidence"). In code it lives in one place, `lib/product.ts`. Internal names stay: repo and folder `resume-evidence`, package name, cookie `rev_did`, Redis keys, env vars. The old name also stays in `docs/design/prototype-v2.html` and old log rows (history).
 A tool that matches a user's own resume to a job post. For each requirement it shows the exact resume line, or says "Not shown in your resume". For gaps it asks the user short questions and drafts a line only from the user's own answer.
 
 The user stays in control (human-in-the-loop). It is not an agent: it never acts on its own, never watches jobs, never stores anything.
@@ -139,7 +140,7 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - S4/S5 bar legend shows "Related work added (n)" when there is some; on mobile it opens the Shown tab.
 
 ## Privacy and Terms pages
-- `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms.
+- `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms; "Built by Dev" opens https://devdesign.framer.ai in a new tab.
 - "← Back" (`components/BackButton.tsx`) goes back inside our site, or home when the page was opened directly. Never to another site.
 - Every line must stay true to the code. Change the page (and its date) whenever what is sent, stored or counted changes.
 

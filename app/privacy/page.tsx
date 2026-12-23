@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { PRIVACY_COOKIE_LINE } from "@/components/AppFooter";
 import { ContactEmail, LegalPage, LegalSection } from "@/components/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy · Resume Evidence" };
+export const metadata: Metadata = { title: "Privacy" };
 
 // NEW screen (Dev designs it later). Plain words; every line must stay true to the code.
 export default function PrivacyPage() {

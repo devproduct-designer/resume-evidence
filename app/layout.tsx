@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import AppFooter from "@/components/AppFooter";
 import DemoModeStrip from "@/components/DemoModeStrip";
+import { PRODUCT_NAME } from "@/lib/product";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,10 +15,15 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const DESCRIPTION = "See which job requirements your own resume already shows, line by line.";
+
 export const metadata: Metadata = {
-  title: "Resume Evidence",
-  description:
-    "See which job requirements your own resume already shows, line by line.",
+  // Other pages give only their own name: "Privacy" → "Privacy · Proofline"
+  title: { default: PRODUCT_NAME, template: `%s · ${PRODUCT_NAME}` },
+  applicationName: PRODUCT_NAME,
+  description: DESCRIPTION,
+  // What a shared link shows (WhatsApp, LinkedIn, Slack…)
+  openGraph: { title: PRODUCT_NAME, siteName: PRODUCT_NAME, description: DESCRIPTION, type: "website" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
