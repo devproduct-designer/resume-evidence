@@ -20,7 +20,7 @@ const FeedbackRequest = z
   .strict();
 
 export async function POST(request: Request) {
-  const device = deviceFrom(request); // only for the 3-per-day limit; never saved with the feedback
+  const device = deviceFrom(request); // only for the 3-per-day limit and excluded browsers; never saved with the feedback
   try {
     const body = await readRequest(request, FeedbackRequest);
     const comment = body.comment?.trim() || undefined;
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     if (email && !EMAIL_PATTERN.test(email)) throw new AiError("bad_request");
     const own = isLiveCheck(body.checkId);
     await saveFeedback(device.id, { rating: body.rating, comment, email, source: own ? "own" : "sample" });
-    if (own) countLater("feedback_sent"); // the sample is never counted
+    if (own) countLater("feedback_sent", { device: device.id }); // the sample is never counted
     return withDevice(Response.json({ ok: true }), device);
   } catch (error) {
     return withDevice(errorResponse(error), device);

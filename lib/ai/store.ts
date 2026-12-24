@@ -16,6 +16,10 @@ export type Store = {
   set(key: string, value: string, ttl: number, nx?: boolean): Promise<boolean>;
   sadd(key: string, member: string): Promise<number>; // 1 = new member, 0 = already there
   scard(key: string): Promise<number>; // how many members
+  sismember(key: string, member: string): Promise<boolean>; // is it in the set?
+  mget(keys: string[]): Promise<(string | null)[]>; // many values at once, in the same order
+  // One page of the keys that match ("production:feedback:*"). Start with cursor "0"; "0" back = the end.
+  scan(cursor: string, match: string): Promise<{ cursor: string; keys: string[] }>;
   del(key: string): Promise<unknown>;
   ping(): Promise<unknown>;
 };
@@ -45,6 +49,12 @@ function upstash(url: string, token: string): Store {
     set: async (key, value, ttl, nx) => (await (nx ? redis.set(key, value, { ex: ttl, nx: true }) : redis.set(key, value, { ex: ttl }))) === "OK",
     sadd: (key, member) => redis.sadd(key, member),
     scard: (key) => redis.scard(key),
+    sismember: async (key, member) => (await redis.sismember(key, member)) === 1,
+    mget: async (keys) => (await redis.mget<unknown[]>(keys)).map((v) => (v === null || v === undefined ? null : String(v))),
+    scan: async (cursor, match) => {
+      const [next, keys] = await redis.scan(cursor, { match, count: 1000 });
+      return { cursor: String(next), keys };
+    },
     del: (key) => redis.del(key),
     ping: () => redis.ping(),
   };
@@ -96,6 +106,20 @@ export function memoryStore(now: () => number = Date.now): Store {
       const v = live(key)?.v;
       return v instanceof Set ? v.size : 0;
     },
+    sismember: async (key, member) => {
+      const v = live(key)?.v;
+      return v instanceof Set && v.has(member);
+    },
+    mget: async (keys) =>
+      keys.map((key) => {
+        const v = live(key)?.v;
+        return typeof v === "string" ? v : null;
+      }),
+    // Everything in one page. Only "start*" patterns are used.
+    scan: async (_cursor, match) => ({
+      cursor: "0",
+      keys: [...values.keys()].filter((key) => key.startsWith(match.replace(/\*$/, "")) && live(key)),
+    }),
     del: async (key) => values.delete(key),
     ping: async () => "PONG",
   };
