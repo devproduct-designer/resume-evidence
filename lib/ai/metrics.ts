@@ -2,6 +2,7 @@
 // Never text, never a browser ID, never an IP.
 import { after } from "next/server";
 import { todayIST } from "./checks";
+import { isExcluded } from "./excluded";
 import { getStore, withTimeout } from "./store";
 
 /*
@@ -48,12 +49,14 @@ export function isDemoCheck(checkId: unknown): checkId is string {
 /*
   +1 on {env}:metric:{event}:{date} (India date, 400 days) and on {env}:metric:{event}:total.
   "once": count this event only the first time for this check (gap_filled_first).
+  "device": the browser's random ID, only to skip browsers excluded on /admin (never saved here).
   Any Redis problem: skip silently. Counting must never break or slow the flow.
 */
-export async function countEvent(event: MetricEvent, opts: { once?: string; now?: number } = {}) {
+export async function countEvent(event: MetricEvent, opts: { once?: string; device?: string; now?: number } = {}) {
   try {
     const store = getStore();
     if (!store) return;
+    if (opts.device && (await isExcluded(store, opts.device))) return; // Dev's own browser
     if (opts.once) {
       const first = await withTimeout(store.set(key("once", event, opts.once), "1", ONCE_TTL, true));
       if (!first) return; // already counted for this check
@@ -72,7 +75,7 @@ export async function countEvent(event: MetricEvent, opts: { once?: string; now?
   person never waits for it. Outside a request (tests, scripts) it runs at once
   and the returned promise can be awaited.
 */
-export function countLater(event: MetricEvent, opts: { once?: string } = {}): Promise<void> | undefined {
+export function countLater(event: MetricEvent, opts: { once?: string; device?: string } = {}): Promise<void> | undefined {
   try {
     after(() => countEvent(event, opts));
     return undefined;

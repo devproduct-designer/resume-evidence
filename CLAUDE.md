@@ -120,6 +120,15 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - The sample (demo checks) is never counted in the real counts (design rule 12). It has its own counts, never mixed: sample_checks_started (sample job post + sample resume), sample_downloads. Counting runs after the answer is sent (Next.js `after()`) and skips silently if Redis fails: it never blocks or slows anyone.
 - Contact email: env NEXT_PUBLIC_CONTACT_EMAIL; when it isn't set, Dev's address hey.dev.design@gmail.com (`components/LegalPage.tsx`). Never a made-up address.
 
+## Admin dashboard (`/admin`, 24 Dec, `lib/admin/`)
+- Private page for Dev: totals, funnel, daily charts for the last 14 days (India dates), sample usage on its own, feedback list. Read-only: `readDashboard` gets a store with only reading commands. The one thing /admin can write is "Exclude this browser" / "Count this browser again".
+- Access: env ADMIN_PASSWORD (Dev sets it in `.env.local` and on Vercel; never ask for it, never log it). Missing → "Not configured". Session cookie `rev_admin`: signed, HttpOnly, Secure, SameSite=Strict, 8h. A new password ends every session.
+- Max 5 wrong tries per IP per 15 minutes: `{env}:admin:tries:{fingerprint}`. The key holds a fingerprint made with the password, never the IP itself. NOT fail open: database down → nobody signs in.
+- Shows `production:*` by default; the switch shows preview / development.
+- `{env}:admin:excluded` (`lib/ai/excluded.ts`): browser IDs (rev_did) left out of every metric, sample and returning browsers included. The site's own environment only: production is excluded from the live site's /admin. Free-check limits still count them, their feedback is still saved, past counts don't change. "Count this browser again" (only shown while excluded) counts new events from then on; the ones in between stay uncounted.
+- noindex, nofollow. Never put /admin in a sitemap, in robots.txt, or in a link on the site.
+- Every new count or data read here must go through `isSignedIn` first.
+
 ## Speed, time limits and crashes (22 Dec)
 - Stage 2 (`lib/ai/matching.ts`): live requirements are split into even groups of at most 5 that run at the same time (same prompt, effort and guard per group), then merged in job-post order. One profile for the whole check: most groups decide, a tie takes the careful side. One group fails → the whole check fails; never show unchecked requirements as Not shown. The demo isn't split.
 - Time limits, shortest first (`lib/ai/deadline.ts`): one AI try 100s < whole request 110s < Vercel maxDuration 120s < browser 125s. Keep this order: if the browser hangs up first, the server thinks it's Stop and the check stays counted.

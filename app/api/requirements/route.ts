@@ -38,8 +38,8 @@ export async function POST(request: Request) {
     checkId = check.checkId;
     const live = mode === "live";
     // Anonymous counts, after the answer is sent. The sample has its own count (never mixed).
-    if (live) countLater("checks_started");
-    else if (isSampleJobPost(jobPost) && resumeIsSample) countLater("sample_checks_started");
+    if (live) countLater("checks_started", { device: device.id });
+    else if (isSampleJobPost(jobPost) && resumeIsSample) countLater("sample_checks_started", { device: device.id });
 
     // The AI calls are cancelled if the user presses stop, or when the request's time is up.
     const signal = withDeadline(request);

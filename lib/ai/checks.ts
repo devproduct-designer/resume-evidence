@@ -2,6 +2,7 @@
 // Stores only random IDs, dates and counters. Never resume or job-post text, never an IP.
 import { isSampleJobPost, isSampleResume as isRawSampleResume, sameText, SAMPLE_RESUME } from "@/components/s1Copy";
 import { hideContactDetails } from "@/components/s2s3Copy";
+import { isExcluded } from "./excluded";
 import { isLive } from "./mode";
 import { AiError } from "./run";
 import { getStore, logNotConfigured, notConfigured, withTimeout, type Store } from "./store";
@@ -27,7 +28,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type Device = { id: string; isNew: boolean };
 
-export function deviceFrom(request: Request): Device {
+export function deviceFrom(request: { headers: Pick<Headers, "get"> }): Device {
   const cookie = request.headers.get("cookie") ?? "";
   const value = cookie
     .split(";")
@@ -173,9 +174,10 @@ async function countCheck(store: Store, deviceId: string, day: string) {
 /*
   Returning browsers (anonymous): the days this browser ran a counted check.
   First day ever → devices_total + 1. Exactly a 2nd day → devices_returning + 1.
-  Nothing else is stored.
+  Nothing else is stored. Browsers excluded on /admin are skipped.
 */
 async function countReturning(store: Store, deviceId: string, day: string) {
+  if (await isExcluded(store, deviceId)) return;
   const daysKey = keys.days(deviceId);
   const added = await withTimeout(store.sadd(daysKey, day));
   await withTimeout(store.expire(daysKey, DAYS_TTL));
