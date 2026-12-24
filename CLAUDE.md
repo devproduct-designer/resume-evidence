@@ -121,11 +121,11 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - Contact email: env NEXT_PUBLIC_CONTACT_EMAIL; when it isn't set, Dev's address hey.dev.design@gmail.com (`components/LegalPage.tsx`). Never a made-up address.
 
 ## Admin dashboard (`/admin`, 24 Dec, `lib/admin/`)
-- Private page for Dev: totals, funnel, daily charts for the last 14 days (India dates), sample usage on its own, feedback list. Read-only: `readDashboard` gets a store with only reading commands. The one thing /admin can write is "Exclude this browser".
+- Private page for Dev: totals, funnel, daily charts for the last 14 days (India dates), sample usage on its own, feedback list. Read-only: `readDashboard` gets a store with only reading commands. The one thing /admin can write is "Exclude this browser" / "Count this browser again".
 - Access: env ADMIN_PASSWORD (Dev sets it in `.env.local` and on Vercel; never ask for it, never log it). Missing → "Not configured". Session cookie `rev_admin`: signed, HttpOnly, Secure, SameSite=Strict, 8h. A new password ends every session.
 - Max 5 wrong tries per IP per 15 minutes: `{env}:admin:tries:{fingerprint}`. The key holds a fingerprint made with the password, never the IP itself. NOT fail open: database down → nobody signs in.
 - Shows `production:*` by default; the switch shows preview / development.
-- `{env}:admin:excluded` (`lib/ai/excluded.ts`): browser IDs (rev_did) left out of every metric, sample and returning browsers included. The site's own environment only: production is excluded from the live site's /admin. Free-check limits still count them, their feedback is still saved, past counts don't change.
+- `{env}:admin:excluded` (`lib/ai/excluded.ts`): browser IDs (rev_did) left out of every metric, sample and returning browsers included. The site's own environment only: production is excluded from the live site's /admin. Free-check limits still count them, their feedback is still saved, past counts don't change. "Count this browser again" (only shown while excluded) counts new events from then on; the ones in between stay uncounted.
 - noindex, nofollow. Never put /admin in a sitemap, in robots.txt, or in a link on the site.
 - Every new count or data read here must go through `isSignedIn` first.
 

@@ -11,9 +11,10 @@ export function isExcluded(store: Pick<Store, "sismember">, deviceId: string): P
   return withTimeout(store.sismember(excludedKey(), deviceId));
 }
 
-// Throws when the database is down, so /admin never says "excluded" when it isn't.
-export async function excludeDevice(deviceId: string): Promise<void> {
+// true: leave this browser out from now on. false: count it again from now on.
+// Throws when the database is down, so /admin never shows a state that wasn't saved.
+export async function setExcluded(deviceId: string, excluded: boolean): Promise<void> {
   const store = getStore();
   if (!store) throw new Error("no store");
-  await withTimeout(store.sadd(excludedKey(), deviceId));
+  await withTimeout(excluded ? store.sadd(excludedKey(), deviceId) : store.srem(excludedKey(), deviceId));
 }

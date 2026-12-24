@@ -15,6 +15,7 @@ export type Store = {
   // nx: only if the key doesn't exist yet. Returns true if it was written.
   set(key: string, value: string, ttl: number, nx?: boolean): Promise<boolean>;
   sadd(key: string, member: string): Promise<number>; // 1 = new member, 0 = already there
+  srem(key: string, member: string): Promise<number>; // takes a member out of the set
   scard(key: string): Promise<number>; // how many members
   sismember(key: string, member: string): Promise<boolean>; // is it in the set?
   mget(keys: string[]): Promise<(string | null)[]>; // many values at once, in the same order
@@ -48,6 +49,7 @@ function upstash(url: string, token: string): Store {
     },
     set: async (key, value, ttl, nx) => (await (nx ? redis.set(key, value, { ex: ttl, nx: true }) : redis.set(key, value, { ex: ttl }))) === "OK",
     sadd: (key, member) => redis.sadd(key, member),
+    srem: (key, member) => redis.srem(key, member),
     scard: (key) => redis.scard(key),
     sismember: async (key, member) => (await redis.sismember(key, member)) === 1,
     mget: async (keys) => (await redis.mget<unknown[]>(keys)).map((v) => (v === null || v === undefined ? null : String(v))),
@@ -101,6 +103,10 @@ export function memoryStore(now: () => number = Date.now): Store {
       if (set.has(member)) return 0;
       set.add(member);
       return 1;
+    },
+    srem: async (key, member) => {
+      const v = live(key)?.v;
+      return v instanceof Set && v.delete(member) ? 1 : 0;
     },
     scard: async (key) => {
       const v = live(key)?.v;

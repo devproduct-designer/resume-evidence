@@ -246,7 +246,7 @@ describe("reading the numbers", () => {
 });
 
 describe("exclude this browser", () => {
-  const exclude = (cookie: string) => post(excludePOST, {}, { cookie });
+  const exclude = (cookie: string, excluded = true) => post(excludePOST, { excluded }, { cookie });
 
   it("only when signed in", async () => {
     for (const cookie of ["", `rev_did=${DEVICE}`, `${ADMIN_COOKIE}=123.abc; rev_did=${DEVICE}`]) {
@@ -256,7 +256,7 @@ describe("exclude this browser", () => {
   });
 
   it("not from another website", async () => {
-    const res = await post(excludePOST, {}, { cookie: `${await signedInCookie()}; rev_did=${DEVICE}`, origin: "https://evil.example" });
+    const res = await post(excludePOST, { excluded: true }, { cookie: `${await signedInCookie()}; rev_did=${DEVICE}`, origin: "https://evil.example" });
     expect(res.status).toBe(400);
   });
 
@@ -293,6 +293,35 @@ describe("exclude this browser", () => {
     expect(await store.get("production:metric:devices_total")).toBe("1");
   });
 
+  it("count again: new events count, the ones from while it was excluded don't come back", async () => {
+    const cookie = `${await signedInCookie()}; rev_did=${DEVICE}`;
+    await exclude(cookie);
+    await exclude(`${await signedInCookie()}; rev_did=${OTHER}`);
+    await countEvent("downloads", { device: DEVICE });
+    expect(await total("downloads")).toBe(0);
+    expect(await (await exclude(cookie, false)).json()).toEqual({ ok: true });
+    await countEvent("downloads", { device: DEVICE });
+    expect(await total("downloads")).toBe(1);
+    await countEvent("downloads", { device: OTHER }); // the other excluded browser stays excluded
+    expect(await total("downloads")).toBe(1);
+  });
+
+  it("count again: only when signed in", async () => {
+    await exclude(`${await signedInCookie()}; rev_did=${DEVICE}`);
+    expect((await exclude(`rev_did=${DEVICE}`, false)).status).toBe(401);
+    expect(await store.sismember("production:admin:excluded", DEVICE)).toBe(true);
+  });
+
+  it("the button fits the state", async () => {
+    const data = await readDashboard(store, "production", clock);
+    const page = (excluded: boolean) =>
+      renderToStaticMarkup(createElement(AdminDashboard, { env: "production", data, excluded, thisSite: "production" }));
+    expect(page(true)).toContain("Count this browser again");
+    expect(page(true)).not.toContain("Exclude this browser");
+    expect(page(false)).toContain("Exclude this browser");
+    expect(page(false)).not.toContain("Count this browser again");
+  });
+
   it("a browser without an ID gets one, and that one is excluded", async () => {
     const res = await exclude(await signedInCookie());
     const id = res.headers.get("set-cookie")!.match(/rev_did=([0-9a-f-]{36})/)![1];
@@ -303,5 +332,6 @@ describe("exclude this browser", () => {
     const cookie = `${await signedInCookie()}; rev_did=${DEVICE}`;
     setStoreForTests(null);
     expect((await exclude(cookie)).status).toBe(503);
+    expect((await exclude(cookie, false)).status).toBe(503);
   });
 });
