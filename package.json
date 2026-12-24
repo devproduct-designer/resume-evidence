@@ -14,11 +14,15 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.21.0",
     "@upstash/redis": "^1.41.1",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.5.2",
     "jspdf": "^4.2.1",
     "next": "16.4.6",
     "pdfjs-dist": "^6.5.438",
+    "radix-ui": "^1.9.1",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "recharts": "^3.8.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

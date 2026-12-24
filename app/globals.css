@@ -94,6 +94,27 @@
   --color-related-work: var(--status-related-work);
   --color-blocker: var(--status-blocker);
 
+  /*
+    shadcn/ui names (components/ui, used on /admin only) → Proofline tokens.
+    No "secondary": here that name is already the grey TEXT colour, so the
+    shadcn "secondary" looks are removed from components/ui.
+    "primary" is shared: #211F1E in both.
+  */
+  --color-background: var(--bg-page);
+  --color-foreground: var(--text-primary);
+  --color-card: var(--bg-surface);
+  --color-card-foreground: var(--text-primary);
+  --color-primary-foreground: var(--bg-surface);
+  --color-muted: var(--bg-subtle);
+  --color-muted-foreground: var(--text-secondary);
+  --color-accent: var(--bg-subtle);
+  --color-accent-foreground: var(--text-primary);
+  --color-destructive: var(--text-error);
+  --color-border: var(--border-default);
+  --color-input: var(--border-default);
+  --color-ring: var(--text-primary);
+  --color-chart-1: var(--action-confirm); /* bars, lines and the funnel: #16A34A */
+
   /* Font: Geist (loaded in app/layout.tsx) */
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
