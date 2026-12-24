@@ -6,7 +6,7 @@ import AdminDashboard, { AdminMessage } from "@/components/admin/AdminDashboard"
 import AdminLogin from "@/components/admin/AdminLogin";
 import AppHeader from "@/components/AppHeader";
 import { ADMIN_COOKIE, adminConfigured, isSignedIn } from "@/lib/admin/auth";
-import { environmentFrom, readDashboard } from "@/lib/admin/data";
+import { environmentFrom, rangeFrom, readDashboard, type Environment, type Range } from "@/lib/admin/data";
 import { deviceFrom } from "@/lib/ai/checks";
 import { isExcluded } from "@/lib/ai/excluded";
 import { getStore } from "@/lib/ai/store";
@@ -36,13 +36,16 @@ async function AdminGate({ searchParams }: Pick<PageProps<"/admin">, "searchPara
   if (!adminConfigured()) return <AdminMessage title="Not configured" />;
   if (!isSignedIn(session)) return <AdminLogin />;
 
-  const env = environmentFrom((await searchParams).env);
+  const query = await searchParams;
+  const env = environmentFrom(query.env);
+  const range = rangeFrom(query.range);
   const device = deviceFrom({ headers: await headers() });
-  const loaded = await load(env, device.id);
+  const loaded = await load(env, range, device.id);
   if (!loaded) return <AdminMessage title="Couldn't read the counts" text="The database didn't answer. Reload the page to try again." />;
   return (
     <AdminDashboard
       env={env}
+      range={range}
       data={loaded.data}
       excluded={!device.isNew && loaded.excluded}
       thisSite={environmentFrom(process.env.VERCEL_ENV || "development")}
@@ -50,11 +53,11 @@ async function AdminGate({ searchParams }: Pick<PageProps<"/admin">, "searchPara
   );
 }
 
-async function load(env: ReturnType<typeof environmentFrom>, deviceId: string) {
+async function load(env: Environment, range: Range, deviceId: string) {
   const store = getStore();
   if (!store) return null;
   try {
-    const [data, excluded] = await Promise.all([readDashboard(store, env), isExcluded(store, deviceId)]);
+    const [data, excluded] = await Promise.all([readDashboard(store, env, range), isExcluded(store, deviceId)]);
     return { data, excluded };
   } catch {
     console.warn("ADMIN_DB_DOWN");

@@ -2,7 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 
 const MESSAGES: Record<string, string> = {
   wrong: "Wrong password.",
@@ -46,27 +49,33 @@ export default function AdminLogin() {
 
   return (
     // method="post": even before the page's script loads, the password can never end up in the address bar
-    <form method="post" action="/api/admin/login" onSubmit={onSubmit} noValidate className="w-full max-w-[360px]">
-      <h1 className="text-2xl font-medium text-primary">Admin</h1>
-      <label htmlFor="admin-password" className="mt-6 block text-sm text-primary">
-        Password
-      </label>
-      <input
-        ref={inputRef}
-        id="admin-password"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        aria-invalid={error ? true : undefined}
-        aria-describedby="admin-password-error"
-        className={`mt-2 h-11 w-full rounded-lg border bg-surface px-3 text-sm text-primary ${error ? "border-error" : "border-default"}`}
-      />
-      <p id="admin-password-error" role="alert" className="mt-2 text-sm text-error empty:hidden">
-        {error}
-      </p>
-      <Button type="submit" className="mt-4 h-11 w-full sm:h-9">
-        {busy ? "Checking…" : "Sign in"}
-      </Button>
+    <form method="post" action="/api/admin/login" onSubmit={onSubmit} noValidate className="w-full max-w-[400px]">
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-2xl font-medium leading-8">
+            <h1>Admin</h1>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Label htmlFor="admin-password">Password</Label>
+          <Input
+            ref={inputRef}
+            id="admin-password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            aria-invalid={error ? true : undefined}
+            aria-describedby="admin-password-error"
+            className="mt-2 h-11"
+          />
+          <p id="admin-password-error" role="alert" className="mt-2 text-sm text-destructive empty:hidden">
+            {error}
+          </p>
+          <Button type="submit" className="mt-4 h-11 w-full sm:h-9">
+            {busy ? "Checking…" : "Sign in"}
+          </Button>
+        </CardContent>
+      </Card>
     </form>
   );
 }

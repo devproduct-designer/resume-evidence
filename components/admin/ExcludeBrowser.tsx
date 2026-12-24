@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import Button from "@/components/Button";
+import { Button } from "@/components/ui/button";
 
 // Leaves this browser out of the counts, or counts it again (/api/admin/exclude).
 export default function ExcludeBrowser({ excluded }: { excluded: boolean }) {
@@ -33,14 +33,14 @@ export default function ExcludeBrowser({ excluded }: { excluded: boolean }) {
   return (
     <div className="mt-4">
       {/* Always on the page, so screen readers hear the change */}
-      <p role="status" className="mb-3 font-medium text-primary empty:hidden">
+      <p role="status" className="mb-3 text-sm font-medium text-foreground empty:hidden">
         {on ? "This browser is excluded" : ""}
       </p>
       {/* One button with two labels, so keyboard focus stays on it after a click */}
-      <Button variant="outline" onClick={change}>
+      <Button type="button" variant="outline" onClick={change}>
         {busy ? "Saving…" : on ? "Count this browser again" : "Exclude this browser"}
       </Button>
-      <p role="alert" className="mt-2 text-sm text-error empty:hidden">
+      <p role="alert" className="mt-2 text-sm text-destructive empty:hidden">
         {error}
       </p>
     </div>
