@@ -113,7 +113,15 @@
   --color-border: var(--border-default);
   --color-input: var(--border-default);
   --color-ring: var(--text-primary);
-  --color-chart-1: var(--action-confirm); /* bars, lines and the funnel: #16A34A */
+  --shadow-card: 0 1px 2px rgb(33 31 30 / 0.04), 0 8px 24px -16px rgb(33 31 30 / 0.12);
+  --color-popover: var(--bg-surface);
+  --color-popover-foreground: var(--text-primary);
+  /* Chart colours follow the count, everywhere on the page. Checked for colour blindness and 3:1 on white. */
+  --color-chart-checks: var(--text-success-strong); /* #166534 */
+  --color-chart-gaps: var(--status-related-work); /* #2A5AC1 */
+  --color-chart-downloads: var(--action-confirm); /* #16A34A */
+  --color-chart-sample-checks: var(--text-secondary); /* greys: the sample is not real usage */
+  --color-chart-sample-downloads: var(--text-primary);
 
   /* Font: Geist (loaded in app/layout.tsx) */
   --font-sans: var(--font-geist-sans);

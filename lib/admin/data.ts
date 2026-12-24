@@ -2,9 +2,9 @@
 // with just the reading commands, so it can't change or delete anything.
 // Call it only after isSignedIn().
 import { z } from "zod";
-import { todayIST } from "@/lib/ai/checks";
 import { METRIC_EVENTS, type MetricEvent } from "@/lib/ai/metrics";
 import { withTimeout, type Store } from "@/lib/ai/store";
+import { measured, previousDates, rangeDates, type Range } from "./ranges";
 
 export type ReadStore = Pick<Store, "mget" | "scan">;
 
@@ -15,33 +15,12 @@ export function environmentFrom(value: unknown): Environment {
   return ENVIRONMENTS.find((env) => env === value) ?? "production";
 }
 
-// The date filter. "launch" is the default.
-export const LAUNCH_DATE = "2026-12-23";
-const COUNTING_START = "2026-12-18"; // the first day anything was counted
-const KEPT_DAYS = 400; // a day's count deletes itself after 400 days (DAILY_TTL in lib/ai/metrics.ts)
-export const RANGES = ["launch", "14d", "all"] as const;
-export type Range = (typeof RANGES)[number];
-// Anything unknown → since launch.
-export function rangeFrom(value: unknown): Range {
-  return RANGES.find((range) => range === value) ?? "launch";
-}
-
-const addDays = (date: string, days: number) => new Date(Date.parse(date) + days * 24 * 3600 * 1000).toISOString().slice(0, 10);
-
-// Every India date in the range, oldest first, today last. Always at least today.
-export function rangeDates(range: Range, now = Date.now()): string[] {
-  const today = todayIST(now);
-  const start = range === "14d" ? addDays(today, -13) : range === "launch" ? LAUNCH_DATE : COUNTING_START;
-  const dates = [today];
-  while (dates[0] > start && dates.length < KEPT_DAYS) dates.unshift(addDays(dates[0], -1));
-  return dates;
-}
-
 const MGET_SIZE = 100; // feedback read per request
 const NUMBERS_SIZE = 1000; // counts read per request
 
 export type Counts = Record<MetricEvent, number>;
-export type Day = { date: string; counts: Counts };
+// counts is null for a day that wasn't counted (before 18 Dec 2026, or deleted after 400 days)
+export type Day = { date: string; counts: Counts | null };
 const SavedFeedback = z.object({
   rating: z.number(),
   date: z.string(),
@@ -50,26 +29,26 @@ const SavedFeedback = z.object({
   email: z.string().optional(),
 });
 export type FeedbackItem = z.infer<typeof SavedFeedback>;
-export type DashboardData = {
+
+export type Numbers = {
   totals: Counts; // in the chosen range
   days: Day[]; // the chosen range, oldest first, today last
-  feedback: FeedbackItem[]; // in the chosen range, newest day first
-  olderFeedback: number; // saved before the chosen range
+  previous: { from: string; to: string; totals: Counts } | null; // the same number of days before it
   devicesTotal: number; // always all time: Redis has no number per day for browsers
   devicesReturning: number; // always all time
 };
+export type FeedbackList = {
+  items: FeedbackItem[]; // in the chosen range, newest day first
+  older: number; // saved before the chosen range
+};
 
 const toNumber = (value: string | null) => Number(value ?? 0) || 0;
+const countsFrom = (read: (event: MetricEvent) => number) => Object.fromEntries(METRIC_EVENTS.map((event) => [event, read(event)])) as Counts;
 
-export async function readDashboard(store: ReadStore, env: Environment, range: Range, now = Date.now()): Promise<DashboardData> {
+export async function readNumbers(store: ReadStore, env: Environment, range: Range, now = Date.now()): Promise<Numbers> {
   const dates = rangeDates(range, now);
-  const [numbers, saved] = await Promise.all([readNumbers(store, env, range, dates), readFeedback(store, env)]);
-  const feedback = range === "all" ? saved : saved.filter((item) => item.date >= dates[0]);
-  return { ...numbers, feedback, olderFeedback: saved.length - feedback.length };
-}
-
-async function readNumbers(store: ReadStore, env: Environment, range: Range, dates: string[]) {
-  const columns = ["total", ...dates];
+  const before = previousDates(range, now);
+  const columns = ["total", ...[...(before ?? []), ...dates].filter((date) => measured(date, now))];
   const keys = [
     `${env}:metric:devices_total`,
     `${env}:metric:devices_returning`,
@@ -79,20 +58,28 @@ async function readNumbers(store: ReadStore, env: Environment, range: Range, dat
   for (let i = 0; i < keys.length; i += NUMBERS_SIZE) parts.push(keys.slice(i, i + NUMBERS_SIZE));
   const values = (await Promise.all(parts.map((part) => withTimeout(store.mget(part))))).flat();
   const byKey = new Map(keys.map((key, i) => [key, toNumber(values[i])]));
-  const counts = (column: string) =>
-    Object.fromEntries(METRIC_EVENTS.map((event) => [event, byKey.get(`${env}:metric:${event}:${column}`) ?? 0])) as Counts;
-  const days = dates.map((date) => ({ date, counts: counts(date) }));
-  // All time: the saved total. Otherwise: the days in the range added up.
-  const sum = (event: MetricEvent) => days.reduce((total, day) => total + day.counts[event], 0);
+
+  const counts = (column: string) => countsFrom((event) => byKey.get(`${env}:metric:${event}:${column}`) ?? 0);
+  const sum = (days: Day[]) => countsFrom((event) => days.reduce((total, day) => total + (day.counts?.[event] ?? 0), 0));
+  const toDays = (list: string[]): Day[] => list.map((date) => ({ date, counts: measured(date, now) ? counts(date) : null }));
+  const days = toDays(dates);
   return {
-    totals: range === "all" ? counts("total") : (Object.fromEntries(METRIC_EVENTS.map((event) => [event, sum(event)])) as Counts),
+    // All time: the saved total. Otherwise: the days in the range added up.
+    totals: range === "all" ? counts("total") : sum(days),
+    days,
+    previous: before && { from: before[0], to: before[before.length - 1], totals: sum(toDays(before)) },
     devicesTotal: byKey.get(keys[0]) ?? 0,
     devicesReturning: byKey.get(keys[1]) ?? 0,
-    days,
   };
 }
 
-async function readFeedback(store: ReadStore, env: Environment): Promise<FeedbackItem[]> {
+export async function readFeedback(store: ReadStore, env: Environment, range: Range, now = Date.now()): Promise<FeedbackList> {
+  const saved = await readAllFeedback(store, env);
+  const items = range === "all" ? saved : saved.filter((item) => item.date >= rangeDates(range, now)[0]);
+  return { items, older: saved.length - items.length };
+}
+
+async function readAllFeedback(store: ReadStore, env: Environment): Promise<FeedbackItem[]> {
   // Redis hands the matching keys out in pages; "0" means the end. A key can come twice: the Set drops it.
   const found = new Set<string>();
   let cursor = "0";
@@ -122,9 +109,4 @@ function parseFeedback(value: string | null): FeedbackItem | null {
   } catch {
     return null;
   }
-}
-
-// 24 of 80 → "30%". Nothing to divide by → "–".
-export function percent(part: number, whole: number): string {
-  return whole > 0 ? `${Math.round((part / whole) * 100)}%` : "–";
 }

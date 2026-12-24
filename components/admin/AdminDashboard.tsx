@@ -1,239 +1,269 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ENVIRONMENTS, LAUNCH_DATE, percent, RANGES, type DashboardData, type Environment, type FeedbackItem, type Range } from "@/lib/admin/data";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { Day, Environment, FeedbackList, Numbers } from "@/lib/admin/data";
+import { average, formatNumber, funnelSteps, percent } from "@/lib/admin/maths";
+import { COUNTING_START, LAUNCH_DATE, type Range } from "@/lib/admin/ranges";
 import type { MetricEvent } from "@/lib/ai/metrics";
-import DailyChart from "./DailyChart";
-import ExcludeBrowser from "./ExcludeBrowser";
-import { number, shortDate } from "./format";
+import Block, { Empty, LoadError } from "./Block";
+import FeedbackCards from "./FeedbackCards";
+import { dateRange, longDate } from "./format";
 import Funnel from "./Funnel";
-import Sparkline from "./Sparkline";
+import Glossary from "./Glossary";
+import KpiCard from "./KpiCard";
+import NumbersTable from "./NumbersTable";
+import ReturningRing from "./ReturningRing";
+import SampleChart from "./SampleChart";
+import TrendChart, { type Series } from "./TrendChart";
 
-// Read-only: numbers and feedback, nothing to edit or delete. Look: shadcn/ui + Recharts in Proofline tokens (Dev, 25 Dec).
-const ENV_NAMES: Record<Environment, string> = { production: "Production", preview: "Preview", development: "Development" };
-const RANGE_NAMES: Record<Range, string> = { launch: `Since launch (${shortDate(LAUNCH_DATE)})`, "14d": "Last 14 days", all: "All time" };
-const METRICS: { event: MetricEvent; title: string }[] = [
-  { event: "checks_started", title: "Checks started" },
-  { event: "gap_filled_first", title: "First gap filled" },
-  { event: "downloads", title: "Downloads" },
-  { event: "feedback_sent", title: "Feedback sent" },
-  { event: "wrong_match", title: "Wrong matches" },
+// Read-only: numbers and feedback, nothing to edit or delete (Dev, 25 Dec: "a product I'd demo to a client").
+const COLORS = {
+  checks_started: "var(--color-chart-checks)",
+  gap_filled_first: "var(--color-chart-gaps)",
+  downloads: "var(--color-chart-downloads)",
+};
+const TREND: Series[] = [
+  { key: "checks_started", title: "Checks started", color: COLORS.checks_started },
+  { key: "gap_filled_first", title: "First gap filled", color: COLORS.gap_filled_first },
+  { key: "downloads", title: "Downloads", color: COLORS.downloads },
 ];
+const SAMPLE: Series[] = [
+  { key: "sample_checks_started", title: "Sample checks", color: "var(--color-chart-sample-checks)" },
+  { key: "sample_downloads", title: "Sample downloads", color: "var(--color-chart-sample-downloads)" },
+];
+const KPIS: { event: MetricEvent; title: string; help: string; color: string }[] = [
+  { event: "checks_started", title: "Checks started", help: "Own resume against own job post", color: COLORS.checks_started },
+  { event: "gap_filled_first", title: "First gap filled", help: "Checks where a first line was added", color: COLORS.gap_filled_first },
+  { event: "downloads", title: "Downloads", help: "PDFs, sometimes several per check", color: COLORS.downloads },
+  { event: "feedback_sent", title: "Feedback", help: "Ratings sent after a real check", color: "var(--color-foreground)" },
+];
+const IN_RANGE: Record<Range, string> = { launch: "since launch", "7d": "in the last 7 days", "30d": "in the last 30 days", all: "since counting began" };
 
-type Props = { env: Environment; range: Range; data: DashboardData; excluded: boolean; thisSite: Environment };
-
-// The defaults (production, since launch) stay out of the address.
-function address(env: Environment, range: Range) {
+// The dashboard's address. The defaults (production, since launch) stay out of it.
+export function address(env: Environment, range: Range) {
   const query = new URLSearchParams();
   if (env !== "production") query.set("env", env);
   if (range !== "launch") query.set("range", range);
   return query.size ? `/admin?${query}` : "/admin";
 }
 
-export default function AdminDashboard({ env, range, data, excluded, thisSite }: Props) {
-  const { totals, days } = data;
-  const firstDay = days[0].date;
-  const lastDay = days[days.length - 1].date;
-  const dates = firstDay === lastDay ? shortDate(lastDay) : `${shortDate(firstDay)} – ${shortDate(lastDay)}`;
+// For the charts: one flat row per day.
+const toPoints = (days: Day[], series: Series[]) =>
+  days.map((day) => ({ date: day.date, ...Object.fromEntries(series.map(({ key }) => [key, day.counts && day.counts[key as MetricEvent]])) }));
 
+type Props = { env: Environment; range: Range; numbers: Numbers | null; feedback: FeedbackList | null }; // null = couldn't be read
+
+export default function AdminDashboard({ env, range, numbers, feedback }: Props) {
   return (
-    // min-w-0: the wide table scrolls inside its own box, never the page
-    <div className="flex w-full min-w-0 max-w-[1120px] flex-col gap-4 sm:gap-6">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
-          <h1 className="text-2xl font-medium text-foreground sm:text-[32px] sm:leading-10">Admin</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Read-only. {dates}, India time.</p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-          <Switch label="Dates" options={RANGES.map((name) => ({ name: RANGE_NAMES[name], href: address(env, name), on: name === range }))} />
-          <Switch label="Which counts to show" options={ENVIRONMENTS.map((name) => ({ name: ENV_NAMES[name], href: address(name, range), on: name === env }))} />
-        </div>
+    <div className="flex flex-col gap-4 sm:gap-6">
+      {numbers ? <NumberBlocks range={range} numbers={numbers} /> : <NumberErrors />}
+      <Feedback env={env} feedback={feedback} />
+      <div className="mt-6">
+        <Glossary />
       </div>
-
-      <section aria-label="Totals" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-        {METRICS.map(({ event, title }) => (
-          // 5 cards in 2 columns: the first one takes a full row
-          <Card key={event} className="gap-3 py-4 first:col-span-2 lg:first:col-span-1">
-            <CardHeader className="gap-1 px-4">
-              <CardDescription>{title}</CardDescription>
-              <CardTitle className="text-2xl font-medium leading-8">{number(totals[event])}</CardTitle>
-            </CardHeader>
-            <CardContent className="mt-auto px-3">
-              <Sparkline values={days.map((day) => day.counts[event])} />
-            </CardContent>
-          </Card>
-        ))}
-      </section>
-
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-        <Block title="Per day" note={dates} className="lg:col-span-2">
-          <DailyChart days={days} launch={LAUNCH_DATE} metrics={METRICS} />
-          <details className="mt-4">
-            <summary className="w-fit cursor-pointer rounded-sm py-3 text-sm text-foreground underline sm:py-1">Show the numbers as a table</summary>
-            {/* tabIndex: lets the keyboard scroll the table on a small screen */}
-            <div tabIndex={0} role="region" aria-label="Counts per day" className="mt-3 max-h-96 overflow-auto">
-              <Table className="tabular-nums">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead scope="col">Date</TableHead>
-                    {METRICS.map(({ event, title }) => (
-                      <TableHead key={event} scope="col" className="text-right">
-                        {title}
-                      </TableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {[...days].reverse().map((day) => (
-                    <TableRow key={day.date}>
-                      <TableHead scope="row" className="font-normal">
-                        {shortDate(day.date)}
-                      </TableHead>
-                      {METRICS.map(({ event }) => (
-                        <TableCell key={event} className="text-right">
-                          {number(day.counts[event])}
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          </details>
-        </Block>
-
-        <Block title="Funnel" note={dates}>
-          <Funnel
-            stages={[
-              { title: "Checks started", value: totals.checks_started, notes: [] },
-              { title: "First gap filled", value: totals.gap_filled_first, notes: [`${percent(totals.gap_filled_first, totals.checks_started)} of checks`] },
-              {
-                title: "Downloads",
-                value: totals.downloads,
-                notes: [`${percent(totals.downloads, totals.checks_started)} of checks`, `${percent(totals.downloads, totals.gap_filled_first)} of first gaps`],
-              },
-            ]}
-          />
-          <p className="mt-6 text-xs leading-5 text-muted-foreground">
-            Every download is counted, also a second one in the same check or one without a filled gap, so its share can go over 100%.
-          </p>
-        </Block>
-      </div>
-
-      <div className="grid gap-4 sm:gap-6 lg:grid-cols-3">
-        <Block title="Browsers" note="Always all time: there are no numbers per day for these.">
-          <Pair items={[["Browsers", data.devicesTotal], ["Came back", data.devicesReturning]]} />
-        </Block>
-        <Block title="Sample usage" note={`${dates}. Never part of the counts above.`}>
-          <Pair items={[["Sample checks", totals.sample_checks_started], ["Sample downloads", totals.sample_downloads]]} />
-        </Block>
-        <Block
-          title="This browser"
-          note="For your own devices: checks you run after this are not counted. Past counts are not changed. The free-check limit still applies. If you clear your cookies, exclude the browser again."
-        >
-          {thisSite !== "production" && (
-            <p className="text-sm leading-6 text-foreground">
-              You&apos;re on the {thisSite} site, so this changes only the {thisSite} counts. For production, open /admin on the live site.
-            </p>
-          )}
-          <ExcludeBrowser excluded={excluded} />
-        </Block>
-      </div>
-
-      <Block title={`Feedback (${data.feedback.length})`} note={`${dates}. Newest first. Feedback is deleted after 1 year.`}>
-        {data.feedback.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No feedback in these dates.</p>
-        ) : (
-          <ul className="divide-y divide-border">
-            {data.feedback.map((item, i) => (
-              <Feedback key={i} item={item} />
-            ))}
-          </ul>
-        )}
-        {data.olderFeedback > 0 && (
-          <p className="mt-4 text-sm text-muted-foreground">
-            {data.olderFeedback} older not shown.{" "}
-            <Link href={address(env, "all")} prefetch={false} className="rounded-sm text-foreground underline">
-              Show all time
-            </Link>
-          </p>
-        )}
-      </Block>
     </div>
   );
 }
 
-// A row of links, the chosen one filled. Links, so the choice is in the address and Back works.
-function Switch({ label, options }: { label: string; options: { name: string; href: string; on: boolean }[] }) {
-  return (
-    <nav aria-label={label} className="flex w-fit max-w-full gap-1 rounded-xl border border-border bg-card p-1">
-      {options.map(({ name, href, on }) => (
-        <Button key={name} asChild size="sm" variant={on ? "default" : "ghost"} className="px-2.5 text-xs sm:px-3 sm:text-sm">
-          <Link href={href} prefetch={false} scroll={false} aria-current={on ? "page" : undefined}>
-            {name}
-          </Link>
-        </Button>
-      ))}
-    </nav>
-  );
-}
+function NumberBlocks({ range, numbers }: { range: Range; numbers: Numbers }) {
+  const { totals, days, previous } = numbers;
+  const used = totals.checks_started + totals.gap_filled_first + totals.downloads > 0;
+  const sampleUsed = totals.sample_checks_started + totals.sample_downloads > 0;
+  const firstCounted = days.find((day) => day.counts)?.date;
+  const beforeLabel = previous
+    ? `vs ${dateRange(previous.from, previous.to)}`
+    : range === "all"
+      ? "Everything counted so far"
+      : "No earlier period to compare";
 
-function Block({ title, note, className = "", children }: { title: string; note: string; className?: string; children: ReactNode }) {
   return (
-    <Card className={`min-w-0 gap-4 py-4 sm:py-6 ${className}`}>
-      <CardHeader className="gap-1 px-4 sm:px-6">
-        <CardTitle className="text-base font-medium leading-6">
-          <h2>{title}</h2>
-        </CardTitle>
-        <CardDescription className="max-w-[640px] leading-5">{note}</CardDescription>
-      </CardHeader>
-      <CardContent className="min-w-0 px-4 sm:px-6">{children}</CardContent>
-    </Card>
-  );
-}
+    <>
+      <Headline range={range} numbers={numbers} />
 
-function Pair({ items }: { items: [string, number][] }) {
-  return (
-    <dl className="grid grid-cols-2 gap-4">
-      {items.map(([label, value]) => (
-        <div key={label}>
-          <dt className="text-sm text-muted-foreground">{label}</dt>
-          <dd className="mt-1 text-2xl font-medium leading-8 text-foreground">{number(value)}</dd>
+      <section aria-label="Key numbers" className="grid gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4">
+        {KPIS.map(({ event, ...kpi }) => (
+          <KpiCard
+            key={event}
+            {...kpi}
+            value={totals[event]}
+            values={days.map((day) => day.counts && day.counts[event])}
+            before={previous && previous.totals[event]}
+            beforeLabel={beforeLabel}
+          />
+        ))}
+      </section>
+
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-5">
+          <Block title="Funnel" note="From a check to a finished resume">
+            {used ? (
+              <Funnel
+                steps={funnelSteps([
+                  { title: "Checks", value: totals.checks_started },
+                  { title: "First gap", value: totals.gap_filled_first },
+                  { title: "Download", value: totals.downloads },
+                ])}
+              />
+            ) : (
+              <Empty />
+            )}
+            <p className="mt-auto pt-6 text-sm leading-5 text-muted-foreground">Downloads can exceed gaps (multiple downloads per check).</p>
+          </Block>
         </div>
-      ))}
-    </dl>
+        <div className="min-w-0 lg:col-span-7">
+          <Block title="Daily trend" note="Today isn't over yet, so its numbers can still grow.">
+            {used ? <TrendChart points={toPoints(days, TREND)} series={TREND} launch={LAUNCH_DATE} /> : <Empty />}
+            {!days[0].counts && firstCounted === COUNTING_START && (
+              <p className="mt-4 text-sm leading-5 text-muted-foreground">Counting started on {longDate(COUNTING_START)}. The days before are blank.</p>
+            )}
+            <NumbersTable
+              label="Exact numbers per day"
+              days={days}
+              columns={[...KPIS.map(({ event, title }) => ({ event, title })), { event: "wrong_match", title: "Wrong matches" }]}
+            />
+          </Block>
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <Block title="Sample usage" note="Portfolio & recruiter interest" action={<Badge variant="outline">Not real usage</Badge>}>
+          <dl className="mb-6 grid grid-cols-2 gap-4">
+            {SAMPLE.map(({ key, title, color }) => (
+              <Figure key={key} label={title} value={formatNumber(totals[key as MetricEvent])} color={color} />
+            ))}
+          </dl>
+          {sampleUsed ? <SampleChart points={toPoints(days, SAMPLE)} series={SAMPLE} /> : <Empty />}
+          <NumbersTable label="Exact sample numbers per day" days={days} columns={SAMPLE.map(({ key, title }) => ({ event: key as MetricEvent, title }))} />
+        </Block>
+
+        <Block title="Returning browsers" note="Browsers aren't saved per day, so the date range doesn't change this." action={<Badge variant="outline">All time</Badge>}>
+          {numbers.devicesTotal > 0 ? (
+            <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row sm:justify-center sm:gap-12">
+              <ReturningRing total={numbers.devicesTotal} returning={numbers.devicesReturning} label={percent(numbers.devicesReturning, numbers.devicesTotal)} />
+              <dl className="grid w-full grid-cols-2 gap-4 sm:w-auto sm:grid-cols-1 sm:gap-6">
+                <Figure label="Browsers in total" value={formatNumber(numbers.devicesTotal)} />
+                <Figure
+                  label="Came back another day"
+                  value={formatNumber(numbers.devicesReturning)}
+                  more={percent(numbers.devicesReturning, numbers.devicesTotal)}
+                  color="var(--color-chart-downloads)"
+                />
+              </dl>
+            </div>
+          ) : (
+            <Empty>No browsers counted yet</Empty>
+          )}
+        </Block>
+      </div>
+    </>
   );
 }
 
-// React shows the comment and email as plain text, so nothing a visitor typed can run here.
-function Feedback({ item }: { item: FeedbackItem }) {
+// The page's main point in one sentence, with the numbers marked like a found resume line.
+function Headline({ range, numbers: { totals } }: { range: Range; numbers: Numbers }) {
+  const count = (value: number, one: string, many: string) => <Mark>{`${formatNumber(value)} ${value === 1 ? one : many}`}</Mark>;
   return (
-    <li className="py-4 text-sm leading-6 first:pt-0 last:pb-0">
-      <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground">
-        <span className="font-medium text-foreground">{item.rating} out of 5</span>
-        <Badge variant="outline">{item.source === "own" ? "Own resume" : "Sample"}</Badge>
-        <span>
-          {shortDate(item.date)} {item.date.slice(0, 4)}
-        </span>
-      </p>
-      {item.comment && <p className="mt-1 max-w-[640px] whitespace-pre-line break-words text-foreground">{item.comment}</p>}
-      {item.email && <p className="mt-1 break-all text-muted-foreground">{item.email}</p>}
-    </li>
+    <p className="enter-panel mb-2 text-2xl font-medium leading-9 text-foreground sm:mb-4 sm:text-[32px] sm:leading-12">
+      {totals.checks_started === 0 && totals.downloads === 0 ? (
+        <>No checks {IN_RANGE[range]} yet.</>
+      ) : (
+        <>
+          {count(totals.checks_started, "check", "checks")} {IN_RANGE[range]}, {count(totals.gap_filled_first, "first gap", "first gaps")} filled and {count(totals.downloads, "download", "downloads")}
+        </>
+      )}
+    </p>
+  );
+}
+function Mark({ children }: { children: string }) {
+  return <mark className="whitespace-nowrap rounded-sm bg-highlight box-decoration-clone px-2 text-success-strong">{children}</mark>;
+}
+
+function Figure({ label, value, more, color }: { label: string; value: string; more?: string; color?: string }) {
+  return (
+    <div>
+      <dt className="flex items-center gap-2 text-sm leading-5 text-muted-foreground">
+        {color && <span aria-hidden="true" className="size-3 shrink-0 rounded-sm" style={{ background: color }} />}
+        {label}
+      </dt>
+      <dd className="mt-1 text-2xl font-medium leading-8 tabular-nums text-foreground">
+        {value}
+        {more && <span className="ml-2 text-sm font-normal text-muted-foreground">{more}</span>}
+      </dd>
+    </div>
   );
 }
 
-// "Not configured", and the database not answering.
-export function AdminMessage({ title, text }: { title: string; text?: string }) {
+function Feedback({ env, feedback }: Pick<Props, "env" | "feedback">) {
+  const count = feedback?.items.length ?? 0;
+  return (
+    <Block
+      title="Feedback"
+      note={count > 0 ? `${formatNumber(count)} ${count === 1 ? "rating" : "ratings"}, ${average(feedback!.items.map((item) => item.rating))} out of 5 on average. Newest first.` : "What people said after their download"}
+    >
+      {!feedback ? <LoadError /> : count === 0 ? <Empty>No feedback in this range yet. It shows up here when someone rates their result.</Empty> : <FeedbackCards items={feedback.items} />}
+      {feedback && feedback.older > 0 && (
+        <p className="mt-6 text-sm text-muted-foreground">
+          {formatNumber(feedback.older)} older not shown.{" "}
+          <Link href={address(env, "all")} prefetch={false} scroll={false} className="rounded-sm text-foreground underline underline-offset-4">
+            Show all time
+          </Link>
+        </p>
+      )}
+    </Block>
+  );
+}
+
+// The numbers couldn't be read: every card says so, none shows a 0 that isn't true.
+function NumberErrors() {
+  return (
+    <>
+      <Block title="Key numbers">
+        <LoadError />
+      </Block>
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        {["Funnel", "Daily trend", "Sample usage", "Returning browsers"].map((title) => (
+          <Block key={title} title={title}>
+            <LoadError />
+          </Block>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Same grid and heights as the real page, so nothing jumps when the numbers arrive.
+export function DashboardSkeleton() {
+  return (
+    <div role="status" className="flex flex-col gap-4 sm:gap-6">
+      <span className="sr-only">Loading the numbers…</span>
+      <Skeleton className="mb-4 h-12 w-full max-w-[800px]" />
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4">
+        {[1, 2, 3, 4].map((card) => (
+          <Skeleton key={card} className="h-52 rounded-2xl" />
+        ))}
+      </div>
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-12">
+        <Skeleton className="h-[480px] rounded-2xl lg:col-span-5" />
+        <Skeleton className="h-[480px] rounded-2xl lg:col-span-7" />
+      </div>
+      <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <Skeleton className="h-96 rounded-2xl" />
+        <Skeleton className="h-96 rounded-2xl" />
+      </div>
+      <Skeleton className="h-64 rounded-2xl" />
+    </div>
+  );
+}
+
+// "Not configured"
+export function AdminMessage({ title }: { title: string }) {
   return (
     <Card className="h-fit w-full max-w-[400px] gap-2">
       <CardHeader>
         <CardTitle className="text-2xl font-medium leading-8">
           <h1>{title}</h1>
         </CardTitle>
-        {text && <CardDescription className="leading-6">{text}</CardDescription>}
       </CardHeader>
     </Card>
   );

@@ -55,6 +55,11 @@ export function sessionCookie(token: string): string {
   return `${ADMIN_COOKIE}=${token}; Path=/; Max-Age=${SESSION_SECONDS}; HttpOnly; Secure; SameSite=Strict`;
 }
 
+// Signing out: the same cookie, empty and already over. Other signed-in browsers stay signed in.
+export function endedSessionCookie(): string {
+  return `${ADMIN_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
+}
+
 // The session cookie of an API request.
 export function sessionFrom(request: Request): string | undefined {
   return request.headers

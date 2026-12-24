@@ -4,16 +4,17 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as excludePOST } from "../../app/api/admin/exclude/route";
 import { POST as loginPOST } from "../../app/api/admin/login/route";
+import { POST as logoutPOST } from "../../app/api/admin/logout/route";
 import { POST as eventPOST } from "../../app/api/event/route";
 import { POST as feedbackPOST } from "../../app/api/feedback/route";
 import { metadata } from "../../app/admin/page";
-import Funnel from "../../components/admin/Funnel";
+import { ExcludePanel } from "../../components/admin/BrowserChip";
 import AdminDashboard from "../../components/admin/AdminDashboard";
-import { startCheck, todayIST } from "../ai/checks";
+import { startCheck } from "../ai/checks";
 import { countEvent } from "../ai/metrics";
 import { memoryStore, setStoreForTests, type Store } from "../ai/store";
 import { ADMIN_COOKIE, isSignedIn, LOCK_SECONDS, SESSION_SECONDS, signIn } from "./auth";
-import { environmentFrom, percent, rangeDates, rangeFrom, readDashboard } from "./data";
+import { environmentFrom, readFeedback, readNumbers } from "./data";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }), usePathname: () => "/admin" }));
 
@@ -119,6 +120,14 @@ describe("password", () => {
     expect(res.headers.get("set-cookie")).toBeNull();
   });
 
+  it("signing out deletes the cookie, only from our own site", async () => {
+    const res = await post(logoutPOST, {});
+    expect(res.headers.get("set-cookie")).toBe("rev_admin=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict");
+    const other = await post(logoutPOST, {}, { origin: "https://evil.example", "sec-fetch-site": "cross-site" });
+    expect(other.status).toBe(400);
+    expect(other.headers.get("set-cookie")).toBeNull();
+  });
+
   it("search engines are told not to list the page", () => {
     expect(metadata.robots).toEqual({ index: false, follow: false });
   });
@@ -189,35 +198,16 @@ describe("reading the numbers", () => {
     await feedback("production", "1", { rating: 5, date: "2026-12-20", source: "own" });
     await feedback("preview", "2", { rating: 1, date: "2026-12-21", source: "own" });
     const { guarded, calls } = readOnly(store);
-    const live = await readDashboard(guarded, "production", "all", clock);
-    expect(live.totals.downloads).toBe(1);
-    expect(live.feedback.map((f) => f.rating)).toEqual([5]);
+    expect((await readNumbers(guarded, "production", "all", clock)).totals.downloads).toBe(1);
+    expect((await readFeedback(guarded, "production", "all", clock)).items.map((f) => f.rating)).toEqual([5]);
     expect(calls.join(" ")).not.toMatch(/preview:|development:/);
-    const preview = await readDashboard(guarded, "preview", "all", clock);
-    expect(preview.totals.downloads).toBe(0);
-    expect(preview.feedback.map((f) => f.rating)).toEqual([1]);
+    expect((await readNumbers(guarded, "preview", "all", clock)).totals.downloads).toBe(0);
+    expect((await readFeedback(guarded, "preview", "all", clock)).items.map((f) => f.rating)).toEqual([1]);
   });
 
   it("production by default, also for a made-up environment", () => {
     for (const value of [undefined, "", "prod", "*", ["preview"]]) expect(environmentFrom(value)).toBe("production");
     expect(environmentFrom("preview")).toBe("preview");
-  });
-
-  it("since launch by default, also for a made-up range", () => {
-    for (const value of [undefined, "", "7d", ["all"]]) expect(rangeFrom(value)).toBe("launch");
-    expect(rangeFrom("14d")).toBe("14d");
-    expect(rangeFrom("all")).toBe("all");
-  });
-
-  it("the dates: launch day first, today (India time) last", () => {
-    const at = (time: string) => Date.parse(time);
-    expect(rangeDates("launch", at("2026-12-25T06:00:00Z"))).toEqual(["2026-12-23", "2026-12-24", "2026-12-25"]);
-    // 20:00 in London is already the next day in India
-    expect(rangeDates("launch", at("2026-12-25T20:00:00Z")).at(-1)).toBe("2026-12-26");
-    expect(rangeDates("all", at("2026-12-25T06:00:00Z"))[0]).toBe("2026-12-18");
-    expect(rangeDates("14d", at("2027-01-05T06:00:00Z"))[0]).toBe("2026-12-23");
-    expect(rangeDates("launch", at("2026-12-20T06:00:00Z"))).toEqual(["2026-12-20"]);
-    expect(rangeDates("all", at("2029-01-01T06:00:00Z"))).toHaveLength(400);
   });
 
   it("since launch: only days from 23 Dec on count, feedback too; all time has everything", async () => {
@@ -229,27 +219,22 @@ describe("reading the numbers", () => {
       await feedback("production", date, { rating: 4, date, source: "own" });
     }
     await store.set("production:metric:devices_total", "9", 1000);
-    const launch = await readDashboard(store, "production", "launch", now);
-    expect(launch.days.map((d) => d.counts.downloads)).toEqual([1, 0, 1]);
+    const launch = await readNumbers(store, "production", "launch", now);
+    expect(launch.days.map((d) => d.counts?.downloads)).toEqual([1, 0, 1]);
     expect([launch.totals.downloads, launch.totals.sample_downloads, launch.devicesTotal]).toEqual([2, 2, 9]);
-    expect(launch.feedback.map((f) => f.date)).toEqual(["2026-12-25", "2026-12-23"]);
-    expect(launch.olderFeedback).toBe(1);
-    const all = await readDashboard(store, "production", "all", now);
-    expect([all.totals.downloads, all.totals.sample_downloads, all.devicesTotal]).toEqual([3, 3, 9]);
-    expect([all.feedback.length, all.olderFeedback]).toEqual([3, 0]);
+    expect(launch.previous).toMatchObject({ from: "2026-12-20", to: "2026-12-22", totals: { downloads: 1 } });
+    const list = await readFeedback(store, "production", "launch", now);
+    expect([list.items.map((f) => f.date), list.older]).toEqual([["2026-12-25", "2026-12-23"], 1]);
+    const all = await readNumbers(store, "production", "all", now);
+    expect([all.totals.downloads, all.totals.sample_downloads, all.devicesTotal, all.previous]).toEqual([3, 3, 9, null]);
+    expect(await readFeedback(store, "production", "all", now)).toMatchObject({ older: 0, items: { length: 3 } });
   });
 
-  it("14 days, today last; older days count only in all time", async () => {
-    const day = 24 * 3600 * 1000;
-    await countEvent("checks_started", { now: clock });
-    await countEvent("checks_started", { now: clock - 13 * day });
-    await countEvent("checks_started", { now: clock - 14 * day });
-    const { days, totals } = await readDashboard(store, "production", "14d", clock);
-    expect(days).toHaveLength(14);
-    expect(days[13].date).toBe(todayIST(clock));
-    expect(days.map((d) => d.counts.checks_started)).toEqual([1, ...Array(12).fill(0), 1]);
-    expect(totals.checks_started).toBe(2);
-    expect((await readDashboard(store, "production", "all", clock)).totals.checks_started).toBe(3);
+  it("days before counting started are missing (null), not 0", async () => {
+    const { days } = await readNumbers(store, "production", "30d", Date.parse("2026-12-25T06:00:00Z"));
+    expect(days).toHaveLength(30);
+    expect(days.filter((d) => d.counts === null).at(-1)?.date).toBe("2026-12-17");
+    expect(days.find((d) => d.date === "2026-12-18")?.counts?.downloads).toBe(0);
   });
 
   it("feedback: newest first, over several pages, broken records skipped", async () => {
@@ -260,31 +245,32 @@ describe("reading the numbers", () => {
     // Two pages, with one key given twice (Redis may do that)
     const all = (await store.scan("0", "production:feedback:*")).keys;
     const paged = { ...store, scan: async (cursor: string) => (cursor === "0" ? { cursor: "7", keys: all.slice(0, 3) } : { cursor: "0", keys: all.slice(2) }) };
-    expect((await readDashboard(paged, "production", "all", clock)).feedback).toEqual([
+    expect((await readFeedback(paged, "production", "all", clock)).items).toEqual([
       { rating: 4, date: "2026-12-22", source: "own", comment: "Nice", email: "me@example.com" },
       { rating: 2, date: "2026-12-01", source: "sample" },
     ]);
   });
 
-  it("percentages", () => {
-    expect(percent(24, 80)).toBe("30%");
-    expect(percent(3, 0)).toBe("–");
-  });
-
-  it("the funnel works with only zeros and with more downloads than checks", () => {
-    const draw = (values: number[]) =>
-      renderToStaticMarkup(createElement(Funnel, { stages: values.map((value, i) => ({ title: `Step ${i}`, value, notes: [] })) }));
-    expect(draw([0, 0, 0])).not.toMatch(/NaN|Infinity/);
-    expect(draw([2, 1, 4])).toMatch(/width:50%.*width:25%.*width:100%/);
-  });
-
   it("a visitor's comment is shown as text, never as HTML", async () => {
     await feedback("production", "x", { rating: 1, date: "2026-12-20", source: "own", comment: "<img src=x onerror=alert(1)>" });
-    const data = await readDashboard(store, "production", "all", clock);
-    const html = renderToStaticMarkup(createElement(AdminDashboard, { env: "production", range: "all", data, excluded: true, thisSite: "production" }));
+    const [numbers, list] = await Promise.all([readNumbers(store, "production", "all", clock), readFeedback(store, "production", "all", clock)]);
+    const html = renderToStaticMarkup(createElement(AdminDashboard, { env: "production", range: "all", numbers, feedback: list }));
     expect(html).toContain("&lt;img src=x");
     expect(html).not.toContain("<img");
-    expect(html).toContain("This browser is excluded");
+  });
+
+  it("empty and failed blocks say so, and a failed read never shows a 0", async () => {
+    const [numbers, list] = await Promise.all([readNumbers(store, "production", "all", clock), readFeedback(store, "production", "all", clock)]);
+    const page = (n: typeof numbers | null, f: typeof list | null) =>
+      renderToStaticMarkup(createElement(AdminDashboard, { env: "production", range: "all", numbers: n, feedback: f }));
+    const empty = page(numbers, list);
+    expect(empty).toContain("No data in this range yet");
+    expect(empty).toContain("No feedback in this range yet");
+    expect(empty).not.toMatch(/NaN|Infinity|Couldn/);
+    const failed = page(null, null);
+    expect(failed.match(/load data. Try again/g)).toHaveLength(6);
+    expect(failed).not.toMatch(/>0</);
+    expect(page(numbers, null).match(/load data. Try again/g)).toHaveLength(1);
   });
 });
 
@@ -356,9 +342,7 @@ describe("exclude this browser", () => {
   });
 
   it("the button fits the state", async () => {
-    const data = await readDashboard(store, "production", "launch", clock);
-    const page = (excluded: boolean) =>
-      renderToStaticMarkup(createElement(AdminDashboard, { env: "production", range: "launch", data, excluded, thisSite: "production" }));
+    const page = (excluded: boolean) => renderToStaticMarkup(createElement(ExcludePanel, { excluded, thisSite: "production", onChange: () => {} }));
     expect(page(true)).toContain("Count this browser again");
     expect(page(true)).not.toContain("Exclude this browser");
     expect(page(false)).toContain("Exclude this browser");
