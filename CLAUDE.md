@@ -153,6 +153,14 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - "← Back" (`components/BackButton.tsx`) goes back inside our site, or home when the page was opened directly. Never to another site.
 - Every line must stay true to the code. Change the page (and its date) whenever what is sent, stored or counted changes.
 
+## Case study page (`/case-study`, 28 Dec)
+- A static page: `app/case-study/page.tsx` (all the text), `parts.tsx` (arrow, frame, screenshot with notes), `case-study.css`. Images in `public/case-study`, used as they are. Share image: `opengraph-image.png` in the same folder. The logo and "Try the live tool" go to `/`. No link to it inside the tool.
+- The CSS is scoped to `.cs` (`:where(.cs) …`), so it never reaches the tool's screens. It doesn't use the app's tokens, and globals.css doesn't know about it.
+- Next.js keeps the last pages in the background with `display: none`. So any rule on `body` must use `body:has(.cs:not([style*="display: none"]))`, or the tool gets the case study's background after a click on the logo.
+- The text is final: change a word, number or claim only when Dev asks.
+- Type sizes, laptop / phone: cover 88/44, section heading 56/34, subheading 28/22, card title 20/18, body 18/16, caption 15/14. One h1 on the page, one h2 per section, no skipped levels. The green highlighter once per section.
+- At 1100px and below, numbered points replace the arrows. No animations, no dark mode.
+
 ## Not in v1
 Login, stored resumes, Word export, job-suggestion emails, a proactive "job watcher" agent, an open free-chat box, match scores.
 
