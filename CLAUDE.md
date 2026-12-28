@@ -158,7 +158,8 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - The CSS is scoped to `.cs` (`:where(.cs) …`), so it never reaches the tool's screens. It doesn't use the app's tokens, and globals.css doesn't know about it.
 - Next.js keeps the last pages in the background with `display: none`. So any rule on `body` must use `body:has(.cs:not([style*="display: none"]))`, or the tool gets the case study's background after a click on the logo.
 - The text is final: change a word, number or claim only when Dev asks.
-- Type sizes, laptop / phone: cover 88/44, section heading 56/34, subheading 28/22, card title 20/18, body 18/16, caption 15/14. One h1 on the page, one h2 per section, no skipped levels. The green highlighter once per section.
+- Type sizes, laptop / phone: cover 64/40, section heading 40/28, subheading 22/20, card title 17/17, body 17/16, caption 14/14. One h1 on the page, no more than one h2 per section, no skipped levels. The green highlighter once per section.
+- Section menu (`SectionMenu.tsx`, sticky, the only client component): `aria-current` marks the chapter you are reading. The chapter comes from `data-ch` on each section. The links are Next.js `Link`s, not plain `<a>`, so the browser's Back button works from the tool. The scroll listener is removed when the page is hidden or left.
 - At 1100px and below, numbered points replace the arrows. No animations, no dark mode.
 
 ## Not in v1

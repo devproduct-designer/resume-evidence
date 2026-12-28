@@ -65,6 +65,7 @@ type Note = {
   y: string; // and 0 to 1 down
   title: string;
   text: string;
+  laptopOnly?: boolean; // true = no numbered point on small screens (the phone screenshots don't show it)
 };
 
 type StepProps = {
@@ -77,6 +78,7 @@ type StepProps = {
   screen: PictureProps;
   phoneScreens: (PictureProps & { dots: DotPlace[] })[];
   notes: Note[];
+  caption?: string;
 };
 
 /*
@@ -84,7 +86,18 @@ type StepProps = {
   Wider than 1100px: desktop screenshot + arrows.
   1100px and below: phone screenshot + numbered dots, and the notes become a numbered list.
 */
-export function Step({ number, title, question, room, screenWidth, ratio, screen, phoneScreens, notes }: StepProps) {
+export function Step({
+  number,
+  title,
+  question,
+  room,
+  screenWidth,
+  ratio,
+  screen,
+  phoneScreens,
+  notes,
+  caption = "Real app, demo mode, sample data.",
+}: StepProps) {
   // The dots count on across the phone screenshots: 1 on the first, 2 and 3 on the second
   const firstDot = (screenIndex: number) =>
     1 + phoneScreens.slice(0, screenIndex).reduce((total, phone) => total + phone.dots.length, 0);
@@ -127,14 +140,18 @@ export function Step({ number, title, question, room, screenWidth, ratio, screen
           </div>
           <ol className="notes">
             {notes.map((note) => (
-              <li key={note.title} className={`n n-${note.side}`} style={cssVars({ x: note.x, y: note.y })}>
+              <li
+                key={note.title}
+                className={`n n-${note.side}${note.laptopOnly ? " n-sync" : ""}`}
+                style={cssVars({ x: note.x, y: note.y })}
+              >
                 <b>{note.title}</b>
                 <span>{note.text}</span>
               </li>
             ))}
           </ol>
         </div>
-        <figcaption>Real app, demo mode, sample data.</figcaption>
+        <figcaption>{caption}</figcaption>
       </figure>
     </article>
   );

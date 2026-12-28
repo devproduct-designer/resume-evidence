@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PRODUCT_NAME } from "@/lib/product";
 import { Arrow, Dot, Frame, Picture, Step } from "./parts";
+import { SectionMenu } from "./SectionMenu";
 import "./case-study.css";
 
 const TITLE = "Case study";
@@ -31,10 +32,15 @@ export default function CaseStudyPage() {
         </Link>
       </header>
 
+      <SectionMenu />
+
       <main id="main">
+        {/* data-ch = the chapter in the section menu (SectionMenu.tsx) */}
+
         {/* ---------- Cover ---------- */}
-        <section id="cover" className="cover">
+        <section id="cover" data-ch="overview" className="cover">
           <div className="wrap">
+            <p className="lab">Case study: product design and build</p>
             <h1>
               An AI resume tool that shows its <mark>proof.</mark>
             </h1>
@@ -99,8 +105,9 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- 133 to 0 ---------- */}
-        <section id="hook" className="hook">
+        <section id="hook" data-ch="overview" className="hook">
           <div className="wrap">
+            <p className="lab">Why I built it</p>
             <div className="big">
               <div>
                 <strong>133</strong>
@@ -119,68 +126,72 @@ export default function CaseStudyPage() {
                 <p>calls from them</p>
               </div>
             </div>
-            <p className="say">
-              The score was high. Nothing on the screen showed me which line of my resume proved what.
-            </p>
+            <p className="say">The score was high. Nothing on the screen showed me which line of my resume proved what.</p>
           </div>
         </section>
 
         {/* ---------- Why I built it ---------- */}
-        <section id="why">
-          <div className="wrap two">
-            <div>
+        <section id="why" data-ch="problem">
+          <div className="wrap">
+            <header className="sh">
+              <p className="lab">The problem</p>
               <h2>
                 A high score made me apply. A low one made me <mark>skip.</mark>
               </h2>
-              <p>
-                Every job post asks for slightly different things. So I used a resume tool that scored my resume against each
-                one.
-              </p>
-              <p>
-                To tailor my resume, I tried AI tools. They added skills and projects I had never done, often in generic words
-                that a recruiter can spot. And tailoring inside the score tool needed a paid subscription.
-              </p>
+            </header>
+            <div className="two">
+              <div>
+                <p>
+                  Every job post asks for slightly different things. So I used a resume tool that scored my resume against each
+                  one.
+                </p>
+                <p>
+                  To tailor my resume, I tried AI tools. They added skills and projects I had never done, often in generic words
+                  that a recruiter can spot. And tailoring inside the score tool needed a paid subscription.
+                </p>
+              </div>
+              <figure>
+                <Frame>
+                  <Picture
+                    file="verdicts.webp"
+                    width={1220}
+                    height={912}
+                    alt="One job page with three different verdicts on the same resume: low resume match, fair match, and matches the required qualifications well."
+                  />
+                  <Dot number={1} x="93%" y="28.6%" />
+                  <Dot number={2} x="41.8%" y="63.4%" />
+                  <Dot number={3} x="24.5%" y="84.6%" />
+                </Frame>
+                <ol className="key">
+                  <li>“Low resume match”</li>
+                  <li>“Fair match”</li>
+                  <li>“Matches well”</li>
+                </ol>
+                <figcaption>One job, one screen, three verdicts. Not one line of my resume to show why.</figcaption>
+              </figure>
             </div>
-            <figure>
-              <Frame>
-                <Picture
-                  file="verdicts.webp"
-                  width={1220}
-                  height={912}
-                  alt="One job page with three different verdicts on the same resume: low resume match, fair match, and matches the required qualifications well."
-                />
-                <Dot number={1} x="93%" y="28.6%" />
-                <Dot number={2} x="41.8%" y="63.4%" />
-                <Dot number={3} x="24.5%" y="84.6%" />
-              </Frame>
-              <ol className="key">
-                <li>“Low resume match”</li>
-                <li>“Fair match”</li>
-                <li>“Matches well”</li>
-              </ol>
-              <figcaption>One job, one screen, three verdicts. Not one line of my resume to show why.</figcaption>
-            </figure>
-          </div>
-          <div className="wrap rule two want">
-            <h3>What I wanted</h3>
-            <div>
-              <p>
-                Paste the job post and your resume, type nothing else, and the tool tells you what’s missing and how much of the
-                job you already show. To fill a gap, it asks a few basic questions about your field and your projects. You
-                answer in Hinglish or English, it prepares the line, you approve it, and your resume is built.
-              </p>
-              <p>
-                Think of a teacher who writes <b>“show your working”</b> next to a right answer. Proofline points to the line
-                that proves each requirement instead of giving you a score.
-              </p>
+            <div className="rule two want">
+              <h3>What I wanted</h3>
+              <div>
+                <p>
+                  Paste the job post and your resume, type nothing else, and the tool tells you what’s missing and how much of
+                  the job you already show. To fill a gap, it asks a few basic questions about your field and your projects. You
+                  answer in Hinglish or English, it prepares the line, you approve it, and your resume is built.
+                </p>
+                <p>
+                  Think of a teacher who writes <b>“show your working”</b> next to a right answer. Proofline points to the line
+                  that proves each requirement instead of giving you a score.
+                </p>
+              </div>
             </div>
           </div>
         </section>
 
         {/* ---------- How it works ---------- */}
-        <section id="how">
+        <section id="how" data-ch="solution">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">The solution</p>
               <h2>
                 How it works, in <mark>four steps</mark>
               </h2>
@@ -198,7 +209,7 @@ export default function CaseStudyPage() {
               title="It reads first, then asks about privacy"
               question="Is this tool going to keep my phone number?"
               room="has-b"
-              screenWidth="760px"
+              screenWidth="680px"
               ratio="0.6607"
               screen={{
                 file: "step1.webp",
@@ -220,7 +231,13 @@ export default function CaseStudyPage() {
                 },
               ]}
               notes={[
-                { side: "l", x: "0.046", y: "0.222", title: "Real steps", text: "Each shows when the work is done. No fake wait." },
+                {
+                  side: "r",
+                  x: "0.635",
+                  y: "0.222",
+                  title: "Real steps",
+                  text: "Each shows when the work is done. No fake wait.",
+                },
                 {
                   side: "r",
                   x: "0.455",
@@ -243,7 +260,7 @@ export default function CaseStudyPage() {
               title="An honest picture, one gap at a time"
               question="What’s missing, and is it worth fixing?"
               room="has-b"
-              screenWidth="1040px"
+              screenWidth="920px"
               ratio="0.4549"
               screen={{
                 file: "step2.webp",
@@ -264,31 +281,29 @@ export default function CaseStudyPage() {
                   width: 390,
                   height: 290,
                   alt: "",
-                  dots: [
-                    { x: "93%", y: "18%" },
-                    { x: "7.5%", y: "94%" },
-                  ],
+                  dots: [{ x: "7.5%", y: "94%" }],
                 },
               ]}
               notes={[
                 { side: "r", x: "0.966", y: "0.165", title: "Counts, not a score", text: "Three groups she can act on." },
-                {
-                  side: "l",
-                  x: "0.032",
-                  y: "0.718",
-                  title: "From the job post",
-                  text: "Every question quotes the line it came from.",
-                },
                 { side: "b", x: "0.269", y: "0.861", title: "“I haven’t done this”", text: "A normal answer, not a failure." },
-                { side: "r", x: "0.966", y: "0.602", title: "In sync", text: "The open card says where the work is." },
+                {
+                  side: "r",
+                  x: "0.966",
+                  y: "0.602",
+                  title: "In sync",
+                  text: "The open card says where the work is.",
+                  laptopOnly: true,
+                },
               ]}
+              caption="Every question quotes the job post line it came from. Real app, demo mode, sample data."
             />
 
             <Step
               number={3}
               title="One line, from her own words"
               question="Will it make me sound like someone I’m not?"
-              screenWidth="800px"
+              screenWidth="680px"
               ratio="0.6167"
               screen={{
                 file: "step3.webp",
@@ -311,7 +326,7 @@ export default function CaseStudyPage() {
               ]}
               notes={[
                 { side: "r", x: "0.972", y: "0.190", title: "Her answer", text: "Typed in her own words." },
-                { side: "l", x: "0.067", y: "0.676", title: "Her words, underlined", text: "No new facts are added." },
+                { side: "r", x: "0.868", y: "0.620", title: "Her words, underlined", text: "No new facts are added." },
                 { side: "r", x: "0.847", y: "0.860", title: "She decides", text: "Approve it, change it or skip the gap." },
               ]}
             />
@@ -321,7 +336,7 @@ export default function CaseStudyPage() {
               title="A resume she can defend"
               question="Can I send this today, and in my own design?"
               room="has-t"
-              screenWidth="900px"
+              screenWidth="820px"
               ratio="0.4976"
               screen={{
                 file: "step4.webp",
@@ -346,8 +361,8 @@ export default function CaseStudyPage() {
                 { side: "t", x: "0.364", y: "0.032", title: "“ATS-readable format”", text: "Not a promise to pass an ATS." },
                 { side: "r", x: "0.957", y: "0.196", title: "Copy new lines", text: "For her own resume design." },
                 {
-                  side: "l",
-                  x: "0.061",
+                  side: "r",
+                  x: "0.926",
                   y: "0.809",
                   title: "New lines are marked",
                   text: "In the preview only, never in the PDF.",
@@ -358,9 +373,10 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- No match score ---------- */}
-        <section id="no-score">
+        <section id="no-score" data-ch="decisions">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">Key decision 1 of 4</p>
               <h2>
                 Why I removed the <mark>match score</mark>
               </h2>
@@ -426,12 +442,17 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- The code decides ---------- */}
-        <section id="code-decides">
+        <section id="code-decides" data-ch="decisions">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">Key decision 2 of 4</p>
               <h2>
-                Same resume. Same job. <mark>Three different answers.</mark>
+                Why the <mark>code decides</mark>, not the AI
               </h2>
+              <p className="lead">
+                Same resume, same job, three different answers. If the same resume gets a different answer every time, no answer
+                can be trusted.
+              </p>
             </header>
             <div className="runs">
               <div>
@@ -449,7 +470,7 @@ export default function CaseStudyPage() {
               </div>
             </div>
             <div className="two rule">
-              <blockquote>If the same resume gets a different answer every time, no answer can be trusted.</blockquote>
+              <h3>What I chose</h3>
               <p>
                 At this point the AI judged every gap by itself. I wouldn’t leave it as it was. Running the AI three times and
                 taking the majority would have cost three times as much and made people wait three times as long, so I chose a
@@ -510,9 +531,10 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- Ask first ---------- */}
-        <section id="ask-first">
+        <section id="ask-first" data-ch="decisions">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">Key decision 3 of 4</p>
               <h2>
                 Why the AI <mark>asks</mark> before it writes
               </h2>
@@ -590,9 +612,10 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- Not an agent ---------- */}
-        <section id="not-an-agent">
+        <section id="not-an-agent" data-ch="decisions">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">Key decision 4 of 4</p>
               <h2>
                 Why my AI tool <mark>isn’t an agent</mark>
               </h2>
@@ -684,9 +707,10 @@ export default function CaseStudyPage() {
         {/* ---------- Twelve states ----------
             aria-level={3}: these h4s come right after an h2. Screen readers hear level 3,
             so no level is skipped. The look stays the same. */}
-        <section id="states">
+        <section id="states" data-ch="details">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">Edge cases</p>
               <h2>
                 What it does when things <mark>aren’t perfect</mark>
               </h2>
@@ -840,9 +864,10 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- Small choices ---------- */}
-        <section id="small-choices">
+        <section id="small-choices" data-ch="details">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">Small details</p>
               <h2>
                 Four small choices that <mark>protect trust</mark>
               </h2>
@@ -903,9 +928,10 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- UI system ---------- */}
-        <section id="ui-system">
+        <section id="ui-system" data-ch="details">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">UI system</p>
               <h2>
                 A small system, kept <mark>readable</mark>
               </h2>
@@ -956,9 +982,10 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- Iterations ---------- */}
-        <section id="iterations">
+        <section id="iterations" data-ch="process">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">Iterations</p>
               <h2>
                 What I tried <mark>before</mark> the final version
               </h2>
@@ -1043,9 +1070,10 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- AI mistakes ---------- */}
-        <section id="ai-mistakes">
+        <section id="ai-mistakes" data-ch="process">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">Working with AI</p>
               <h2>
                 When AI got it wrong, <mark>I logged it</mark>
               </h2>
@@ -1095,12 +1123,11 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- Three days ---------- */}
-        <section id="three-days">
+        <section id="three-days" data-ch="process">
           <div className="wrap">
             <header className="sh">
-              <h2>
-                Three days it <mark>didn’t work</mark>
-              </h2>
+              <p className="lab">Fixing a live bug</p>
+              <h2>Three days it didn’t work</h2>
               <p className="lead">
                 Right after going live with real AI, long resumes kept failing. I tried again and again. The logs showed the
                 cause: each AI try had 25 seconds and one retry.
@@ -1146,59 +1173,11 @@ export default function CaseStudyPage() {
           </div>
         </section>
 
-        {/* ---------- Reflection ---------- */}
-        <section id="reflection">
-          <div className="wrap">
-            <header className="sh">
-              <h2>What this project changed in me</h2>
-            </header>
-            <div className="changed">
-              <h3>Where my thinking changed</h3>
-              <p className="say">
-                I used to trust the match score and kept tailoring my resume to raise it. Building Proofline, I saw that a
-                number only moved my confidence up or down. What I needed was to know <mark>which line proved what.</mark>
-              </p>
-            </div>
-            <ul className="refl">
-              <li>
-                <h3>What I’d never do again</h3>
-                <p>
-                  I ran the same flow 15–20 times while improving it, but mostly with the same sample. Real users bring
-                  different resumes, different job posts and a different number of gaps. Now I test with varied, real inputs, not
-                  one sample I know by heart.
-                </p>
-              </li>
-              <li>
-                <h3>The three days it didn’t work</h3>
-                <p>
-                  I tried again and again, on phone and desktop. I shortened the job post. I even made a dummy resume that
-                  matched the job post. Nothing worked, because the problem wasn’t my input. The logs showed the cause. Now,
-                  when something breaks, I look for evidence before I change things.
-                </p>
-              </li>
-              <li>
-                <h3>How this was different</h3>
-                <p>
-                  This project taught me how people talk to an AI: what they expect back, and how little they want to explain.
-                  So the user only answers what the AI asks, without having to think too hard. The AI writes the line, but the
-                  thoughts are theirs.
-                </p>
-              </li>
-              <li>
-                <h3>What I’d do differently from zero</h3>
-                <p>
-                  I’d talk to far more real users, much earlier. I only spoke with a job seeker and an HR recruiter. And I’d sit
-                  with people while they use it live, not just send them a link.
-                </p>
-              </li>
-            </ul>
-          </div>
-        </section>
-
         {/* ---------- Results ---------- */}
-        <section id="results">
+        <section id="results" data-ch="results">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">Results</p>
               <h2>
                 Live and public, in <mark>numbers</mark>
               </h2>
@@ -1234,16 +1213,69 @@ export default function CaseStudyPage() {
               </li>
             </ul>
             <p className="jan">
-              <b>Real usage numbers will be added here in January.</b> Early counts are mostly my own tests, so I don’t show them
-              as usage.
+              <b>Real usage numbers will be added here in January.</b> Early counts are mostly my own tests, so I don’t show
+              them as usage.
             </p>
           </div>
         </section>
 
-        {/* ---------- What I don't know ---------- */}
-        <section id="unknowns">
+        {/* ---------- Reflection ---------- */}
+        <section id="reflection" data-ch="results">
           <div className="wrap">
             <header className="sh">
+              <p className="lab">What I learned</p>
+              <h2>
+                What this project <mark>changed in me</mark>
+              </h2>
+            </header>
+            <div className="changed">
+              <h3>Where my thinking changed</h3>
+              <p className="say">
+                I used to trust the match score and kept tailoring my resume to raise it. Building Proofline, I saw that a
+                number only moved my confidence up or down. What I needed was to know which line proved what.
+              </p>
+            </div>
+            <ul className="refl">
+              <li>
+                <h3>What I’d never do again</h3>
+                <p>
+                  I ran the same flow 15–20 times while improving it, but mostly with the same sample. Real users bring
+                  different resumes, different job posts and a different number of gaps. Now I test with varied, real inputs,
+                  not one sample I know by heart.
+                </p>
+              </li>
+              <li>
+                <h3>The three days it didn’t work</h3>
+                <p>
+                  I tried again and again, on phone and desktop. I shortened the job post. I even made a dummy resume that
+                  matched the job post. Nothing worked, because the problem wasn’t my input. The logs showed the cause. Now,
+                  when something breaks, I look for evidence before I change things.
+                </p>
+              </li>
+              <li>
+                <h3>How this was different</h3>
+                <p>
+                  This project taught me how people talk to an AI: what they expect back, and how little they want to explain.
+                  So the user only answers what the AI asks, without having to think too hard. The AI writes the line, but the
+                  thoughts are theirs.
+                </p>
+              </li>
+              <li>
+                <h3>What I’d do differently from zero</h3>
+                <p>
+                  I’d talk to far more real users, much earlier. I only spoke with a job seeker and an HR recruiter. And I’d sit
+                  with people while they use it live, not just send them a link.
+                </p>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        {/* ---------- What I don't know ---------- */}
+        <section id="unknowns" data-ch="results">
+          <div className="wrap">
+            <header className="sh">
+              <p className="lab">Limits and next steps</p>
               <h2>
                 What I <mark>don’t know</mark> yet
               </h2>
@@ -1296,7 +1328,7 @@ export default function CaseStudyPage() {
         </section>
 
         {/* ---------- Close ---------- */}
-        <section id="close" className="close">
+        <section id="close" data-ch="results" className="close">
           <div className="wrap two">
             <div>
               <h2>
@@ -1309,9 +1341,7 @@ export default function CaseStudyPage() {
                 <a href="https://devdesign.framer.ai">devdesign.framer.ai</a>
                 <a href="mailto:hey.dev.design@gmail.com">hey.dev.design@gmail.com</a>
               </p>
-              <p className="cap">
-                Designed and built by Dev. Screens are from the real app in demo mode with sample data.
-              </p>
+              <p className="cap">Designed and built by Dev. Screens are from the real app in demo mode with sample data.</p>
             </div>
             <div className="phones">
               <div className="phone">

@@ -2,12 +2,12 @@
 .cs{/* Type scale: use only these six sizes, plus the two number sizes */
   --ink:#211F1E; --mut:#5E606B; --g:#0FB96F; --gt:#15803D; --hl:#8FE8BD; --gold:#C0A400; --rule:#D9D6CF;
   
-  --t-display:88px; --t-h2:56px; --t-h3:28px; --t-h4:20px; --t-body:18px; --t-cap:15px; --n-hero:240px; --n:72px;
-  --sec:128px; --gap:56px;
+  --t-display:64px; --t-h2:40px; --t-h3:22px; --t-h4:17px; --t-body:17px; --t-cap:14px; --n-hero:128px; --n:44px;
+  --sec:160px; --gap:40px;
   background:#FAF8F5 url(/case-study/paper.webp); color:var(--ink); font-size:var(--t-body); line-height:1.55; overflow-x:clip;
 }
-@media (max-width:1000px){.cs{--t-display:64px;--t-h2:44px;--n-hero:150px;--n:60px;--sec:96px;--gap:44px}}
-@media (max-width:640px){.cs{--t-display:44px;--t-h2:34px;--t-h3:22px;--t-h4:18px;--t-body:16px;--t-cap:14px;--n-hero:112px;--n:48px;--sec:72px;--gap:36px}}
+@media (max-width:1000px){.cs{--t-display:52px;--t-h2:36px;--n-hero:112px;--n:40px;--sec:128px;--gap:36px}}
+@media (max-width:640px){.cs{--t-display:40px;--t-h2:28px;--t-h3:20px;--t-h4:17px;--t-body:16px;--t-cap:14px;--n-hero:88px;--n:36px;--sec:104px;--gap:28px}}
 .cs *,.cs *::before,.cs *::after{box-sizing:border-box}
 .cs :is(h1,h2,h3,h4,p,ul,ol,dl,dd,figure,blockquote){margin:0;padding:0}
 .cs :is(ul,ol){list-style:none}
@@ -158,6 +158,39 @@
 :where(.cs) .nb{white-space:nowrap}
 .cs code{display:none;font:500 14px/1.4 ui-monospace,monospace;border:2px solid var(--ink);border-radius:8px;background:#fff;padding:10px 12px}
 @media (max-width:640px){:where(.cs) .log{display:none}.cs code{display:block}:where(.cs) #why .dot{width:19px;height:19px;font-size:11px}}
+
+/* v2 layout: every section starts the same way and on the same left edge */
+.cs{overflow-x:clip}
+:where(.cs) .sh,:where(.cs) #why .sh{display:block;margin-bottom:var(--gap)}:where(.cs) .sh h2{max-width:20em}:where(.cs) .sh .lead{max-width:41em;margin-top:14px;color:var(--mut)}
+:where(.cs) .lab{font-size:15px;font-weight:600;color:var(--gt);margin-bottom:10px!important}
+:where(.cs) .lead{font-size:18px}
+.cs section+section>.wrap{border-top:1px solid #CFCBC2;padding-top:calc(var(--sec)/2)}.cs section{padding-block:0 calc(var(--sec)/2);scroll-margin-top:52px}
+:where(.cs) .toc{position:sticky;top:0;z-index:20;background:#FAF8F5;border-block:1px solid #CFCBC2}:where(.cs) .toc .wrap{display:flex;gap:28px;overflow-x:auto;scrollbar-width:none}:where(.cs) .toc a{padding:13px 0 11px;font-size:15px;font-weight:500;color:var(--mut);text-decoration:none!important;white-space:nowrap;border-bottom:3px solid transparent}:where(.cs) .toc a[aria-current]{color:var(--ink);font-weight:600;border-color:var(--g)}
+:where(.cs) .top{padding-block:20px}.cs .cover{padding-top:56px}
+:where(.cs) .two,:where(.cs) #why .two:first-child,:where(.cs) #not-an-agent .two{grid-template-columns:1fr 1fr;gap:32px 48px}:where(.cs) .rule{border-top:1px solid #CFCBC2!important;padding-top:28px}
+:where(.cs) .two>div>p:first-child{margin-top:0}
+:where(.cs) .cgrid{margin-top:40px;gap:48px}:where(.cs) .sheet{padding:22px 22px 20px;font-size:14px}:where(.cs) .proof>.arrow{margin-top:205px}:where(.cs) .pc2{margin-top:112px}
+:where(.cs) .big{justify-content:start;grid-template-columns:auto 240px auto;gap:48px}:where(.cs) .big>div:last-child{text-align:left}:where(.cs) .big div>strong+p{margin-top:16px;font-size:var(--t-h4)}:where(.cs) .mid{margin:0}:where(.cs) .big mark{margin-left:-.05em}:where(.cs) .hook .say{border:0;padding:0;margin-top:32px}
+:where(.cs) .say{max-width:34em}
+:where(.cs) .track{display:none}:where(.cs) .steph{gap:16px;margin-bottom:24px}:where(.cs) .stepn{font-size:36px;line-height:.86;min-width:24px}:where(.cs) .step+.step{margin-top:72px}
+:where(.cs) .ask{color:var(--mut)}
+:where(.cs) .d1{grid-template-columns:1fr 64px 1.45fr;align-items:start}:where(.cs) .d1>.arrow{margin-top:100px}:where(.cs) .d1 h3{font-size:var(--t-h4);margin-bottom:14px}:where(.cs) .d1 .mini strong{font-size:var(--n)}
+:where(.cs) .runs{grid-template-columns:1fr 340px}:where(.cs) .tiles i{width:34px;height:34px}
+:where(.cs) .who{margin-top:20px}
+:where(.cs) .states{gap:32px 24px}:where(.cs) .states .frame{max-width:none}
+:where(.cs) .micro{gap:40px 48px}:where(.cs) .micro .frame{max-width:360px}:where(.cs) .micro h3{font-size:var(--t-h4);margin-top:16px}
+:where(.cs) .aa{font-size:var(--n-hero)}:where(.cs) .type{gap:48px}:where(.cs) .sw i{height:60px}
+:where(.cs) .sk{max-width:760px;grid-template-columns:1fr 64px 1fr;gap:24px}
+:where(.cs) .ba{grid-template-columns:1fr 64px 1fr;gap:32px}:where(.cs) .ba .arrow{width:64px}:where(.cs) .ba strong{font-size:72px}
+:where(.cs) .metrics li{min-height:150px;padding:20px}:where(.cs) .limits h3{font-size:var(--t-h4)}:where(.cs) .limits li{border-top:1px solid #CFCBC2;padding:18px 0 28px}
+:where(.cs) .refl{border-top:1px solid #CFCBC2;gap:32px 48px;padding-top:28px!important}:where(.cs) .refl h3{font-size:var(--t-h4)}:where(.cs) .changed{grid-template-columns:1fr}:where(.cs) .changed h3{font-size:var(--t-h4)}
+:where(.cs) .wrong li{border-top:1px solid #CFCBC2;padding-block:22px}
+:where(.cs) .phones{max-width:400px}
+@media (min-width:1101px){:where(.cs) .ann{--gut:clamp(200px,1120px - var(--w),290px);width:min(var(--w) + var(--gut),100%);left:0;transform:none}:where(.cs) .stagebox{padding-inline:0 var(--gut)}:where(.cs) .n{--px:calc(var(--x)*var(--fw))}:where(.cs) .n-r{width:calc(var(--gut) - 48px)}:where(.cs) .ann figcaption{text-align:left}:where(.cs) .has-b .stagebox{margin-bottom:104px}:where(.cs) .has-t .stagebox{margin-top:88px}}
+@media (max-width:1100px){:where(.cs) .n-sync{display:none}}
+@media (max-width:1000px){:where(.cs) .runs,:where(.cs) .d1{grid-template-columns:1fr}:where(.cs) .d1>.arrow{margin-top:0}}
+@media (max-width:820px){:where(.cs) .two,:where(.cs) #why .two:first-child,:where(.cs) #not-an-agent .two{grid-template-columns:1fr}:where(.cs) .big{grid-template-columns:auto;gap:20px}:where(.cs) .ba{grid-template-columns:1fr;gap:16px}:where(.cs) .ba .arrow{height:64px;margin-inline:0}}
+@media (max-width:640px){:where(.cs) .toc .wrap{gap:22px}:where(.cs) .sk{grid-template-columns:1fr}:where(.cs) .states li{flex-basis:84%}:where(.cs) .proof>.arrow{margin:4px 0}:where(.cs) .pc2{margin-top:0}}
 /* Page behind the app footer matches the case study.
    After a click on the logo, Next.js keeps this page in the background with display:none.
    The :not() part makes sure the tool then gets its own background back. */
@@ -169,3 +202,10 @@ body:has(.cs:not([style*="display: none"])){background:#FAF8F5 url(/case-study/p
 /* Same reason, other way round: the results screen locks the page scroll on laptops (globals.css) and
    stays in the background too. Coming back here with the browser's Back button must scroll again. */
 html body:has(.cs:not([style*="display: none"])){height:auto;overflow:visible}
+/* Keyboard ring in the section menu. The menu row scrolls sideways, so it would cut off the normal ring.
+   This one is drawn just inside the row. */
+:where(.cs) .toc a{position:relative}
+.cs .toc a:focus-visible{outline:none}
+.cs .toc a:focus-visible::after{content:"";position:absolute;inset:5px -6px 2px;border:2px solid var(--ink);border-radius:4px}
+:where(.cs) .toc .wrap{width:calc(min(1120px,100% - 48px) + 16px);padding-inline:8px}
+@media (max-width:640px){:where(.cs) .toc .wrap{width:calc(100% - 16px)}}
