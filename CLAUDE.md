@@ -153,14 +153,19 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - "← Back" (`components/BackButton.tsx`) goes back inside our site, or home when the page was opened directly. Never to another site.
 - Every line must stay true to the code. Change the page (and its date) whenever what is sent, stored or counted changes.
 
-## Case study page (`/case-study`, 28 Dec)
-- A static page: `app/case-study/page.tsx` (all the text), `parts.tsx` (arrow, frame, screenshot with notes), `case-study.css`. Images in `public/case-study`, used as they are. Share image: `opengraph-image.png` in the same folder. The logo and "Try the live tool" go to `/`. No link to it inside the tool.
+## Case study page (`/case-study`, version B, 29 Dec)
+- Version B is on branch `case-study-b`, version A (the reference design) on `case-study`. Same words, numbers, links and images; only the design differs. Dev picks one.
+- Layout: a claim on the left (section name, heading, intro), its proof on the right. Every section uses the same two edges (`Section` in `parts.tsx`; `--claim` and `--gutter` in the CSS). `wide` = heading on top and the evidence over the full width, for sequences only (the steps, the ask-first chain, the twelve states).
+- Three widths: from 1200px the menu is a rail on the left; 900 to 1199px it is a sticky row on top; below 900px one column with the phone screenshots. From 900px the heading stays in view while its proof scrolls.
+- A static page: `app/case-study/page.tsx` (all the text), `parts.tsx` (section, arrow, frame, step, and other parts that repeat), `case-study.css`. Images in `public/case-study`, used as they are. Share image: `opengraph-image.png` in the same folder. The logo and "Try the live tool" go to `/`. No link to it inside the tool.
 - The CSS is scoped to `.cs` (`:where(.cs) …`), so it never reaches the tool's screens. It doesn't use the app's tokens, and globals.css doesn't know about it.
 - Next.js keeps the last pages in the background with `display: none`. So any rule on `body` must use `body:has(.cs:not([style*="display: none"]))`, or the tool gets the case study's background after a click on the logo.
 - The text is final: change a word, number or claim only when Dev asks.
-- Type sizes, laptop / phone: cover 64/40, section heading 40/28, subheading 22/20, card title 17/17, body 17/16, caption 14/14. One h1 on the page, no more than one h2 per section, no skipped levels. The green highlighter once per section.
+- Type sizes, laptop / phone: cover 52/42, section heading 30/27, subheading 19/18, body 16/16, caption 14/14, numbers 44/38 and 72/52. One h1 on the page, one h2 per section, no skipped levels. The green highlighter once per section. A dark line opens a chapter, a light line opens a section.
 - Section menu (`SectionMenu.tsx`, sticky, the only client component): `aria-current` marks the chapter you are reading. The chapter comes from `data-ch` on each section. The links are Next.js `Link`s, not plain `<a>`, so the browser's Back button works from the tool. The scroll listener is removed when the page is hidden or left.
-- At 1100px and below, numbered points replace the arrows. No animations, no dark mode.
+- Notes on a screenshot are numbered points at every width, never on top of text. The number in the list matches the number on the picture.
+- Drawn pictures must stay true to the numbers: 19 × 7 = 133 tiles, the 13 s bar is 25.5% of the 51 s bar, the contrast bars are contrast ÷ 16.1 with a line at 4.5.
+- No animations, no dark mode.
 
 ## Not in v1
 Login, stored resumes, Word export, job-suggestion emails, a proactive "job watcher" agent, an open free-chat box, match scores.

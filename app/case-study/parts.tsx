@@ -1,17 +1,57 @@
 import type { CSSProperties, ReactNode } from "react";
 
 /*
-  Small pieces that repeat on the case study page (/case-study).
+  Pieces that repeat on the case study page (/case-study).
   Their look is in case-study.css. All the text is in page.tsx.
 */
 
-// Puts numbers into the CSS as variables. Example: cssVars({ x: "93%" }) → style="--x:93%"
+// Puts values into the CSS as variables. Example: cssVars({ x: "93%" }) → style="--x:93%"
 export function cssVars(values: Record<string, string>): CSSProperties {
   return Object.fromEntries(Object.entries(values).map(([name, value]) => [`--${name}`, value])) as CSSProperties;
 }
 
+type SectionProps = {
+  id: string;
+  chapter: string; // which menu link is marked while you read it (SectionMenu.tsx)
+  opens?: boolean; // true = first section of its chapter: dark line on top
+  wide?: boolean; // true = heading on top, evidence over the full width
+  label?: string;
+  title: ReactNode;
+  lead?: ReactNode;
+  children: ReactNode;
+};
+
+/*
+  The one layout every section uses.
+  Left: the section name, heading and short intro (the claim). Right: the screenshots, numbers and text (the proof).
+  On a laptop the left side stays in view while the proof scrolls past it.
+*/
+export function Section({ id, chapter, opens, wide, label, title, lead, children }: SectionProps) {
+  const className = ["sec", opens && "opens", wide && "wide"].filter(Boolean).join(" ");
+  return (
+    <section id={id} data-ch={chapter} className={className}>
+      <header className="claim">
+        <div>
+          {label && <p className="lab">{label}</p>}
+          <h2>{title}</h2>
+        </div>
+        {lead && <div className="lead">{lead}</div>}
+      </header>
+      <div className="proof">{children}</div>
+    </section>
+  );
+}
+
 // The green arrow between two things. Decoration only, so screen readers skip it.
-export function Arrow() {
+export function Arrow({ down = false }: { down?: boolean }) {
+  if (down) {
+    return (
+      <svg className="arrow down" viewBox="0 0 16 48" aria-hidden="true">
+        <circle cx="8" cy="4" r="4" />
+        <path d="M8 4V45M1.5 37L8 45L14.5 37" />
+      </svg>
+    );
+  }
   return (
     <svg className="arrow" viewBox="0 0 64 16" aria-hidden="true">
       <circle cx="4" cy="8" r="4" />
@@ -48,7 +88,7 @@ export function Frame({ className = "", children }: { className?: string; childr
   return <div className={`frame ${className}`.trim()}>{children}</div>;
 }
 
-// A numbered dot on a screenshot. x and y say where, from the top left corner.
+// A numbered point on a screenshot. x and y say where, from the top left corner.
 export type DotPlace = { x: string; y: string };
 
 export function Dot({ number, x, y }: DotPlace & { number: number }) {
@@ -59,100 +99,143 @@ export function Dot({ number, x, y }: DotPlace & { number: number }) {
   );
 }
 
-type Note = {
-  side: "l" | "r" | "t" | "b"; // which side of the screenshot the note sits on
-  x: string; // the point the arrow touches, 0 to 1 across the screenshot
-  y: string; // and 0 to 1 down
-  title: string;
-  text: string;
-  laptopOnly?: boolean; // true = no numbered point on small screens (the phone screenshots don't show it)
-};
+// A big number with its explanation next to it.
+export function Stat({ value, children }: { value: string; children: ReactNode }) {
+  return (
+    <li className="stat">
+      <strong>{value}</strong>
+      <div>{children}</div>
+    </li>
+  );
+}
+
+// "I decided / Result": the same strip, in the same place, at the end of a decision.
+export function Outcome({ items }: { items: { title: string; text: string }[] }) {
+  return (
+    <div className="outcome">
+      {items.map(({ title, text }) => (
+        <div key={title}>
+          <h3>{title}</h3>
+          <p>{text}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// One edge-case screenshot with its name. `level` keeps the heading order right for screen readers.
+export function State({
+  level: Heading,
+  title,
+  text,
+  ...picture
+}: PictureProps & { level: "h3" | "h4"; title: string; text: string }) {
+  return (
+    <li>
+      <Frame>
+        <Picture {...picture} />
+      </Frame>
+      <Heading>{title}</Heading>
+      <p>{text}</p>
+    </li>
+  );
+}
+
+// The versions of one idea, from first try to final, joined by a line.
+export function Versions({ title, items }: { title: string; items: { name: string; title: string; text: string }[] }) {
+  return (
+    <div>
+      <h3>{title}</h3>
+      <ol className="ladder">
+        {items.map((item, i) => (
+          <li key={item.name} className={i === items.length - 1 ? "final" : undefined}>
+            <span>{item.name}</span>
+            <h4>{item.title}</h4>
+            <p>{item.text}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
 
 type StepProps = {
   number: number;
   title: string;
   question: string;
-  room?: "has-b" | "has-t"; // extra space for a note below or above the screenshot
-  screenWidth: string;
-  ratio: string; // screenshot height ÷ width, used for the length of the arrows
-  screen: PictureProps;
+  main?: boolean; // true = the main screen of the tool: full width, notes above it
+  screen: PictureProps & { dots: DotPlace[] };
   phoneScreens: (PictureProps & { dots: DotPlace[] })[];
-  notes: Note[];
+  notes: { title: string; text: string; laptopOnly?: boolean }[]; // laptopOnly: the phone screenshots don't show it
   caption?: string;
 };
 
 /*
-  One step: big number, title, Riya's question, then the screenshot with notes.
-  Wider than 1100px: desktop screenshot + arrows.
-  1100px and below: phone screenshot + numbered dots, and the notes become a numbered list.
+  One step: number, title, Riya's question and the notes on the left, the screenshot on the right.
+  The numbers on the screenshot match the numbers of the notes.
+  Narrower than 900px: the phone screenshots replace the laptop one.
 */
 export function Step({
   number,
   title,
   question,
-  room,
-  screenWidth,
-  ratio,
+  main,
   screen,
   phoneScreens,
   notes,
   caption = "Real app, demo mode, sample data.",
 }: StepProps) {
-  // The dots count on across the phone screenshots: 1 on the first, 2 and 3 on the second
+  // The points count on across the phone screenshots: 1 on the first, 2 on the second
   const firstDot = (screenIndex: number) =>
     1 + phoneScreens.slice(0, screenIndex).reduce((total, phone) => total + phone.dots.length, 0);
+  const { dots, ...picture } = screen;
 
   return (
-    <article className="step">
-      <div className="steph">
+    <article className={main ? "step main" : "step"}>
+      <div className="stephead">
         <span className="stepn" aria-hidden="true">
           {number}
         </span>
-        <div>
-          <h3>{title}</h3>
-          <p className="ask">
-            <b>Riya’s question here:</b> {question}
-          </p>
-        </div>
+        <h3>{title}</h3>
+        <p>
+          <b>Riya’s question here:</b> {question}
+        </p>
       </div>
-      <figure className={room ? `ann ${room}` : "ann"} style={cssVars({ w: screenWidth, ar: ratio })}>
-        <div className="stagebox">
-          <Frame className="desk">
-            <div className="bar" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <span>proofline-airesume.vercel.app</span>
-            </div>
-            <div className="shot">
-              <Picture {...screen} />
-            </div>
-          </Frame>
-          <div className="mob">
-            {phoneScreens.map(({ dots, ...phone }, screenIndex) => (
-              <Frame key={phone.file}>
-                <Picture {...phone} />
-                {dots.map((dot, i) => (
-                  <Dot key={i} number={firstDot(screenIndex) + i} {...dot} />
-                ))}
-              </Frame>
+      <figure className="shot">
+        <Frame className="desk">
+          <div className="bar" aria-hidden="true">
+            <i />
+            <i />
+            <i />
+            <span>proofline-airesume.vercel.app</span>
+          </div>
+          <div className="screen">
+            <Picture {...picture} />
+            {dots.map((dot, i) => (
+              <Dot key={i} number={i + 1} {...dot} />
             ))}
           </div>
-          <ol className="notes">
-            {notes.map((note) => (
-              <li
-                key={note.title}
-                className={`n n-${note.side}${note.laptopOnly ? " n-sync" : ""}`}
-                style={cssVars({ x: note.x, y: note.y })}
-              >
-                <b>{note.title}</b>
-                <span>{note.text}</span>
-              </li>
-            ))}
-          </ol>
+        </Frame>
+        <div className="mob">
+          {phoneScreens.map(({ dots: phoneDots, ...phone }, screenIndex) => (
+            <Frame key={phone.file}>
+              <Picture {...phone} />
+              {phoneDots.map((dot, i) => (
+                <Dot key={i} number={firstDot(screenIndex) + i} {...dot} />
+              ))}
+            </Frame>
+          ))}
         </div>
         <figcaption>{caption}</figcaption>
       </figure>
+      <ol className="notes">
+        {notes.map((note) => (
+          <li key={note.title} className={note.laptopOnly ? "laptop" : undefined}>
+            <b>{note.title}</b>
+            <span>{note.text}</span>
+          </li>
+        ))}
+      </ol>
     </article>
   );
 }
