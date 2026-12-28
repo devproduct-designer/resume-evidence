@@ -1,26 +1,35 @@
 /*
-  Proofline case study, version B.
+  Proofline case study, version C: "Editorial".
   Everything is scoped under .cs, so the app's own screens never change.
 
-  The idea: a claim on the left, its proof on the right, like the tool itself.
+  The idea: a magazine page. The claim stays on the left, the proof scrolls past on the right,
+  and the biggest pictures break out over the full width.
+
+  The grid: 12 columns, 24px between them, 1200px at most. Every block starts and ends on a column line.
+  Spacing: only 4, 8, 12, 16, 24, 32, 48, 64, 96, 128.
   Three widths:
-    1200px and up   rail with the menu | claim | proof
+    1200px and up   rail with the menu | claim (4 columns) | proof (8 columns)
     900 to 1199px   menu on top, then claim | proof
     below 900px     one column, phone screenshots
 */
 .cs{
-  --ink:#211F1E; --mut:#5E606B; --line:#CFCBC2; --edge:#8F8B82;
-  --g:#0FB96F; --gt:#15803D; --hl:#8FE8BD; --gold:#C0A400;
+  --ink:#211F1E; --mut:#5E606B; --line:#DDD9D0; --edge:#8F8B82; --paper:#FAF8F5;
+  --g:#0FB96F; --gt:#166534; --hl:#8FE8BD; --gold:#C0A400;
 
-  /* Type: use only these sizes, plus the two number sizes */
-  --t-display:52px; --t-h2:30px; --t-h3:19px; --t-body:16px; --t-cap:14px; --n:44px; --n-big:72px;
+  /* Type: laptop sizes. The phone sizes are at the end of the file. */
+  --t-display:72px; --t-h2:40px; --t-h3:24px; --t-lead:20px; --t-body:18px; --t-cap:15px; --n:72px; --n-big:112px;
 
-  /* Grid: every section uses the same two edges */
-  --claim:328px; --gutter:56px;
-  --block:56px; /* between two blocks of proof */
-  --stick:40px; /* how far from the top the claim stays */
+  --gap:128px;   /* between two sections */
+  --row:48px;    /* between two blocks inside a section */
+  --stick:48px;  /* how far from the top the claim stays */
+  --cols:12;
 
-  background:#FAF8F5 url(/case-study/paper.webp); color:var(--ink);
+  /* One edge for every screenshot and card: a hairline and soft layered shadows */
+  --edge-line:0 0 0 1px rgb(33 31 30/.09);
+  --soft:var(--edge-line),0 1px 2px rgb(33 31 30/.04),0 8px 24px -8px rgb(33 31 30/.1);
+  --lift:var(--edge-line),0 2px 4px rgb(33 31 30/.04),0 16px 32px -8px rgb(33 31 30/.12),0 48px 96px -24px rgb(33 31 30/.2);
+
+  background:var(--paper) url(/case-study/paper.webp); color:var(--ink);
   font-size:var(--t-body); line-height:1.55; overflow-x:clip;
 }
 
@@ -30,369 +39,427 @@
 :where(.cs) :is(ul,ol){list-style:none}
 .cs img{display:block;max-width:100%;height:auto}
 .cs a{color:inherit;text-decoration:underline 2px var(--g);text-underline-offset:5px}
-.cs h1{font-size:var(--t-display);line-height:1;font-weight:600;letter-spacing:-.045em}
-.cs h2{font-size:var(--t-h2);line-height:1.13;font-weight:600;letter-spacing:-.03em;text-wrap:balance}
-.cs h3{font-size:var(--t-h3);line-height:1.3;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
-.cs h4{font-size:var(--t-body);line-height:1.35;font-weight:600}
-.cs p{text-wrap:pretty}
+.cs h1{font-size:var(--t-display);line-height:1;font-weight:700;letter-spacing:-.045em;text-wrap:balance}
+.cs h2{font-size:var(--t-h2);line-height:1.1;font-weight:700;letter-spacing:-.035em;text-wrap:balance}
+/* Mixed weight: the eye lands on the bold words. Never together with the highlighter. */
+.cs h2.mixed{font-weight:400}
+.cs h2.mixed b{font-weight:700}
+.cs h3{font-size:var(--t-h3);line-height:1.25;font-weight:600;letter-spacing:-.02em;text-wrap:balance}
+.cs h4{font-size:var(--t-body);line-height:1.4;font-weight:600}
+/* No line of text is longer than about 68 characters */
+.cs :is(p:not(.sheet p),.lead,blockquote,.sheet li){text-wrap:pretty;max-width:45ch}
+.cs .claim .lead{max-width:40ch}
 .cs b{font-weight:600}
-.cs strong{display:block;font-size:var(--n);line-height:1;font-weight:600;letter-spacing:-.045em}
-.cs blockquote{font-size:var(--t-h3);line-height:1.4;font-weight:500;letter-spacing:-.015em;text-wrap:pretty}
-.cs :is(.cap,figcaption){font-size:var(--t-cap);line-height:1.45;color:var(--mut)}
-/* Highlighter: once per section, on the words that matter */
-.cs mark{background:linear-gradient(var(--hl),var(--hl)) 0 86%/100% .34em no-repeat;color:inherit;padding:0 .05em;margin:0 -.05em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
-:where(.cs) .lab{font-size:15px;line-height:1.3;font-weight:600;color:var(--gt);margin-bottom:12px}
-:where(.cs) .lead{color:var(--mut)}
+.cs strong{display:block;font-size:var(--n);line-height:1;font-weight:600;letter-spacing:-.05em}
+.cs blockquote{font-size:var(--t-h3);line-height:1.4;font-weight:500;letter-spacing:-.02em;text-wrap:pretty}
+.cs :is(p.cap,figcaption){max-width:46ch;text-wrap:balance}
+.cs :is(.cap,figcaption){font-size:var(--t-cap);line-height:1.5;color:var(--mut)}
+.cs mark{white-space:nowrap;background:linear-gradient(var(--hl),var(--hl)) 0 88%/100% .34em no-repeat;color:inherit;padding:0 .05em;margin:0 -.05em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+:where(.cs) .lab{font-size:var(--t-cap);line-height:1.3;font-weight:600;color:var(--gt);margin-bottom:16px}
+:where(.cs) .lead{font-size:var(--t-lead);line-height:1.5;font-weight:500}
 :where(.cs) .plabel{font-size:var(--t-cap);line-height:1.4;font-weight:600}
-:where(.cs) .arrow{display:block;width:64px;flex:none;fill:none;stroke:var(--g);stroke-width:2.8;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
-:where(.cs) .arrow circle{fill:var(--g);stroke:none}
-:where(.cs) .arrow.down{width:16px;height:48px;margin:20px 0}
+:where(.cs) .nb{white-space:nowrap}
 
-/* ---------- Page grid ---------- */
-:where(.cs) .sec{display:grid;gap:32px;padding-block:32px 88px;border-top:1px solid var(--line);scroll-margin-top:52px}
-:where(.cs) .sec.opens{border-top:2px solid var(--ink)}
-:where(.cs) .sec.cover{border-top:0}
-:where(.cs) .claim{display:grid;gap:18px}
-:where(.cs) .proof{display:grid;gap:var(--block);min-width:0}
-:where(.cs) .proof>*{min-width:0}
-:where(.cs) #main,:where(.cs) .top{width:min(760px,100% - 48px);margin-inline:auto}
+/* ---------- The grid ---------- */
+:where(.cs) .g{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));gap:32px 24px}
+:where(.cs) .g>*{grid-column:1/-1;min-width:0}
+:where(.cs) #main,:where(.cs) .top{width:min(1200px,100% - 48px);margin-inline:auto}
+:where(.cs) .sec{margin-top:var(--gap);padding-top:32px;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);gap:48px 24px;scroll-margin-top:52px}
+:where(.cs) .proof,:where(.cs) .after{row-gap:var(--row)}
+:where(.cs) .claim .lead{margin-top:24px}
+/* A new thought inside a section */
+:where(.cs) .block{border-top:1px solid var(--line);padding-top:32px;row-gap:24px}
+:where(.cs) .block>h3{margin-bottom:-8px}
 
 /* ---------- Top row and section menu ---------- */
 :where(.cs) .side,:where(.cs) .rail{display:contents}
-:where(.cs) .top{display:flex;justify-content:space-between;align-items:center;padding-block:18px}
-:where(.cs) .logo{display:flex;align-items:center;gap:10px;font-weight:600;font-size:20px;letter-spacing:-.02em;text-decoration:none!important}
-:where(.cs) .live{font-weight:500}
-:where(.cs) .toc{position:sticky;top:0;z-index:20;background:#FAF8F5;border-block:1px solid var(--line)}
-:where(.cs) .toc .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;width:min(776px,100% - 32px);margin-inline:auto;padding-block:7px}
-:where(.cs) .toc a{position:relative;display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;font-size:15px;font-weight:500;color:var(--mut);text-decoration:none!important;white-space:nowrap}
+:where(.cs) .top{display:flex;justify-content:space-between;align-items:center;padding-block:16px}
+:where(.cs) .logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:20px;letter-spacing:-.02em;text-decoration:none!important}
+:where(.cs) .live{font-size:var(--t-cap);font-weight:500}
+:where(.cs) .toc{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line)}
+:where(.cs) .toc .wrap{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;width:min(1224px,100% - 24px);margin-inline:auto;padding-block:8px}
+:where(.cs) .toc a{position:relative;display:flex;align-items:center;min-height:36px;padding:0 12px;border-radius:8px;font-size:var(--t-cap);font-weight:500;color:var(--mut);text-decoration:none!important;white-space:nowrap}
 :where(.cs) .toc a[aria-current]{background:var(--ink);color:#fff}
 /* 44px tap area without a taller menu */
-:where(.cs) .toc a::before{content:"";position:absolute;inset:-7px 0}
+:where(.cs) .toc a::before{content:"";position:absolute;inset:-8px 0}
 /* The menu row scrolls sideways, so it would cut off the normal focus ring. This one is drawn inside the link. */
 .cs .toc a:focus-visible{outline:none}
 .cs .toc a:focus-visible::after{content:"";position:absolute;inset:0;border:2px solid var(--ink);border-radius:8px}
 .cs .toc a[aria-current]:focus-visible::after{inset:3px;border-color:#fff;border-radius:5px}
 
-/* ---------- Screenshots ---------- */
-:where(.cs) .frame{position:relative;border:2px solid var(--ink);border-radius:12px;overflow:clip;background:#FFFCF9}
-:where(.cs) .frame img{width:100%}
-:where(.cs) .bar{position:relative;height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#F3F1EC;border-bottom:1px solid var(--line)}
-:where(.cs) .bar i{width:8px;height:8px;border-radius:50%;background:var(--line)}
-:where(.cs) .bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:12.5px;color:var(--mut)}
+/* ---------- The green arrow: one style everywhere ---------- */
+/* A dot where it starts, a line, a head where it ends. It is as long as the gap it fills. */
+:where(.cs) .arrow{display:block;position:relative;height:3px;border-radius:2px;background:var(--g)}
+:where(.cs) .arrow::before{content:"";position:absolute;left:0;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--g)}
+:where(.cs) .arrow::after{content:"";position:absolute;right:2px;top:-5px;width:13px;height:13px;border:solid var(--g);border-width:3px 3px 0 0;border-radius:2px;transform:rotate(45deg)}
+:where(.cs) .arrow.down{width:3px;height:auto;justify-self:start}
+:where(.cs) .arrow.down::before{left:-3px;top:0}
+:where(.cs) .arrow.down::after{right:-5px;top:auto;bottom:2px;transform:rotate(135deg)}
+/* An arrow down with its text next to it. It touches the thing above and the thing below. */
+:where(.cs) :is(.turnover,.then){position:relative;padding-left:48px}
+:where(.cs) :is(.turnover,.then)>.arrow{position:absolute;left:24px;top:0;bottom:0}
+
+/* ---------- Screenshots and cards ---------- */
+:where(.cs) .frame{position:relative;border-radius:16px;background:#FFFCF9;box-shadow:var(--soft)}
+:where(.cs) .frame img{width:100%;border-radius:inherit}
+:where(.cs) .browser{border-radius:16px;box-shadow:var(--lift)}
+:where(.cs) .bar{position:relative;height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#fff;border-radius:16px 16px 0 0;box-shadow:0 1px 0 rgb(33 31 30/.08)}
+:where(.cs) .bar i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+:where(.cs) .bar span{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--t-cap);color:var(--mut)}
 :where(.cs) .screen{position:relative}
-:where(.cs) figcaption,:where(.cs) .proof .cap{margin-top:12px}
+/* The app's own footer stays out of the picture */
+:where(.cs) .screen img{border-radius:0 0 16px 16px;aspect-ratio:2400/1400;object-fit:cover;object-position:top}
+:where(.cs) .phone{border-radius:40px;padding:8px;background:#fff;box-shadow:var(--lift)}
+:where(.cs) .phone img{border-radius:32px;box-shadow:var(--edge-line)}
+:where(.cs) figcaption{margin-top:24px}
+:where(.cs) .card{background:#fff;border-radius:16px;box-shadow:var(--soft);padding:24px}
+:where(.cs) .desk{display:none}
+:where(.cs) .mob{display:grid;gap:24px}
 /* Numbers on a screenshot, and the same numbers in the list of notes */
-:where(.cs) .dot{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:24px;height:24px;box-shadow:0 0 0 2px #fff}
-:where(.cs) .dot,:where(.cs) .notes li::before{border-radius:50%;background:var(--ink);color:#fff;font-size:13px;line-height:1;font-weight:600;display:grid;place-items:center}
-:where(.cs) .notes{counter-reset:note;display:grid;gap:16px}
-:where(.cs) .notes li{counter-increment:note;position:relative;padding-left:36px;min-height:24px}
-:where(.cs) .notes li::before{content:counter(note);position:absolute;left:0;top:0;width:24px;height:24px}
-:where(.cs) .notes b{display:block;line-height:1.5}
-:where(.cs) .notes span{display:block;font-size:var(--t-cap);line-height:1.45;color:var(--mut)}
-:where(.cs) .notes.across{margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px 24px}
+:where(.cs) .dot{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:28px;height:28px;box-shadow:0 0 0 2px #fff,0 4px 8px rgb(33 31 30/.2)}
+:where(.cs) .dot,:where(.cs) .notes li::before{border-radius:50%;background:var(--ink);color:#fff;font-size:15px;line-height:1;font-weight:600;display:grid;place-items:center}
+:where(.cs) .notes{counter-reset:note}
+:where(.cs) .notes li{counter-increment:note;position:relative;padding:16px 0 16px 48px;border-top:1px solid var(--line)}
+:where(.cs) .notes li::before{content:counter(note);position:absolute;left:0;top:16px;width:28px;height:28px}
+:where(.cs) .notes :is(b,span){display:block}
+:where(.cs) .notes.g{gap:16px 24px;margin-top:24px}
+:where(.cs) .notes.g li{border:0;padding:0 0 0 48px}
+:where(.cs) .notes.g li::before{top:0}
 :where(.cs) .notes .laptop{display:none}
 
+/* ---------- Closed details ---------- */
+:where(.cs) .more{border-block:1px solid var(--line)}
+.cs summary{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:64px;font-weight:600;cursor:pointer;list-style:none}
+.cs summary::-webkit-details-marker{display:none}
+.cs summary::after{content:"";width:16px;height:16px;flex:none;background:linear-gradient(var(--gt),var(--gt)) center/16px 2px no-repeat,linear-gradient(var(--gt),var(--gt)) center/2px 16px no-repeat}
+.cs [open]>summary::after{background-size:16px 2px,0 0}
+:where(.cs) .more>.g{padding-block:16px 48px}
+:where(.cs) .more h3+p,:where(.cs) .block>div>h3+p{margin-top:12px}
+:where(.cs) .more p+p{margin-top:16px}
+
 /* ---------- Text blocks ---------- */
-:where(.cs) .cols{display:grid;gap:24px 40px}
-:where(.cs) .cols h3{margin-bottom:8px}
-:where(.cs) .cols>div>p+p{margin-top:12px}
-:where(.cs) .cols.ruled{gap:0 40px}
-:where(.cs) .cols.ruled li{border-top:1px solid var(--line);padding:18px 0 28px}
-/* No line above the first row when the section line is right above it */
-:where(.cs) :is(.proof>.ruled:first-child,.metrics)>li:first-child{border-top:0;padding-top:0}
-:where(.cs) .cols.ruled p,:where(.cs) .thirds.next p{color:var(--mut)}
-:where(.cs) .block{border-top:1px solid var(--line);padding-top:24px}
-:where(.cs) .block>h3{margin-bottom:16px}
-:where(.cs) .thirds{display:grid;gap:20px 40px}
-:where(.cs) .outcome{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:12px;background:#fff}
-:where(.cs) .outcome>div{padding:18px 20px 20px}
-:where(.cs) .outcome>div+div{border-left:1px solid var(--line)}
-:where(.cs) .outcome h3{font-size:var(--t-body);margin-bottom:4px}
+:where(.cs) .outcome{border-top:1px solid var(--line);padding-top:24px;row-gap:24px}
+:where(.cs) .outcome h3{font-size:var(--t-body);line-height:1.4;letter-spacing:0;margin-bottom:4px}
 :where(.cs) .outcome>div:first-child h3{color:var(--gt)}
-:where(.cs) #ui-system .outcome h3{color:var(--ink)}
-/* A big number, with its text next to it */
-:where(.cs) .stats{display:grid;gap:16px 40px}
-:where(.cs) .stat{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center}
-:where(.cs) .stat p{font-size:var(--t-cap);line-height:1.45}
-:where(.cs) .stat h3{font-size:var(--t-body);margin-bottom:2px}
-:where(.cs) .cols>.stats{align-content:start}
-:where(.cs) .cols>.stats .stat{align-items:start}
-:where(.cs) .stats.boxed{gap:16px;margin-top:14px}
-:where(.cs) .stats.boxed .stat{border:2px solid var(--ink);border-radius:12px;background:#fff;padding:18px 20px}
+:where(.cs) .scores{gap:24px}
+:where(.cs) .scores p{margin-top:16px}
+:where(.cs) h3+.scores,:where(.cs) .proof>h3+*{margin-top:-24px}
 
 /* ---------- Cover ---------- */
-:where(.cs) .cover .claim{gap:0}
-:where(.cs) .cover h1{max-width:7.6em}
-:where(.cs) .cover .lead{font-size:18px;line-height:1.5;color:var(--ink);margin-top:24px}
-.cs dl{display:grid;gap:14px;margin-top:28px;font-size:var(--t-cap);line-height:1.45}
-.cs dl div{display:grid;grid-template-columns:88px 1fr;gap:12px}
-.cs dt{font-weight:600}
-.cs dd{color:var(--mut)}
-:where(.cs) .link{gap:0;grid-template-columns:1fr}
-:where(.cs) .link .plabel{margin-bottom:10px}
-:where(.cs) .sheet{background:#fff;border:2px solid var(--ink);padding:22px 24px 24px;font-size:14px;line-height:1.5}
-:where(.cs) .sname{font-weight:700;font-size:19px;line-height:1.3;text-align:center}
+:where(.cs) .cover{display:grid;gap:64px;padding-top:32px;scroll-margin-top:52px}
+:where(.cs) .cover>*{min-width:0}
+:where(.cs) .cover .intro{row-gap:24px}
+.cs dl.g{gap:24px}
+.cs dt{font-size:var(--t-cap);font-weight:600;color:var(--gt);margin-bottom:4px}
+:where(.cs) .link .plabel{margin-bottom:12px}
+:where(.cs) .link figcaption b{display:block;font-size:var(--t-h3);line-height:1.3;letter-spacing:-.02em;color:var(--ink);margin-bottom:8px;text-wrap:balance}
+:where(.cs) .sheet{background:#fff;border-radius:4px;box-shadow:var(--soft);padding:24px;font-size:var(--t-cap);line-height:1.5}
+:where(.cs) .sname{font-weight:700;font-size:var(--t-lead);line-height:1.3;text-align:center}
 :where(.cs) .ssub{text-align:center;color:var(--mut)}
-:where(.cs) .shead{font-weight:700;border-bottom:1.5px solid var(--ink);margin-top:14px}
-:where(.cs) .srole{font-weight:600;margin-top:8px}
+:where(.cs) .shead{font-weight:700;border-bottom:1px solid var(--ink);margin-top:16px}
+:where(.cs) .srole{font-weight:600;margin-top:12px}
 :where(.cs) .sdate{color:var(--mut)}
-:where(.cs) .sheet li{position:relative;padding-left:16px;margin-top:9px}
+:where(.cs) .sheet li{position:relative;padding-left:16px;margin-top:12px}
 :where(.cs) .sheet li::before{content:"•";position:absolute;left:0}
-:where(.cs) .pline{display:block;background:var(--hl);box-shadow:0 0 0 4px var(--hl)}
-:where(.cs) .link .to{max-width:440px}
-:where(.cs) .wire{display:block;position:relative;width:2.8px;height:44px;margin:12px 0 16px 24px;background:var(--g)}
-:where(.cs) .wire::after{content:"";position:absolute;right:-4.1px;bottom:0;width:11px;height:11px;border:solid var(--g);border-width:0 2.8px 2.8px 0;transform:rotate(45deg)}
+.cs .sheet .pline{max-width:none}
+/* The highlighted line runs to both edges of the page, like a marker */
+:where(.cs) .sheet .pline{background:var(--hl);box-shadow:-24px 0 var(--hl),24px 0 var(--hl);padding-block:8px;padding-right:48px}
 
 /* ---------- 133 to 0 ---------- */
-:where(.cs) .nb{white-space:nowrap}
-:where(.cs) .tiles133{width:101%;clip-path:inset(0 3px 3px 0);aspect-ratio:19/7;background:round 0 0/calc(100%/19) calc(100%/7) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect x='1' y='1' width='32' height='32' rx='5' fill='%23fff' stroke='%238F8B82' stroke-width='1.8'/%3E%3C/svg%3E")}
-:where(.cs) .funnel{display:grid;grid-template-columns:1fr 1fr 1fr;gap:40px;margin-top:-24px}
-:where(.cs) .funnel strong{font-size:var(--n-big)}
-:where(.cs) .funnel strong+p{margin-top:10px}
-:where(.cs) .funnel .mid .arrow{width:100%;max-width:140px;margin-top:16px}
+:where(.cs) .tiles133{display:block;width:100%;fill:#fff;stroke:var(--edge);stroke-width:1.5}
+/* From one number to the next: the arrow fills the space between them */
+:where(.cs) .change strong{font-size:var(--n-big)}
+:where(.cs) .change>div:not(.bars){grid-column:span 6}
+:where(.cs) .change>div:first-child{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px 16px;align-items:start}
+:where(.cs) .change>div:first-child>p{grid-column:1/-1}
+/* It ends 16px before the second number */
+:where(.cs) .change .arrow{align-self:center;margin-right:-8px}
+:where(.cs) .change>div:nth-child(2)>p{margin-top:12px}
 
 /* ---------- Steps ---------- */
-:where(.cs) #how .proof{gap:72px}
-:where(.cs) .step{display:grid;gap:24px}
-:where(.cs) .step+.step{border-top:1px solid var(--line);padding-top:32px}
-:where(.cs) .stephead{display:grid;grid-template-columns:36px 1fr;gap:4px 0;align-items:start}
-:where(.cs) .stepn{grid-row:span 2;font-size:38px;line-height:.72;font-weight:600;letter-spacing:-.05em;color:var(--g);padding-top:1px}
-:where(.cs) .stephead p{color:var(--mut)}
-:where(.cs) .stephead b{display:block;color:var(--gt);font-size:var(--t-cap);line-height:1.6}
-:where(.cs) .desk{display:none}
-:where(.cs) .mob{display:grid;gap:16px;max-width:430px}
+:where(.cs) #how .proof{row-gap:64px}
+:where(.cs) .step{display:grid;gap:32px 24px}
+:where(.cs) .steptext{display:grid;gap:24px}
+:where(.cs) .stephead{display:grid;grid-template-columns:48px minmax(0,1fr);gap:8px 0}
+:where(.cs) .stepn{grid-row:span 2;font-size:40px;line-height:30px;font-weight:700;letter-spacing:-.05em;color:var(--gt)}
+:where(.cs) .stephead b{display:block;color:var(--gt);font-size:var(--t-cap)}
 
 /* ---------- Decisions ---------- */
-:where(.cs) #no-score .arrow.down{margin-left:24px}
-:where(.cs) #no-score .frame{margin-top:14px}
-:where(.cs) .runs{border:2px solid var(--ink);border-radius:12px;background:#fff;padding:24px;display:grid;gap:20px}
-:where(.cs) .run{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;align-items:center}
+:where(.cs) .turnover{display:grid;align-content:center;min-height:128px;margin-block:calc(var(--row)*-1)}
+:where(.cs) .runs{background:#fff;border-radius:16px;box-shadow:var(--soft);padding:24px;display:grid;gap:24px}
+:where(.cs) .run{display:grid;grid-template-columns:auto 1fr;gap:12px 16px;align-items:center}
 :where(.cs) .run>span:last-child{text-align:right}
-:where(.cs) .tiles{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
-:where(.cs) .tiles i{height:36px;border-radius:8px;border:2px solid var(--edge);background:#fff}
-:where(.cs) .tiles i.on{background:var(--gold);border-color:var(--gold)}
-:where(.cs) .flow .plabel{margin-bottom:10px}
-:where(.cs) .node{background:#fff;border:2px solid var(--ink);border-radius:10px;padding:10px 16px;font-weight:500;line-height:1.4}
-:where(.cs) .flow .arrow.down{margin-left:24px}
-:where(.cs) .rule{display:grid;gap:12px}
-:where(.cs) .rule+.rule{margin-top:28px}
-:where(.cs) .rule ul{display:grid;gap:8px}
-:where(.cs) .rule .arrow{width:48px;transform:rotate(90deg);margin:16px 0 16px 8px}
-:where(.cs) .out{padding:18px 20px}
-:where(.cs) .out p{font-weight:400;color:var(--mut)}
-:where(.cs) .out.ask{background:#FBF4CF}
-:where(.cs) .after{margin-top:28px}
-:where(.cs) .chain{display:grid;gap:52px;max-width:430px}
+:where(.cs) .tiles{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:repeat(9,1fr);gap:8px}
+:where(.cs) .tiles i{height:40px;border-radius:8px;box-shadow:inset 0 0 0 1.5px var(--edge)}
+:where(.cs) .tiles i.on{background:var(--gold);box-shadow:none}
+:where(.cs) .flow .plabel{margin-bottom:12px}
+:where(.cs) .flow .card{font-weight:500}
+:where(.cs) .flow .card p{font-weight:400}
+:where(.cs) .then{min-height:96px;display:flex;align-items:center}
+.cs .then p{text-wrap:balance}
+:where(.cs) .rule{row-gap:0}
+:where(.cs) .rule+.rule{margin-top:24px}
+:where(.cs) .rule li+li{border-top:1px solid var(--line);margin-top:12px;padding-top:12px}
+:where(.cs) .rule>.arrow{height:48px;margin-left:24px}
+:where(.cs) .rule .card.ask{background:#FBF4CF}
+:where(.cs) .chain{row-gap:0}
 :where(.cs) .chain li{position:relative}
-:where(.cs) .chain h3{font-size:17px;margin-bottom:12px}
-:where(.cs) .chain li+li::before{content:"";position:absolute;left:16px;top:-34px;width:34px;height:16px;transform:rotate(90deg);background:no-repeat center/100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 16' fill='none' stroke='%230FB96F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 8H31M24 2L31 8L24 14'/%3E%3C/svg%3E")}
-:where(.cs) .split{display:grid;gap:32px}
-:where(.cs) .split blockquote+p{margin-top:12px}
-:where(.cs) .split .outcome{margin-top:28px}
+:where(.cs) .chain h3{font-size:var(--t-body);line-height:1.4;letter-spacing:0;margin-bottom:12px}
+:where(.cs) .chain li+li h3{min-height:96px;margin:0;padding-left:48px;display:flex;align-items:center}
+:where(.cs) .chain .arrow{position:absolute;left:24px;top:0;height:96px}
 
-/* ---------- Rows: screenshot and text side by side ---------- */
-:where(.cs) .rows{display:grid}
-:where(.cs) .rows li{display:grid;gap:14px 32px;align-items:center;padding-block:24px;border-top:1px solid var(--line)}
-:where(.cs) .rows li:first-child{border-top:0;padding-top:0}
+/* ---------- Rows: text and picture side by side ---------- */
+:where(.cs) .rows li{border-top:1px solid var(--line);padding-block:32px;gap:16px 24px;align-items:center}
 :where(.cs) .rows li:last-child{padding-bottom:0}
-:where(.cs) .rows h3{margin-bottom:4px}
-:where(.cs) .rows p{color:var(--mut)}
-:where(.cs) .rows .frame{max-width:430px}
-:where(.cs) .rows .arrow{display:none}
+:where(.cs) :is(.rows,.choices) h3{margin-bottom:8px}
 
 /* ---------- Details ---------- */
-:where(.cs) .states{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-24px;padding-inline:24px;scroll-padding-inline:24px;padding-block:4px 12px}
-:where(.cs) .states li{flex:0 0 min(84%,340px);scroll-snap-align:start}
-:where(.cs) .states img{aspect-ratio:390/316;object-fit:cover;object-position:top}
-:where(.cs) .states :is(h3,h4){font-size:var(--t-body);margin-top:12px}
-:where(.cs) .states p{font-size:var(--t-cap);line-height:1.45;color:var(--mut)}
-:where(.cs) .recover{min-width:0}
-:where(.cs) .recover .big{margin-bottom:20px}
-:where(.cs) .type{display:grid;gap:24px 40px}
-:where(.cs) .aa{font-size:112px;line-height:.8;font-weight:600;letter-spacing:-.06em}
-:where(.cs) .type h3{min-height:46px;display:flex;align-items:flex-end}
-:where(.cs) .type h3.sizes{display:block;line-height:46px;white-space:nowrap}
-:where(.cs) .type p{margin-top:10px;color:var(--mut)}
-:where(.cs) .contrast li{display:grid;grid-template-columns:1fr 44px 128px;column-gap:14px;align-items:center;font-size:var(--t-cap);line-height:1.4}
-:where(.cs) .contrast .track{grid-row:span 2;position:relative;padding-block:9px}
-:where(.cs) .contrast .track i{display:block;height:28px;border-radius:0 6px 6px 0}
-:where(.cs) .contrast .track::after{content:"";position:absolute;left:27.95%;inset-block:0;border-left:2px dashed var(--ink);mix-blend-mode:normal}
-:where(.cs) .contrast b{grid-row:span 2;font-size:var(--t-body);font-variant-numeric:tabular-nums;text-align:right}
-:where(.cs) .contrast span:not(.track){align-self:end}
-:where(.cs) .contrast small{align-self:start;font-size:var(--t-cap);color:var(--mut)}
+:where(.cs) .states{gap:32px 24px}
+:where(.cs) .states ul{display:contents}
+:where(.cs) .states li{grid-column:1/-1}
+:where(.cs) .states :is(h3,h4){margin-top:16px}
+:where(.cs) .states:not(.big) li :is(h3,h4){font-size:var(--t-body);line-height:1.4;letter-spacing:0}
+:where(.cs) .states>h3{margin:0;align-self:end}
+:where(.cs) .states .frame{aspect-ratio:390/316;display:grid;align-items:center;overflow:clip}
+:where(.cs) .states img{aspect-ratio:390/var(--crop);object-fit:cover;object-position:top}
+:where(.cs) .choices{gap:48px 24px}
+/* A wide, flat picture: show its left part at a readable size */
+:where(.cs) .nearby img{height:80px;object-fit:cover;object-position:left}
+:where(.cs) .panel{height:256px;display:grid;align-items:center;padding:24px;border-radius:16px;background:#F1EEE7;margin-bottom:24px}
+:where(.cs) .type h3{min-height:48px;display:flex;align-items:end}
+:where(.cs) .type h3.sizes{display:block;line-height:48px;white-space:nowrap}
+:where(.cs) .contrast{display:grid;gap:8px}
+:where(.cs) .contrast li{display:grid;grid-template-columns:1fr 48px 136px;column-gap:12px;align-items:center;line-height:1.3}
+:where(.cs) .contrast .track{grid-row:span 2;position:relative;padding-block:4px}
+:where(.cs) .contrast .track i{display:block;height:40px;border-radius:0 8px 8px 0}
+/* The line at 4.5 */
+:where(.cs) .contrast .track::after{content:"";position:absolute;left:27.95%;inset-block:-4px;border-left:2px dashed var(--ink)}
+:where(.cs) .contrast b{grid-row:span 2;text-align:right;font-variant-numeric:tabular-nums}
+:where(.cs) .contrast span:not(.track){font-size:var(--t-cap);align-self:end}
+:where(.cs) .contrast small{font-size:var(--t-cap);color:var(--mut);align-self:start}
 
 /* ---------- Process ---------- */
-:where(.cs) .pair{display:grid;gap:20px}
-:where(.cs) .pair>figure img{aspect-ratio:358/283;object-fit:cover}
-:where(.cs) .pair>.arrow{transform:rotate(90deg);margin:24px 0 24px -8px}
-:where(.cs) .ladder{margin-top:20px}
-:where(.cs) .ladder li{position:relative;padding:0 0 24px 32px}
-:where(.cs) .ladder li::before{content:"";position:absolute;left:0;top:4px;width:14px;height:14px;border:2.8px solid var(--g);border-radius:50%;background:#FAF8F5;z-index:1}
-:where(.cs) .ladder li:not(:last-child)::after{content:"";position:absolute;left:5.6px;top:10px;bottom:-6px;width:2.8px;background:var(--g)}
-:where(.cs) .ladder li:nth-last-child(2)::after{bottom:-24px}
-:where(.cs) .ladder span{display:block;font-size:var(--t-cap);line-height:1.5;font-weight:600;color:var(--gt)}
-:where(.cs) .ladder p{font-size:var(--t-cap);line-height:1.45;color:var(--mut)}
-:where(.cs) .ladder .final{margin-left:28px;padding:14px 18px 16px;background:#fff;border:2px solid var(--ink);border-radius:12px}
-:where(.cs) .ladder .final::before{left:-30px;top:16px;background:var(--g)}
-:where(.cs) .log li{display:grid;gap:14px 40px;border-top:1px solid var(--line);padding-block:22px 28px}
-:where(.cs) .log li:first-child{border-top:0;padding-top:0}
-:where(.cs) .log .what{font-size:var(--t-h3);line-height:1.4;font-weight:600;letter-spacing:-.015em}
-:where(.cs) .log span{display:block;font-size:var(--t-cap);line-height:1.6;font-weight:600;color:var(--gt)}
-:where(.cs) .race{display:grid;gap:40px}
-:where(.cs) .race li{display:grid;gap:12px}
-:where(.cs) .race strong{font-size:var(--n-big);letter-spacing:-.05em}
-:where(.cs) .race i{display:block;width:var(--part);height:28px;border-radius:0 6px 6px 0;background:var(--g);margin-bottom:8px}
-:where(.cs) .race i.failed{border:2px solid var(--ink);background:repeating-linear-gradient(-45deg,transparent 0 7px,var(--edge) 7px 8.5px)}
-:where(.cs) .logline{display:none;border-radius:8px}
-.cs code{justify-self:start;font:500 14px/1.4 ui-monospace,monospace;border:2px solid var(--ink);border-radius:8px;background:#fff;padding:10px 12px}
+:where(.cs) .pair{align-items:center}
+:where(.cs) .pair .arrow{height:64px;margin:-24px 0 -24px 32px}
+/* The line starts at the first version and its arrow points to the final one */
+:where(.cs) .ladder{margin-top:24px}
+:where(.cs) .ladder li{position:relative;padding:0 0 24px 48px}
+:where(.cs) .ladder li:not(.final)::before{content:"";position:absolute;left:21px;top:8px;width:9px;height:9px;border-radius:50%;background:var(--g)}
+:where(.cs) .ladder li:not(.final)::after{content:"";position:absolute;left:24px;top:12px;bottom:-12px;width:3px;background:var(--g)}
+:where(.cs) .ladder li:nth-last-child(2)::after{bottom:3px}
+:where(.cs) .ladder span{display:block;font-size:var(--t-cap);font-weight:600;color:var(--gt)}
+:where(.cs) .ladder p{font-size:var(--t-cap);line-height:1.5;color:var(--mut)}
+:where(.cs) .ladder .final{padding:24px 24px 24px 48px;background:#fff;border-radius:16px;box-shadow:var(--soft)}
+:where(.cs) .ladder .final::before{content:"";position:absolute;left:19px;top:-15px;width:13px;height:13px;border:solid var(--g);border-width:3px 3px 0 0;border-radius:2px;transform:rotate(135deg)}
+:where(.cs) .log{counter-reset:entry}
+:where(.cs) :is(.log,.list)>li{border-top:1px solid var(--line);padding-block:32px;counter-increment:entry}
+:where(.cs) .log>li:last-child,:where(.cs) .list>li:last-child{padding-bottom:0}
+:where(.cs) :is(.log,.list,.metrics)>li:first-child{border-top:0;padding-top:0}
+:where(.cs) .log .g{gap:16px 24px;margin-top:16px}
+:where(.cs) .log span{display:block;font-size:var(--t-cap);font-weight:600;color:var(--gt)}
+:where(.cs) .bars{display:grid;gap:8px}
+:where(.cs) .bars i{display:block;width:var(--part,100%);height:40px;border-radius:0 8px 8px 0;background:var(--g)}
+:where(.cs) .bars i.failed{box-shadow:inset 0 0 0 1.5px var(--edge);background:repeating-linear-gradient(-45deg,transparent 0 7px,var(--edge) 7px 8.5px)}
+/* The rule runs over the full width, the text stops at the line length */
+:where(.cs) .facts li{border-top:1px solid var(--line);padding:16px max(0px,100% - 45ch) 16px 0}
+:where(.cs) .logs .desk{gap:16px}
+.cs code{justify-self:start;font:500 var(--t-cap)/1.4 ui-monospace,monospace;background:#fff;border-radius:8px;box-shadow:var(--soft);padding:12px 16px}
 
 /* ---------- Results ---------- */
-:where(.cs) .metrics{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
-:where(.cs) .metrics>li:nth-child(2){border-top:0;padding-top:0}
-:where(.cs) .metrics li{border-top:1px solid var(--line);padding:18px 0 28px}
-:where(.cs) .metrics p{font-size:var(--t-cap);line-height:1.45;margin-top:10px;color:var(--mut)}
-:where(.cs) .turn p{font-size:var(--t-h3);line-height:1.45;font-weight:500;letter-spacing:-.015em}
-:where(.cs) .turn h3{font-size:var(--t-body);margin-bottom:8px;color:var(--gt)}
-:where(.cs) .thirds h4{margin-bottom:4px}
-:where(.cs) .links{display:grid;gap:12px;justify-items:start;color:var(--ink)}
-:where(.cs) .links+.cap{margin-top:24px}
-:where(.cs) .phones{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:560px;align-items:start}
-:where(.cs) .phone{border:8px solid var(--ink);border-radius:32px;overflow:clip;background:#FFFCF9}
+:where(.cs) .metrics li:first-child strong{font-size:var(--n-big)}
+:where(.cs) .metrics li{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;align-items:center;border-top:1px solid var(--line);padding-block:24px}
+:where(.cs) .turn p{font-size:var(--t-h3);line-height:1.4;font-weight:500;letter-spacing:-.02em}
+:where(.cs) .turn h3{font-size:var(--t-cap);letter-spacing:0;margin-bottom:12px;color:var(--gt)}
+:where(.cs) .list>li{position:relative;padding-left:48px}
+:where(.cs) .list>li::before{content:counter(entry);position:absolute;left:0;font-size:var(--t-h3);line-height:1.25;font-weight:700;color:var(--gt)}
+:where(.cs) .list{counter-reset:entry}
+:where(.cs) .list h3{margin-bottom:8px}
+:where(.cs) .next{gap:0}
+:where(.cs) .next li{position:relative}
+:where(.cs) .next li+li{padding-top:64px}
+:where(.cs) .next .arrow{position:absolute;left:4px;top:12px;height:40px}
+:where(.cs) .links{display:flex;flex-wrap:wrap;gap:12px 32px}
 
-/* ---------- From 560px: things that fit side by side ---------- */
-@media (min-width:560px){
-  :where(.cs) .cols,:where(.cs) .stats{grid-template-columns:1fr 1fr}
-  :where(.cs) .cols>.stats,:where(.cs) .stats.solo{grid-template-columns:1fr}
-  :where(.cs) .thirds{grid-template-columns:repeat(3,1fr);gap:20px 32px}
-  :where(.cs) .thirds.next li{position:relative}
-  :where(.cs) .thirds.next li+li::before{content:"";position:absolute;left:-26px;top:5px;width:18px;height:12px;background:no-repeat center/100% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 14' fill='none' stroke='%230FB96F' stroke-width='2.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 7H21M15 1.5L21 7L15 12.5'/%3E%3C/svg%3E")}
-  :where(.cs) .metrics{grid-template-columns:repeat(3,1fr)}
-  :where(.cs) .proof>.ruled:first-child>li:nth-child(2),:where(.cs) .metrics>li:nth-child(-n+3){border-top:0;padding-top:0}
-  :where(.cs) .run{grid-template-columns:52px 1fr 168px}
+/* ---------- Tablet and up: things that fit side by side ---------- */
+@media (min-width:640px){
+  :where(.cs) :is(.s3,.s4,.s5,.s6){grid-column:span 6}
+  /* 133 has a second text under its arrow, so it gets one more column */
+  .cs .change>div:has(.mid){grid-column:span 7}
+  .cs .change>div:has(.mid)+div{grid-column:span 5}
+  :where(.cs) .change>div:first-child>.mid{grid-area:2/2}
+  :where(.cs) .change>div:first-child>p:has(+.mid){grid-area:2/1}
+  /* The hero: a phone over the edge of the laptop, the facts next to it */
+  :where(.cs) .duo .browser{grid-area:1/1/2/11}
+  :where(.cs) .duo dl{--cols:9;grid-area:2/1/3/10}
+  :where(.cs) .duo .phone{grid-area:1/10/3/13;align-self:end}
+  /* The ending: a phone over each edge */
+  :where(.cs) .trio .browser{grid-area:1/2/2/12;margin-bottom:64px}
+  :where(.cs) .trio .phone{align-self:end}
+  :where(.cs) .trio .phone:nth-child(2){grid-area:1/1/2/4}
+  :where(.cs) .trio .phone:nth-child(3){grid-area:1/10/2/13}
+  :where(.cs) .duo dl>div{grid-column:span 3}
+  :where(.cs) .notes.g li{grid-column:span 4}
+  :where(.cs) .states li{grid-column:span 6}
+  :where(.cs) .states>h3{grid-column:span 6}
+  :where(.cs) .run{grid-template-columns:64px 1fr 192px}
   :where(.cs) .tiles{grid-column:auto;grid-row:auto}
-  :where(.cs) .rule{grid-template-columns:1fr 64px 1fr;gap:20px;align-items:center}
-  :where(.cs) .rule .arrow{width:64px;transform:none;margin:0}
-  :where(.cs) .rows li{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
-  :where(.cs) .rows.arrows li{grid-template-columns:minmax(0,1fr) 44px minmax(0,1.5fr);gap:20px}
-  :where(.cs) .rows.arrows .arrow{display:block;width:44px}
-  :where(.cs) .pair{grid-template-columns:1fr 64px 1fr;gap:24px}
-  :where(.cs) .pair>.arrow{transform:none;margin:0;align-self:center}
-  :where(.cs) .type{grid-template-columns:1fr 1fr}
-  :where(.cs) .aa{grid-column:1/-1}
-  :where(.cs) .log li{grid-template-columns:1fr 1fr}
-  :where(.cs) .log .what{grid-column:1/-1}
-  :where(.cs) .contrast li{grid-template-columns:1fr 44px 136px 72px}
+  :where(.cs) .contrast li{grid-template-columns:1fr 48px 144px 80px}
   :where(.cs) .contrast .track,:where(.cs) .contrast b{grid-row:auto}
   :where(.cs) .contrast span:not(.track),:where(.cs) .contrast small{align-self:center}
 }
-/* Tablet: phone screenshot next to its notes, headings next to their cards, all twelve states in view */
-@media (min-width:640px) and (max-width:899px){
-  :where(.cs) .chain{max-width:none}
-  :where(.cs) .chain li{display:grid;grid-template-columns:1fr minmax(0,430px);gap:24px;align-items:start}
-  :where(.cs) .chain li+li::before{left:calc(100% - 414px)}
-  :where(.cs) .states{display:grid;grid-template-columns:repeat(3,1fr);gap:24px 20px;overflow:visible;margin:0;padding:0}
-  :where(.cs) .step{grid-template-columns:minmax(0,390px) 1fr;gap:24px 40px}
-  :where(.cs) .stephead{grid-column:1/-1}
-  :where(.cs) .notes:not(.across){align-self:start}
-}
-
 /* ---------- From 900px: claim on the left, proof on the right ---------- */
 @media (min-width:900px){
-  .cs{--claim:264px;--gutter:40px}
-  :where(.cs) #main,:where(.cs) .top{width:min(1160px,100% - 64px)}
-  :where(.cs) .toc .wrap{width:min(1184px,100% - 40px)}
-  :where(.cs) .sec,:where(.cs) .wide .claim,:where(.cs) .split,:where(.cs) .step{grid-template-columns:var(--claim) minmax(0,1fr);gap:40px var(--gutter)}
-  :where(.cs) .sec{padding-block:var(--stick) 112px}
-  :where(.cs) .sec.wide{grid-template-columns:minmax(0,1fr)}
-  :where(.cs) .sec>.claim{align-self:start}
+  :where(.cs) .sec,:where(.cs) .step{grid-template-columns:repeat(12,minmax(0,1fr))}
+  :where(.cs) .claim{grid-column:1/span 4;align-self:start}
+  :where(.cs) .proof{--cols:8;grid-column:5/-1}
+  :where(.cs) .after{grid-column:1/-1}
   /* The heading stays in view while its proof scrolls past */
-  :where(.cs) .sec:not(.wide)>.claim{position:sticky;top:calc(52px + var(--stick))}
-  :where(.cs) .wide .claim{align-items:end}
-  :where(.cs) .wide .lead{max-width:44em}
+  :where(.cs) .sec:not(.wide)>.claim,:where(.cs) .step:not(.whole)>.steptext{position:sticky;top:calc(52px + var(--stick));align-self:start}
+  :where(.cs) .wide>.claim{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:end}
+  :where(.cs) .wide>.claim>*{grid-column:1/span 8}
+  :where(.cs) .wide>.claim>.lead{grid-column:9/-1;margin:0}
+  :where(.cs) .wide>.proof{--cols:12;grid-column:1/-1}
+  :where(.cs) .s4{grid-column:span 4}
+  :where(.cs) .s3{grid-column:span 3}
+  :where(.cs) .s5{grid-column:span 5}
+  :where(.cs) .s6{grid-column:span 6}
+  :where(.cs) .s8{grid-column:span 8}
+  :where(.cs) .outcome>.s4{grid-column:span 4}
+  :where(.cs) .after .outcome>div{grid-column:span 6}
 
-  :where(.cs) .desk{display:block}
+  :where(.cs) .desk{display:grid}
   :where(.cs) .mob{display:none}
-  :where(.cs) .step{grid-template-areas:"head shot" "notes shot";grid-template-rows:auto 1fr;gap:28px var(--gutter)}
-  :where(.cs) .stephead{grid-area:head}
-  :where(.cs) .shot{grid-area:shot}
-  :where(.cs) .notes{align-content:start}
-  :where(.cs) .step>.notes{grid-area:notes;padding-left:36px}
-  :where(.cs) .step>.notes li{padding-left:0}
-  :where(.cs) .step>.notes li::before{left:-36px}
+
+  :where(.cs) .cover{padding-top:var(--stick)}
+  :where(.cs) .cover .intro{align-items:end}
+  :where(.cs) .duo{row-gap:48px}
+  /* The phone hangs a little lower, so it only covers the arrows at the edge of the board */
+  :where(.cs) .duo .phone{margin-bottom:-48px}
+  :where(.cs) .duo .screen img{aspect-ratio:2400/1330}
+  :where(.cs) .change>div:not(.bars){grid-column:span 4}
+  .cs .change>div:has(.mid){grid-column:span 5}
+  .cs .change>div:has(.mid)+div{grid-column:span 3}
+
+  /* The arrow starts at the highlighted line and ends at the card, one column further */
+  :where(.cs) .link{container-type:inline-size;margin-top:32px;--cols:12}
+  :where(.cs) .link .from{grid-column:1/span 6}
+  :where(.cs) .link .to{grid-column:8/-1}
+  :where(.cs) .link>.arrow{display:none}
+  :where(.cs) .pline .arrow{position:absolute;left:calc(100% + 24px);top:calc(50% - 1.5px);width:calc((100cqw - 264px)/12 + 48px)}
+
+
+  :where(.cs) .step>figure{grid-column:5/-1}
+  :where(.cs) .steptext{grid-column:1/span 4}
   :where(.cs) .notes .laptop{display:block}
-  /* The main screen of the tool gets the full width */
-  :where(.cs) .step.main{grid-template-areas:"head notes" "shot shot";grid-template-rows:auto}
-  :where(.cs) .step.main>.notes{grid-template-columns:repeat(3,1fr);gap:16px 24px;padding-left:0}
-  :where(.cs) .step.main>.notes li{padding-left:36px}
-  :where(.cs) .step.main>.notes li::before{left:0}
+  /* The main screen of the tool takes the full width, its notes sit in a row above it */
+  :where(.cs) .step.whole>*{grid-column:1/-1}
+  :where(.cs) .step.whole .steptext{grid-template-columns:repeat(12,minmax(0,1fr));align-items:end}
+  :where(.cs) .step.whole .stephead{grid-column:1/span 12}
+  :where(.cs) .step.whole .notes{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+  :where(.cs) .step.whole .notes li{padding-bottom:0}
 
-  /* Cover: the green line runs from the resume line, around the page, down to the card */
-  :where(.cs) .link{grid-template-columns:minmax(0,1fr) 72px;align-content:start}
-  :where(.cs) .link .from{grid-area:1/1}
-  :where(.cs) .link .to{grid-area:2/1/3/3;margin-top:44px;width:min(440px,100%);justify-self:end}
-  :where(.cs) .link .wire{grid-area:1/2;align-self:stretch;width:48px;height:auto;margin:202px 0 -68px;background:none;border:solid var(--g);border-width:2.8px 2.8px 0 0;border-top-right-radius:14px}
-  :where(.cs) .link .wire::before{content:"";position:absolute;left:-5px;top:-6.4px;width:10px;height:10px;border-radius:50%;background:var(--g)}
-  :where(.cs) .link .wire::after{right:-6.9px}
-  :where(.cs) .link figcaption{grid-area:2/1;align-self:end;max-width:min(230px,100% - 400px)}
+  :where(.cs) .turnover{grid-column:5/-1}
+  :where(.cs) .rule>ul{grid-column:1/span 4}
+  :where(.cs) .rule{align-items:center}
+  :where(.cs) .rule>.arrow{grid-column:5;width:auto;height:3px;margin:0 -24px}
+  :where(.cs) .rule>div{grid-column:6/-1}
+  :where(.cs) .chain li:nth-child(odd){grid-column:1/span 5}
+  :where(.cs) .chain li:nth-child(2){grid-column:4/-1}
+  /* The last arrow starts under the answer, on the right */
+  :where(.cs) .chain li:nth-child(3) h3{padding:0 96px 0 0}
+  :where(.cs) .chain li:nth-child(3) .arrow{left:auto;right:48px}
+  :where(.cs) .notes.g li{grid-column:span 3}
+  :where(.cs) .notes.g li:nth-child(2){grid-column:span 2}
+  :where(.cs) .states:not(.big) li,:where(.cs) .states>h3{grid-column:span 4}
 
-  :where(.cs) .chain{max-width:none;grid-template-columns:repeat(3,1fr);gap:52px;align-items:start}
-  :where(.cs) .chain h3{min-height:2.6em;display:flex;align-items:end}
-  :where(.cs) .chain li+li::before{left:-43px;top:112px;transform:none}
+  :where(.cs) .pair>figure:first-child{grid-column:1/span 3}
+  :where(.cs) .pair>figure:last-child{grid-column:5/-1}
+  :where(.cs) .pair>.arrow{grid-column:4;width:auto;height:3px;margin:96px -24px 0}
+  :where(.cs) .pair{align-items:start}
+  :where(.cs) .metrics li{grid-template-columns:repeat(8,minmax(0,1fr));gap:24px}
+  :where(.cs) .metrics strong{grid-column:1/span 3}
+  :where(.cs) .metrics p{grid-column:4/-1}
+  :where(.cs) .next{--cols:8;row-gap:0;column-gap:24px}
+}
 
-  :where(.cs) .states{display:grid;grid-template-columns:1fr 1fr;gap:28px 20px;overflow:visible;margin:0;padding:0}
-  :where(.cs) #states{grid-template-columns:1fr 1fr;gap:28px var(--gutter)}
-  :where(.cs) #states :is(.claim,.proof,.recover){display:contents}
-  :where(.cs) #states .claim>div:first-child{grid-area:1/1}
-  :where(.cs) #states .lead{grid-area:2/1;margin-top:-16px}
-  :where(.cs) #states .proof>.states{grid-area:3/1/6/2}
-  /* Both groups share the same three rows, so the pictures line up across the page */
-  :where(.cs) #states .states{grid-template-rows:subgrid}
-  :where(.cs) #states .big{grid-area:1/2;align-self:end;margin:0;font-size:var(--t-h2);line-height:1.13;letter-spacing:-.03em}
-  :where(.cs) #states .recover .states{grid-area:3/2/6/3}
-
-  :where(.cs) .race li{grid-template-columns:150px 1fr;gap:14px 24px;align-items:center}
-  :where(.cs) .logline{display:block;grid-column:1/-1}
-  .cs code{display:none}
-  :where(.cs) .race p{line-height:1.3}
-  :where(.cs) .phones{max-width:600px;gap:32px}
+/* A narrow laptop: the card is shorter, so it moves down to stay next to the arrow */
+@media (min-width:900px) and (max-width:1279px){
+  :where(.cs) .link .to{padding-top:64px}
 }
 
 /* ---------- From 1200px: the menu becomes a rail on the left ---------- */
 @media (min-width:1200px){
-  .cs{--claim:320px;--gutter:48px;display:grid;grid-template-columns:148px minmax(0,1fr);column-gap:48px;padding-inline:max(36px,50% - 690px)}
-  :where(.cs) .side{display:block;border-right:1px solid var(--line)}
+  .cs{display:grid;grid-template-columns:128px minmax(0,1200px);justify-content:center;column-gap:32px;padding-inline:24px}
+  :where(.cs) .side{display:block}
   :where(.cs) .rail{display:block;position:sticky;top:0;padding-top:var(--stick)}
   :where(.cs) #main{width:auto;margin:0}
-  :where(.cs) .top{width:auto;margin:0;padding:0;display:grid;gap:18px;justify-items:start}
-  :where(.cs) .live{font-size:15px}
-  :where(.cs) .toc{position:static;background:none;border:0;margin-top:36px}
+  :where(.cs) .top{width:auto;margin:0;padding:0;display:grid;gap:16px;justify-items:start}
+  :where(.cs) .toc{position:static;background:none;border:0;margin-top:32px}
   :where(.cs) .toc .wrap{width:auto;margin:0;padding:0;display:grid;gap:0;overflow:visible}
-  :where(.cs) .toc a{min-height:40px;padding:0 0 0 14px;border-radius:0;border-left:3px solid var(--line)}
+  :where(.cs) .toc a{min-height:40px;padding:0 0 0 16px;border-radius:0;box-shadow:inset 2px 0 0 var(--line)}
   :where(.cs) .toc a::before{content:none}
-  :where(.cs) .toc a[aria-current]{background:none;color:var(--ink);font-weight:600;border-color:var(--g)}
-  .cs .toc a:focus-visible::after,.cs .toc a[aria-current]:focus-visible::after{inset:3px 8px 3px 3px;border-color:var(--ink);border-radius:4px}
-  :where(.cs) .sec{scroll-margin-top:0}
-  :where(.cs) .sec:not(.wide)>.claim{top:var(--stick)}
-  :where(.cs) .type{grid-template-columns:auto 1fr 1fr}
-  :where(.cs) .aa{grid-column:auto;align-self:center}
+  :where(.cs) .toc a[aria-current]{background:none;color:var(--ink);font-weight:600;box-shadow:inset 3px 0 0 var(--g)}
+  .cs .toc a:focus-visible::after,.cs .toc a[aria-current]:focus-visible::after{inset:3px 8px 3px 6px;border-color:var(--ink);border-radius:4px}
+  :where(.cs) :is(.sec,.cover){scroll-margin-top:0}
+  :where(.cs) .sec:not(.wide)>.claim,:where(.cs) .step:not(.whole)>.steptext{top:var(--stick)}
 }
 
-/* ---------- Phone ---------- */
-@media (max-width:640px){
-  .cs{--t-display:42px;--t-h2:27px;--t-h3:18px;--n:38px;--n-big:52px;--block:40px}
+/* ---------- Phone and small tablet ---------- */
+@media (max-width:899px){
+  :where(.cs) .arrow.turn{width:3px;justify-self:start}
+  :where(.cs) .arrow.turn::before{left:-3px;top:0}
+  :where(.cs) .arrow.turn::after{right:-5px;top:auto;bottom:2px;transform:rotate(135deg)}
+  /* The arrow starts at the highlighted line, runs down the empty edge of the page and ends at the card.
+     Its start is the height of everything above that line. */
+  :where(.cs) .link{row-gap:0}
+  :where(.cs) .link .to{display:contents}
+  :where(.cs) .link .to>*{grid-column:1/-1}
+  :where(.cs) .link .from{grid-row:1}
+  :where(.cs) .link .to .plabel{grid-row:2;margin:32px 0 16px;padding-left:32px}
+  :where(.cs) .link>.arrow{grid-row:1/3;z-index:1;margin:calc(81px + var(--t-cap)*8.15 + var(--t-lead)*1.3) 0 0 11px}
+  :where(.cs) .pline .arrow{display:none}
+}
+@media (min-width:640px) and (max-width:899px){
+  :where(.cs) .pair>figure:first-child{grid-column:1/span 5}
+  :where(.cs) .pair>figure:last-child{grid-column:7/-1}
+  :where(.cs) .pair>.arrow.turn{grid-column:6;width:auto;height:3px;margin:0 -24px;justify-self:stretch}
+  :where(.cs) .pair>.arrow.turn::before{left:0;top:-3px}
+  :where(.cs) .pair>.arrow.turn::after{right:2px;top:-5px;bottom:auto;transform:rotate(45deg)}
+
+  :where(.cs) .step{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  :where(.cs) .chain li:nth-child(odd){grid-column:1/span 8}
+  :where(.cs) .chain li:nth-child(2){grid-column:5/-1}
+  /* Phone-sized pictures keep a natural size instead of filling the whole row */
+  :where(.cs) .link :is(.from,.to>.frame),:where(.cs) .mob>*{grid-column:1/span 8}
+  :where(.cs) .mob{grid-template-columns:repeat(12,minmax(0,1fr))}
+  :where(.cs) .step .mob>*{grid-column:1/-1}
+}
+@media (max-width:639px){
+  .cs{--t-display:42px;--t-h2:30px;--t-h3:21px;--t-lead:18px;--t-body:16px;--t-cap:14px;--n:52px;--n-big:72px;--gap:80px;--row:32px}
   :where(.cs) #main,:where(.cs) .top{width:calc(100% - 32px)}
   :where(.cs) .toc .wrap{width:100%;padding-inline:8px}
-  :where(.cs) .sec{padding-block:28px 64px}
-  :where(.cs) .states{margin-inline:-16px;padding-inline:16px;scroll-padding-inline:16px}
-  :where(.cs) .funnel{grid-template-columns:1fr 1.25fr .9fr;gap:16px;margin-top:-16px}
-  :where(.cs) .funnel p{font-size:var(--t-cap);line-height:1.45}
-  :where(.cs) .runs{padding:18px 16px}
+  :where(.cs) .sec{gap:32px}
+  :where(.cs) .cover{padding-top:24px;gap:48px}
+  :where(.cs) .dot{width:24px;height:24px}
+  :where(.cs) .dot,:where(.cs) .notes li::before{font-size:14px}
   :where(.cs) .tiles{gap:4px}
-  :where(.cs) .tiles i{height:30px;border-radius:6px}
-  :where(.cs) .outcome>div{padding:16px}
-  :where(.cs) #why .dot{width:19px;height:19px;font-size:11px}
-  :where(.cs) .phones{gap:14px}
-  :where(.cs) .phone{border-width:6px;border-radius:24px}
+  :where(.cs) .tiles i{height:32px}
+  :where(.cs) .panel{height:auto}
+  :where(.cs) .notes li{padding-block:12px}
+  :where(.cs) .notes li::before{top:12px;width:24px;height:24px}
+  :where(.cs) .scores .card{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;align-items:center}
+  :where(.cs) .scores{gap:16px}
+  :where(.cs) .scores p{margin:0}
+  /* The laptop runs off the edge on purpose, so its text stays readable. The phone sits over it. */
+  :where(.cs) .duo .browser{width:560px;max-width:none}
+  :where(.cs) .duo{row-gap:0;align-items:start}
+  :where(.cs) .duo .phone{grid-column:6/-1;margin-top:-32px;border-radius:32px}
+  :where(.cs) .duo dl{--cols:1;grid-column:1/span 5;grid-row:2;margin-top:32px;gap:16px}
+  :where(.cs) .duo .phone{grid-row:2}
+  :where(.cs) .trio{row-gap:0}
+  :where(.cs) .trio .browser{width:560px;margin-inline:calc((100% - 560px)/2)}
+  :where(.cs) .trio .phone{grid-column:span 6;margin-top:-32px;border-radius:28px}
+  :where(.cs) :is(.duo,.trio) .phone img{border-radius:20px}
 }
 
 /* ---------- Behind the page ---------- */

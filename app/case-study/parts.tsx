@@ -3,6 +3,10 @@ import type { CSSProperties, ReactNode } from "react";
 /*
   Pieces that repeat on the case study page (/case-study).
   Their look is in case-study.css. All the text is in page.tsx.
+
+  Layout words used in class names:
+    g      a row on the page grid (12 columns, or 8 inside the right side of a section)
+    s4     this block is 4 columns wide on a laptop (s3, s5, s6 … work the same way)
 */
 
 // Puts values into the CSS as variables. Example: cssVars({ x: "93%" }) → style="--x:93%"
@@ -13,51 +17,41 @@ export function cssVars(values: Record<string, string>): CSSProperties {
 type SectionProps = {
   id: string;
   chapter: string; // which menu link is marked while you read it (SectionMenu.tsx)
-  opens?: boolean; // true = first section of its chapter: dark line on top
-  wide?: boolean; // true = heading on top, evidence over the full width
+  wide?: boolean; // true = heading on top, content over the full width
+  mixed?: boolean; // true = regular heading with the key words in bold (<b>), instead of the green highlight
   label?: string;
   title: ReactNode;
   lead?: ReactNode;
+  after?: ReactNode; // content that breaks out of the right side and takes the full width
   children: ReactNode;
 };
 
 /*
-  The one layout every section uses.
-  Left: the section name, heading and short intro (the claim). Right: the screenshots, numbers and text (the proof).
+  Left: the section name, heading and one clear sentence (the claim). Right: the proof.
   On a laptop the left side stays in view while the proof scrolls past it.
 */
-export function Section({ id, chapter, opens, wide, label, title, lead, children }: SectionProps) {
-  const className = ["sec", opens && "opens", wide && "wide"].filter(Boolean).join(" ");
+export function Section({ id, chapter, wide, mixed, label, title, lead, after, children }: SectionProps) {
   return (
-    <section id={id} data-ch={chapter} className={className}>
+    <section id={id} data-ch={chapter} className={wide ? "sec wide" : "sec"}>
       <header className="claim">
-        <div>
-          {label && <p className="lab">{label}</p>}
-          <h2>{title}</h2>
-        </div>
+        {label && <p className="lab">{label}</p>}
+        <h2 className={mixed ? "mixed" : undefined}>{title}</h2>
         {lead && <div className="lead">{lead}</div>}
       </header>
-      <div className="proof">{children}</div>
+      <div className="proof g">{children}</div>
+      {after && <div className="after g">{after}</div>}
     </section>
   );
 }
 
-// The green arrow between two things. Decoration only, so screen readers skip it.
-export function Arrow({ down = false }: { down?: boolean }) {
-  if (down) {
-    return (
-      <svg className="arrow down" viewBox="0 0 16 48" aria-hidden="true">
-        <circle cx="8" cy="4" r="4" />
-        <path d="M8 4V45M1.5 37L8 45L14.5 37" />
-      </svg>
-    );
-  }
-  return (
-    <svg className="arrow" viewBox="0 0 64 16" aria-hidden="true">
-      <circle cx="4" cy="8" r="4" />
-      <path d="M4 8H61M53 1.5L61 8L53 14.5" />
-    </svg>
-  );
+/*
+  The green arrow. Used only where one thing leads to another.
+  It fills the gap between the two things, so it always touches both.
+  "turn" points right on a laptop and down on a phone, where the two things sit under each other.
+  Screen readers skip it: the text around it says the same.
+*/
+export function Arrow({ to = "right" }: { to?: "right" | "down" | "turn" }) {
+  return <span className={`arrow ${to}`} aria-hidden="true" />;
 }
 
 type PictureProps = {
@@ -83,38 +77,78 @@ export function Picture({ file, width, height, alt, first = false }: PictureProp
   );
 }
 
-// The dark outline around every screenshot.
-export function Frame({ className = "", children }: { className?: string; children: ReactNode }) {
-  return <div className={`frame ${className}`.trim()}>{children}</div>;
-}
-
 // A numbered point on a screenshot. x and y say where, from the top left corner.
 export type DotPlace = { x: string; y: string };
 
-export function Dot({ number, x, y }: DotPlace & { number: number }) {
-  return (
-    <span className="dot" style={cssVars({ x, y })} aria-hidden="true">
-      {number}
+function Dots({ places, from = 1 }: { places: DotPlace[]; from?: number }) {
+  return places.map(({ x, y }, i) => (
+    <span key={i} className="dot" style={cssVars({ x, y })} aria-hidden="true">
+      {from + i}
     </span>
-  );
+  ));
 }
 
-// A big number with its explanation next to it.
-export function Stat({ value, children }: { value: string; children: ReactNode }) {
+type ShotProps = PictureProps & { dots?: DotPlace[]; firstDot?: number; className?: string };
+
+// A part of a screen: soft shadow, hairline edge. The same edge as Browser and Phone.
+export function Shot({ dots = [], firstDot, className = "", ...picture }: ShotProps) {
   return (
-    <li className="stat">
-      <strong>{value}</strong>
-      <div>{children}</div>
-    </li>
+    <div className={`frame ${className}`.trim()}>
+      <Picture {...picture} />
+      <Dots places={dots} from={firstDot} />
+    </div>
   );
 }
 
-// "I decided / Result": the same strip, in the same place, at the end of a decision.
+// A whole laptop screen, with a quiet browser bar on top.
+export function Browser({ dots = [], ...picture }: ShotProps) {
+  return (
+    <div className="frame browser">
+      <div className="bar" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <span>proofline-airesume.vercel.app</span>
+      </div>
+      <div className="screen">
+        <Picture {...picture} />
+        <Dots places={dots} />
+      </div>
+    </div>
+  );
+}
+
+// A whole phone screen.
+export function Phone({ file, alt, first }: { file: string; alt: string; first?: boolean }) {
+  return (
+    <div className="frame phone">
+      <Picture file={file} width={390} height={800} alt={alt} first={first} />
+    </div>
+  );
+}
+
+// The numbered list that belongs to the numbers on a screenshot.
+export type Note = { title: string; text?: string; laptopOnly?: boolean }; // laptopOnly: the phone screenshots don't show it
+
+export function Notes({ items, across = false }: { items: Note[]; across?: boolean }) {
+  return (
+    <ol className={across ? "notes g" : "notes"}>
+      {items.map(({ title, text, laptopOnly }) => (
+        <li key={title} className={laptopOnly ? "laptop" : undefined}>
+          <b>{title}</b>
+          {text && <span>{text}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// "I decided / Result": the same two columns at the end of a decision.
 export function Outcome({ items }: { items: { title: string; text: string }[] }) {
   return (
-    <div className="outcome">
+    <div className="outcome g">
       {items.map(({ title, text }) => (
-        <div key={title}>
+        <div key={title} className="s4">
           <h3>{title}</h3>
           <p>{text}</p>
         </div>
@@ -123,28 +157,34 @@ export function Outcome({ items }: { items: { title: string; text: string }[] })
   );
 }
 
-// One edge-case screenshot with its name. `level` keeps the heading order right for screen readers.
-export function State({
-  level: Heading,
-  title,
-  text,
-  ...picture
-}: PictureProps & { level: "h3" | "h4"; title: string; text: string }) {
+// A closed part for secondary detail. <details> is built into the browser: it works with the keyboard by itself.
+export function More({ title = "More detail", children }: { title?: string; children: ReactNode }) {
   return (
-    <li>
-      <Frame>
-        <Picture {...picture} />
-      </Frame>
+    <details className="more">
+      <summary>{title}</summary>
+      <div className="g">{children}</div>
+    </details>
+  );
+}
+
+// One edge-case screenshot with its name. `level` keeps the heading order right for screen readers.
+// crop: how much of the picture to show, in pixels from the top. The rest is empty background.
+export type StateItem = { file: string; title: string; text: string; alt: string; crop?: number };
+
+export function State({ level: Heading, file, title, text, alt, crop = 316 }: StateItem & { level: "h3" | "h4" }) {
+  return (
+    <li style={cssVars({ crop: String(crop) })}>
+      <Shot file={file} width={390} height={316} alt={alt} />
       <Heading>{title}</Heading>
       <p>{text}</p>
     </li>
   );
 }
 
-// The versions of one idea, from first try to final, joined by a line.
+// The versions of one idea. The green line starts at the first try and its arrow points to the final one.
 export function Versions({ title, items }: { title: string; items: { name: string; title: string; text: string }[] }) {
   return (
-    <div>
+    <div className="s4">
       <h3>{title}</h3>
       <ol className="ladder">
         {items.map((item, i) => (
@@ -163,15 +203,15 @@ type StepProps = {
   number: number;
   title: string;
   question: string;
-  main?: boolean; // true = the main screen of the tool: full width, notes above it
-  screen: PictureProps & { dots: DotPlace[] };
+  screen: ShotProps;
+  wholeScreen?: boolean; // true = a full laptop screen over the whole width, with the notes above it
   phoneScreens: (PictureProps & { dots: DotPlace[] })[];
-  notes: { title: string; text: string; laptopOnly?: boolean }[]; // laptopOnly: the phone screenshots don't show it
+  notes: Note[];
   caption?: string;
 };
 
 /*
-  One step: number, title, Riya's question and the notes on the left, the screenshot on the right.
+  One step: number, title, Riya's question and the notes, next to the screenshot.
   The numbers on the screenshot match the numbers of the notes.
   Narrower than 900px: the phone screenshots replace the laptop one.
 */
@@ -179,8 +219,8 @@ export function Step({
   number,
   title,
   question,
-  main,
   screen,
+  wholeScreen,
   phoneScreens,
   notes,
   caption = "Real app, demo mode, sample data.",
@@ -188,54 +228,30 @@ export function Step({
   // The points count on across the phone screenshots: 1 on the first, 2 on the second
   const firstDot = (screenIndex: number) =>
     1 + phoneScreens.slice(0, screenIndex).reduce((total, phone) => total + phone.dots.length, 0);
-  const { dots, ...picture } = screen;
 
   return (
-    <article className={main ? "step main" : "step"}>
-      <div className="stephead">
-        <span className="stepn" aria-hidden="true">
-          {number}
-        </span>
-        <h3>{title}</h3>
-        <p>
-          <b>Riya’s question here:</b> {question}
-        </p>
+    <article className={wholeScreen ? "step whole" : "step"}>
+      <div className="steptext">
+        <div className="stephead">
+          <span className="stepn" aria-hidden="true">
+            {number}
+          </span>
+          <h3>{title}</h3>
+          <p>
+            <b>Riya’s question here:</b> {question}
+          </p>
+        </div>
+        <Notes items={notes} />
       </div>
-      <figure className="shot">
-        <Frame className="desk">
-          <div className="bar" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <span>proofline-airesume.vercel.app</span>
-          </div>
-          <div className="screen">
-            <Picture {...picture} />
-            {dots.map((dot, i) => (
-              <Dot key={i} number={i + 1} {...dot} />
-            ))}
-          </div>
-        </Frame>
+      <figure>
+        <div className="desk">{wholeScreen ? <Browser {...screen} /> : <Shot {...screen} />}</div>
         <div className="mob">
-          {phoneScreens.map(({ dots: phoneDots, ...phone }, screenIndex) => (
-            <Frame key={phone.file}>
-              <Picture {...phone} />
-              {phoneDots.map((dot, i) => (
-                <Dot key={i} number={firstDot(screenIndex) + i} {...dot} />
-              ))}
-            </Frame>
+          {phoneScreens.map((phone, i) => (
+            <Shot key={phone.file} {...phone} firstDot={firstDot(i)} />
           ))}
         </div>
         <figcaption>{caption}</figcaption>
       </figure>
-      <ol className="notes">
-        {notes.map((note) => (
-          <li key={note.title} className={note.laptopOnly ? "laptop" : undefined}>
-            <b>{note.title}</b>
-            <span>{note.text}</span>
-          </li>
-        ))}
-      </ol>
     </article>
   );
 }
