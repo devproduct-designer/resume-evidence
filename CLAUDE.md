@@ -153,6 +153,17 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - "← Back" (`components/BackButton.tsx`) goes back inside our site, or home when the page was opened directly. Never to another site.
 - Every line must stay true to the code. Change the page (and its date) whenever what is sent, stored or counted changes.
 
+## Case study page (`/case-study`, 29 Dec)
+- A static page: `app/case-study/page.tsx` (all the text), `parts.tsx` (picture, window bar, arrow), `case-study.css`. Images and the cover loop are in `public/case-study`, used as they are. Share image: `opengraph-image.png` in the same folder. No header: the small logo on the cover, "Try it live" and "Try the live tool" go to `/`. No link to it inside the tool.
+- The CSS is scoped to `.cs`, so it never reaches the tool's screens. It doesn't use the app's tokens, and globals.css doesn't know about it.
+- Next.js keeps the last pages in the background with `display: none`. So any rule on `body` must use `body:has(.cs:not([style*="display: none"]))`, or the tool gets the case study's background after a click on the logo.
+- `fig_01` to `fig_30` = Dev's Figma laptop screens (from `docs/design`, older version), shown as one wall under the 12 live states.
+- The text is final: change a word, number or claim only when Dev asks.
+- Headings are one solid colour and one weight (700). One word per heading has the green selection box. Never red in a heading.
+- Red = wrong (0 calls, 9/10, 51 s), gold = needs input, green = right. Only inside visuals.
+- Client components: `SectionMenu.tsx` (thin lines on the left on laptops, icon bar at the bottom on phones that slides sideways; 9 chapters), `ConnectorLines.tsx` (the lines between notes and screenshots, 901px and up), `LoopVideo.tsx` (silent 12 second loop with a pause button; doesn't start by itself with reduced motion).
+- At 900px and below, everything is one column and numbered points replace the lines. No dark mode.
+
 ## Not in v1
 Login, stored resumes, Word export, job-suggestion emails, a proactive "job watcher" agent, an open free-chat box, match scores.
 
