@@ -153,15 +153,21 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - "← Back" (`components/BackButton.tsx`) goes back inside our site, or home when the page was opened directly. Never to another site.
 - Every line must stay true to the code. Change the page (and its date) whenever what is sent, stored or counted changes.
 
-## Case study page (`/case-study`, version B, 29 Dec)
-- Version B is on branch `case-study-b`, version A (the reference design) on `case-study`. Same words, numbers, links and images; only the design differs. Dev picks one.
-- Layout: a claim on the left (section name, heading, intro), its proof on the right. Every section uses the same two edges (`Section` in `parts.tsx`; `--claim` and `--gutter` in the CSS). `wide` = heading on top and the evidence over the full width, for sequences only (the steps, the ask-first chain, the twelve states).
-- Three widths: from 1200px the menu is a rail on the left; 900 to 1199px it is a sticky row on top; below 900px one column with the phone screenshots. From 900px the heading stays in view while its proof scrolls.
+## Case study page (`/case-study`, version D "One idea per screen", 29 Dec)
+- Four versions, one branch each: A `case-study`, B `case-study-b`, C `case-study-c`, D `case-study-d`. Same story, numbers and links; the design differs. Dev picks one.
+- Grid: 12 columns, 1200px at most, 24px gutters. Every block starts and ends on a column line (`.g`, `--cols`). Spacing only 4, 8, 12, 16, 24, 32, 48, 64, 96, 128 (section gap 128, phone 80).
+- Layout, like a product launch page: each section opens with a large centred heading and one big picture, and the supporting text sits below in 2 or 3 even columns (`Section` in `parts.tsx`). `band` = a pale green section (#E6F5EC) that runs to both edges of the window. Centred text sits in the middle of the grid.
+- Three widths: from 1200px the menu is a rail on the left; 900 to 1199px it is a sticky row on top; below 900px one column with the phone screenshots.
 - A static page: `app/case-study/page.tsx` (all the text), `parts.tsx` (section, arrow, frame, step, and other parts that repeat), `case-study.css`. Images in `public/case-study`, used as they are. Share image: `opengraph-image.png` in the same folder. The logo and "Try the live tool" go to `/`. No link to it inside the tool.
 - The CSS is scoped to `.cs` (`:where(.cs) …`), so it never reaches the tool's screens. It doesn't use the app's tokens, and globals.css doesn't know about it.
 - Next.js keeps the last pages in the background with `display: none`. So any rule on `body` must use `body:has(.cs:not([style*="display: none"]))`, or the tool gets the case study's background after a click on the logo.
 - The text is final: change a word, number or claim only when Dev asks.
-- Type sizes, laptop / phone: cover 52/42, section heading 30/27, subheading 19/18, body 16/16, caption 14/14, numbers 44/38 and 72/52. One h1 on the page, one h2 per section, no skipped levels. The green highlighter once per section. A dark line opens a chapter, a light line opens a section.
+- Type sizes, laptop / phone: cover 72/42, section heading 40/30, subheading 24/21, lead 20/18, body 18/16, captions and labels 15/14, numbers 112/72 and 72/52. Nothing below 14px. At most 68 characters per line. One h1, one h2 per section, no skipped levels.
+- One highlighter per section heading. Four headings use mixed weight instead (`mixed`): never both in one heading. Green text is #166534 (the paper texture makes #15803D 4.45:1).
+- One frame style: a hairline and soft layered shadows (`--soft`, `--lift`). Big browser frames at the cover, step 2, decision 1 and the ending. A phone overlaps the laptop at the cover and the ending, over nothing important.
+- One arrow style (`Arrow`), only where one thing leads to another. It touches both things and never crosses text.
+- Second-level details sit in closed native `<details>` (`More`). Four edge cases are large, the other 8 are in "+8 more states".
+- Never show another product's name in text, alt text or images.
 - Section menu (`SectionMenu.tsx`, sticky, the only client component): `aria-current` marks the chapter you are reading. The chapter comes from `data-ch` on each section. The links are Next.js `Link`s, not plain `<a>`, so the browser's Back button works from the tool. The scroll listener is removed when the page is hidden or left.
 - Notes on a screenshot are numbered points at every width, never on top of text. The number in the list matches the number on the picture.
 - Drawn pictures must stay true to the numbers: 19 × 7 = 133 tiles, the 13 s bar is 25.5% of the 51 s bar, the contrast bars are contrast ÷ 16.1 with a line at 4.5.
