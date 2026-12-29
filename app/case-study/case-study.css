@@ -2041,6 +2041,12 @@
   justify-content: center;
 }
 
+/* laptops: keep the menu lines close together */
+@media (min-width: 901px) {
+  .cs .dock a { height: auto; border: 0; }
+  .cs .dock a[aria-current] { font-weight: 500; }
+}
+
 /* ---------- The page around the case study ---------- */
 /* Next.js keeps the last pages in the background with display: none. So every rule on body checks
    that the case study is really the page on screen, or the tool would get these styles too. */
