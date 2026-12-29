@@ -1083,9 +1083,7 @@
     top: 5px;
   }
   .cs .lk {
-    flex-direction: column;
     align-items: center;
-    gap: 10px;
   }
   .cs .stat {
     padding: 18px 20px;
@@ -1426,58 +1424,42 @@
 .cs .dock {
   position: fixed;
   z-index: 40;
-  background: #f5f5f2;
-  padding: 7px;
-  border-radius: 999px;
-  box-shadow:
-    0 0 0 1px rgba(35, 38, 36, 0.05),
-    0 18px 36px -14px rgba(35, 38, 36, 0.32),
-    inset 0 1px 0 #fff;
-  left: 50%;
-  bottom: 20px;
-  transform: translateX(-50%);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.cs .dock a {
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--cap);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.cs .dock a::before {
+  content: "";
+  height: 2px;
+  flex: none;
+  border-radius: 2px;
+  background: #a9ada9;
+  transition: width 0.2s;
+}
+.cs .dock a[aria-current] {
+  color: var(--gt);
+}
+.cs .dock a[aria-current]::before {
+  background: var(--g);
+}
+.cs .dock span {
+  opacity: 0;
+  transition: opacity 0.2s;
 }
 .cs .dock nav {
   display: flex;
-  gap: 2px;
+  flex-direction: column;
   margin: 0;
-  padding: 4px;
-  border-radius: 999px;
-  background: linear-gradient(#e4e5e3, #eeefec);
-  box-shadow:
-    inset 0 2px 5px rgba(35, 38, 36, 0.1),
-    inset 0 -1px 0 #fff;
   overflow: visible;
-}
-.cs .dock a {
-  height: auto;
-  line-height: 1.2;
-  border: 0;
-  display: grid;
-  justify-items: center;
-  gap: 3px;
-  padding: 8px 14px 7px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 500;
-  color: #3c403e;
-}
-.cs .dock svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.cs .dock a[aria-current] {
-  color: #fff;
-  font-weight: 500;
-  background: linear-gradient(#34373a, #17191b);
-  box-shadow:
-    0 6px 12px -5px rgba(20, 22, 24, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .cs section.last {
   padding-bottom: 120px;
@@ -1498,9 +1480,6 @@
     box-shadow: none;
     gap: 0;
     padding: 0;
-  }
-  .cs .dock svg {
-    display: none;
   }
   .cs .dock a {
     display: flex;
@@ -1609,27 +1588,6 @@
   }
   .cs .pill {
     box-shadow: none;
-  }
-  .cs .dock {
-    bottom: 12px;
-    width: auto;
-    max-width: calc(100% - 24px);
-  }
-  .cs .dock a span {
-    display: none;
-  }
-  .cs .dock a[aria-current] span {
-    display: inline;
-  }
-  .cs .dock a[aria-current] {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding-inline: 14px;
-  }
-  .cs .dock svg {
-    width: 22px;
-    height: 22px;
   }
   .cs .nb {
     height: auto !important;
@@ -1814,19 +1772,6 @@
 .cs .lk a {
   text-decoration-line: underline;
 }
-@media (max-width: 900px) {
-  .cs .dock a {
-    padding: 11px 10px;
-  }
-}
-@media (max-width: 380px) {
-  .cs .dock a[aria-current] span {
-    display: none;
-  }
-  .cs .dock a[aria-current] {
-    padding-inline: 12px;
-  }
-}
 
 .cs .hero {
   padding-top: 72px;
@@ -1907,10 +1852,6 @@
     font-size: 14px;
     padding-left: 12px;
   }
-  .cs .ctas {
-    flex-direction: column-reverse;
-    gap: 12px;
-  }
   .cs .ctas a {
     width: 100%;
   }
@@ -1922,47 +1863,6 @@
   }
   .cs .wall img {
     border-radius: 6px;
-  }
-  .cs .dock {
-    box-sizing: border-box;
-  }
-  .cs .dock nav {
-    overflow-x: auto;
-    scroll-behavior: smooth;
-    scrollbar-width: none;
-    border-radius: 999px;
-  }
-  .cs .dock nav::-webkit-scrollbar {
-    display: none;
-  }
-  .cs .dock a {
-    flex: none;
-  }
-  .cs .dock::before,
-  .cs .dock::after {
-    content: "";
-    position: absolute;
-    top: 7px;
-    bottom: 7px;
-    width: 28px;
-    z-index: 1;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .cs .dock[data-more*="l"]::before,
-  .cs .dock[data-more*="r"]::after {
-    opacity: 1;
-  }
-  .cs .dock::before {
-    left: 7px;
-    border-radius: 999px 0 0 999px;
-    background: linear-gradient(90deg, #eaebe8, rgba(234, 235, 232, 0));
-  }
-  .cs .dock::after {
-    right: 7px;
-    border-radius: 0 999px 999px 0;
-    background: linear-gradient(270deg, #eaebe8, rgba(234, 235, 232, 0));
   }
 }
 
@@ -1976,9 +1876,6 @@
 @media (max-width: 900px) {
   .cs .loop {
     background-image: url(/case-study/loop-phone.jpg);
-  }
-  .cs .loop video {
-    aspect-ratio: 4/5;
   }
 }
 @media (min-width: 901px) {
@@ -1996,6 +1893,159 @@
     letter-spacing: -0.01em;
   }
 }
+.cs .dt {
+  display: none;
+}
+@media (max-width: 900px) {
+  .cs .dock {
+    left: 0;
+  }
+  .cs .dock nav {
+    gap: 0;
+    padding: 6px 0 6px 3px;
+    pointer-events: none;
+    border-radius: 0 18px 18px 0;
+    transition:
+      background 0.2s,
+      box-shadow 0.2s;
+  }
+  .cs .dock a {
+    height: 16px;
+    border: 0;
+    gap: 12px;
+  }
+  .cs .dock a::before {
+    width: 6px;
+  }
+  .cs .dock a[aria-current]::before {
+    width: 10px;
+  }
+  .cs .dock a span {
+    width: 0;
+    overflow: hidden;
+  }
+  .cs .dt {
+    display: block;
+    position: absolute;
+    left: 0;
+    top: -16px;
+    bottom: -16px;
+    width: 36px;
+    z-index: 2;
+    border: 0;
+    padding: 0;
+    background: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .cs .dock[data-open="true"] nav {
+    pointer-events: auto;
+    background: #fff;
+    padding: 10px 22px 10px 14px;
+    box-shadow:
+      0 0 0 1px rgba(35, 38, 36, 0.07),
+      0 24px 48px -12px rgba(35, 38, 36, 0.35);
+  }
+  .cs .dock[data-open="true"] a {
+    height: 44px;
+    font-size: 16px;
+  }
+  .cs .dock[data-open="true"] a::before {
+    width: 14px;
+  }
+  .cs .dock[data-open="true"] a[aria-current]::before {
+    width: 22px;
+  }
+  .cs .dock[data-open="true"] a span {
+    opacity: 1;
+    width: auto;
+    overflow: visible;
+  }
+  .cs .dock[data-open="true"] .dt {
+    display: none;
+  }
+  .cs .dock:not([data-open="true"]):has(a:focus-visible) nav {
+    background: #fff;
+  }
+  .cs .dock:not([data-open="true"]) a:focus-visible span {
+    opacity: 1;
+    width: auto;
+    overflow: visible;
+  }
+  .cs main {
+    padding-bottom: 24px;
+  }
+  .cs section.last {
+    padding-bottom: 40px;
+  }
+  .cs .loop video {
+    aspect-ratio: 1080/818;
+  }
+  .cs .phone {
+    margin-inline: auto;
+  }
+  .cs .pp {
+    width: 34px;
+    height: 34px;
+    right: 8px;
+    bottom: 8px;
+  }
+  .cs .pp::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+  .cs .pp svg {
+    width: 15px;
+  }
+  .cs .ctas {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    gap: 10px;
+  }
+  .cs .ctas a:is(.btn, .btn2) {
+    width: 166px;
+    flex: 0 1 166px;
+    min-height: 46px;
+    padding: 0 8px;
+    font-size: 15px;
+    border-radius: 12px;
+    white-space: nowrap;
+  }
+  .cs .lk {
+    flex-direction: row;
+    justify-content: center;
+    gap: 18px;
+    font-size: 14px;
+    margin-top: 20px;
+  }
+}
+@media (max-width: 350px) {
+  .cs .lk {
+    gap: 12px;
+    font-size: 12.5px;
+    letter-spacing: -0.02em;
+  }
+  .cs .ctas a:is(.btn, .btn2) {
+    font-size: 14px;
+  }
+}
+@media (min-width: 901px) and (max-width: 1023px) {
+  .cs .viz {
+    zoom: 0.69;
+  }
+}
+.cs .ctas a:is(.btn, .btn2) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* laptops: keep the menu lines close together */
+@media (min-width: 901px) {
+  .cs .dock a { height: auto; border: 0; }
+  .cs .dock a[aria-current] { font-weight: 500; }
+}
 
 /* ---------- The page around the case study ---------- */
 /* Next.js keeps the last pages in the background with display: none. So every rule on body checks
@@ -2008,10 +2058,4 @@ body:has(.cs:not([style*="display: none"])) {
 html body:has(.cs:not([style*="display: none"])) {
   height: auto;
   overflow: visible;
-}
-/* Phones: room for the bottom menu under the app footer */
-@media (max-width: 900px) {
-  body:has(.cs:not([style*="display: none"])) > footer {
-    padding-bottom: 104px;
-  }
 }
