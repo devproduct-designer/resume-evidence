@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 /*
-  The silent loop on the cover. Laptops get the wide one (loop.mp4, 20 seconds). At 900px and below the
-  text in it would be too small, so phones get a tall one with big text (loop-phone.mp4, 12 seconds).
+  The silent 20 second loop on the cover. Laptops get the wide one (loop.mp4). At 900px and below the text
+  in it would be too small, so phones get the same video with a camera that moves in on the part that matters
+  (loop-phone.mp4).
   The still picture behind it (loop.jpg, loop-phone.jpg) is in case-study.css.
   It has a pause button, and it doesn't start by itself when the person asked for reduced motion.
 */

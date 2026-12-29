@@ -5,48 +5,28 @@ import { useEffect, useRef, useState } from "react";
 
 // Each link jumps to the first section of its chapter.
 // The chapter is also written on every section, as data-ch="…" (page.tsx).
-// icon = the drawing used on phones, where only the current name is shown.
 const CHAPTERS = [
-  {
-    chapter: "ov",
-    href: "#hero",
-    label: "Overview",
-    icon: "M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19zM12 16v4",
-  },
-  {
-    chapter: "pb",
-    href: "#problem",
-    label: "Problem",
-    icon: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.5v4M12 15.6v.1",
-  },
-  {
-    chapter: "so",
-    href: "#how",
-    label: "Solution",
-    icon: "M9 18h6M10 21h4M8.5 15c-1.6-1-2.5-2.700-2.500-4.500a6 6 0 0 1 12 0c0 1.800-.9 3.500-2.500 4.500z",
-  },
-  { chapter: "de", href: "#d1", label: "Decisions", icon: "M6 4v16M6 6h10l-2.500 3L16 12H6" },
-  { chapter: "ds", href: "#craft", label: "Design system", icon: "M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h6v6h-6z" },
-  { chapter: "st", href: "#edge", label: "AI states", icon: "M4 6h16v12H4zM4 10h16M8 14h4" },
-  { chapter: "it", href: "#process", label: "Iterations", icon: "M19 12a7 7 0 1 1-2-4.900M19 4v4h-4" },
-  {
-    chapter: "ai",
-    href: "#ai",
-    label: "Working with AI",
-    icon: "M12 4l1.800 5.200L19 11l-5.200 1.800L12 18l-1.800-5.200L5 11l5.200-1.800z",
-  },
-  { chapter: "re", href: "#results", label: "Results", icon: "M5 20V11M12 20V5M19 20v-6" },
+  { chapter: "ov", href: "#hero", label: "Overview" },
+  { chapter: "pb", href: "#problem", label: "Problem" },
+  { chapter: "so", href: "#how", label: "Solution" },
+  { chapter: "de", href: "#d1", label: "Decisions" },
+  { chapter: "ds", href: "#craft", label: "Design system" },
+  { chapter: "st", href: "#edge", label: "AI states" },
+  { chapter: "it", href: "#process", label: "Iterations" },
+  { chapter: "ai", href: "#ai", label: "Working with AI" },
+  { chapter: "re", href: "#results", label: "Results" },
 ];
 
 /*
-  Laptops: thin lines on the left edge, one per chapter. Hover or keyboard focus shows all the names.
-  Phones: a small bar with icons at the bottom. It slides sideways, and a soft fade shows that there is more.
-  It marks the chapter you are reading (aria-current), so it has to listen to scrolling in the browser.
+  Thin lines on the left edge, one per chapter. The green one is the chapter you are reading (aria-current).
+  Laptops: hover or keyboard focus shows the names.
+  Phones: there is no hover, so a tap on the lines opens the names. It closes after a choice, a tap outside,
+  Escape, or when you scroll on.
 */
 export function SectionMenu() {
-  const menu = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(CHAPTERS[0].chapter);
-  const [more, setMore] = useState(""); // "l" and "r": on which side there is more to slide to
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     const sections = [...(menu.current?.closest(".cs")?.querySelectorAll<HTMLElement>("section[data-ch]") ?? [])];
@@ -63,36 +43,47 @@ export function SectionMenu() {
     return () => window.removeEventListener("scroll", update);
   }, []);
 
-  // Phones: keep the current link in the middle of the bar
   useEffect(() => {
-    const row = menu.current;
-    const link = row?.querySelector<HTMLElement>("[aria-current]");
-    if (row && link) row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
-  }, [current]);
-
-  // Phones: where to show the fade
-  useEffect(() => {
-    const row = menu.current;
-    if (!row) return;
-    const check = () =>
-      setMore((row.scrollLeft > 4 ? "l" : "") + (row.scrollLeft + row.clientWidth < row.scrollWidth - 4 ? "r" : ""));
-    const observer = new ResizeObserver(check);
-    observer.observe(row);
-    row.addEventListener("scroll", check, { passive: true });
-    return () => {
-      observer.disconnect();
-      row.removeEventListener("scroll", check);
+    if (!open) return;
+    const startY = window.scrollY;
+    const close = () => setOpen(false);
+    const onPointer = (event: PointerEvent) => {
+      if (!menu.current?.contains(event.target as Node)) close();
     };
-  }, []);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - startY) > 60) close();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [open]);
 
   return (
-    <div className="dock" data-more={more}>
-      <nav ref={menu} aria-label="Sections">
-        {CHAPTERS.map(({ chapter, href, label, icon }) => (
-          <Link key={chapter} href={href} aria-current={chapter === current ? "true" : undefined}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d={icon} />
-            </svg>
+    <div className="dock" ref={menu} data-open={open}>
+      {/* Phones only (case-study.css): an invisible, easy-to-hit area over the lines */}
+      <button
+        type="button"
+        className="dt"
+        aria-expanded={open}
+        aria-label="Show the sections"
+        onClick={() => setOpen(true)}
+      />
+      <nav aria-label="Sections">
+        {CHAPTERS.map(({ chapter, href, label }) => (
+          <Link
+            key={chapter}
+            href={href}
+            aria-current={chapter === current ? "true" : undefined}
+            onClick={() => setOpen(false)}
+          >
             <span>{label}</span>
           </Link>
         ))}

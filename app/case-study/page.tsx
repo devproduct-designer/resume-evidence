@@ -7,14 +7,15 @@ import { DownArrow, Lines, Picture, WindowBar } from "./parts";
 import { SectionMenu } from "./SectionMenu";
 import "./case-study.css";
 
-const TITLE = "Case study";
+const TITLE = "Case study"; // the browser tab adds "· Proofline"
+const SHARE_TITLE = "Proofline case study"; // WhatsApp, LinkedIn, Slack…
 const DESCRIPTION = "How I designed and built Proofline, an AI resume tool that shows its proof.";
 
 // The share image is opengraph-image.png in this folder: Next.js adds it by itself.
 export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
-  openGraph: { title: TITLE, siteName: PRODUCT_NAME, description: DESCRIPTION, type: "website" },
+  openGraph: { title: SHARE_TITLE, siteName: PRODUCT_NAME, description: DESCRIPTION, type: "website" },
 };
 
 /*
