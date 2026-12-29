@@ -161,7 +161,7 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - The text is final: change a word, number or claim only when Dev asks.
 - Headings are one solid colour and one weight (700). One word per heading has the green selection box. Never red in a heading.
 - Red = wrong (0 calls, 9/10, 51 s), gold = needs input, green = right. Only inside visuals.
-- Client components: `SectionMenu.tsx` (thin lines on the left on laptops, icon bar at the bottom on phones that slides sideways; 9 chapters), `ConnectorLines.tsx` (the lines between notes and screenshots, 901px and up), `LoopVideo.tsx` (silent 12 second loop with a pause button; doesn't start by itself with reduced motion).
+- Client components: `SectionMenu.tsx` (thin lines on the left on laptops, icon bar at the bottom on phones that slides sideways; 9 chapters), `ConnectorLines.tsx` (the lines between notes and screenshots, 901px and up), `LoopVideo.tsx` (silent loop on the cover with a pause button; doesn't start by itself with reduced motion; wide `loop.mp4` on laptops, tall `loop-phone.mp4` at 900px and below).
 - At 900px and below, everything is one column and numbered points replace the lines. No dark mode.
 
 ## Not in v1

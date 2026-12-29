@@ -1283,9 +1283,6 @@
 .cs #sh .sheet li {
   margin-top: 9px;
 }
-.cs #hb .win {
-  height: 408px;
-}
 .cs .loop {
   overflow: hidden;
   box-shadow:
@@ -1295,7 +1292,6 @@
 .cs .loop video {
   display: block;
   width: 100%;
-  aspect-ratio: 4/5;
   object-fit: cover;
 }
 .cs .pp {
@@ -1641,8 +1637,7 @@
 }
 
 @media (max-width: 900px) {
-  .cs #sh .sheet,
-  .cs #hb .win {
+  .cs #sh .sheet {
     height: auto;
   }
 }
@@ -1968,6 +1963,37 @@
     right: 7px;
     border-radius: 0 999px 999px 0;
     background: linear-gradient(270deg, #eaebe8, rgba(234, 235, 232, 0));
+  }
+}
+
+.cs .loop {
+  background: #eaf3ec url(/case-study/loop.jpg) center/cover;
+}
+
+.cs .loop video {
+  aspect-ratio: 970/568;
+}
+@media (max-width: 900px) {
+  .cs .loop {
+    background-image: url(/case-study/loop-phone.jpg);
+  }
+  .cs .loop video {
+    aspect-ratio: 4/5;
+  }
+}
+@media (min-width: 901px) {
+  .cs #sh .sheet {
+    height: 473px;
+    font-size: 15.5px;
+    padding: 26px 22px;
+  }
+  .cs #sh .sheet .ss,
+  .cs #sh .sheet p {
+    letter-spacing: -0.01em;
+  }
+  .cs #sh .sheet li {
+    margin-top: 11px;
+    letter-spacing: -0.01em;
   }
 }
 

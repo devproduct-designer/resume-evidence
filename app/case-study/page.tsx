@@ -58,7 +58,7 @@ export default function CaseStudyPage() {
               </Link>
             </p>
             <div className="vt">
-              <div className="viz" style={{ height: "408px" }} data-c="el:ln:r>hb:7.2:23.2:l">
+              <div className="viz" style={{ height: "473px" }} data-c="el:ln:r>hb:0:46.79:l">
                 <div id="sh" style={{ left: "0px", top: "0px", width: "336px" }}>
                   <div className="sheet">
                     <p className="sn">Riya Sharma</p>
@@ -81,19 +81,7 @@ export default function CaseStudyPage() {
                   </div>
                 </div>
                 <DownArrow />
-                <div id="hb" style={{ left: "392px", top: "0px", width: "458px" }}>
-                  <div className="win">
-                    <WindowBar />
-                    <Picture
-                      file="board2.webp"
-                      width={1578}
-                      height={1280}
-                      alt="Proofline shows 5 of 12 requirements, with the next step."
-                      first
-                    />
-                  </div>
-                </div>
-                <LoopVideo label="A 12 second silent loop of Proofline finding the exact resume line, saying Not shown, and drafting a line from the person’s own words." />
+                <LoopVideo label="A silent loop of Proofline: it finds what the resume already shows, asks about a gap, and drafts one line from the person’s own words." />
                 <Lines />
               </div>
             </div>

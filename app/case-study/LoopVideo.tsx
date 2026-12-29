@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 /*
-  The silent 12 second loop on the cover (public/case-study/loop.mp4).
+  The silent loop on the cover. Laptops get the wide one (loop.mp4, 20 seconds). At 900px and below the
+  text in it would be too small, so phones get a tall one with big text (loop-phone.mp4, 12 seconds).
+  The still picture behind it (loop.jpg, loop-phone.jpg) is in case-study.css.
   It has a pause button, and it doesn't start by itself when the person asked for reduced motion.
 */
 export function LoopVideo({ label }: { label: string }) {
@@ -26,18 +28,19 @@ export function LoopVideo({ label }: { label: string }) {
   }
 
   return (
-    <div className="loop" style={{ left: "874px", top: 0, width: "326px" }}>
+    <div className="loop" id="hb" style={{ left: "392px", top: 0, width: "808px" }}>
       <video
         ref={video}
-        src="/case-study/loop.mp4"
-        poster="/case-study/poster.jpg"
         muted
         loop
         playsInline
         aria-label={label}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-      />
+      >
+        <source src="/case-study/loop-phone.mp4" type="video/mp4" media="(max-width: 900px)" />
+        <source src="/case-study/loop.mp4" type="video/mp4" />
+      </video>
       <button type="button" className="pp" onClick={toggle} aria-label={playing ? "Pause the video" : "Play the video"}>
         <svg viewBox="0 0 20 20" aria-hidden="true">
           <path d={playing ? "M7 5v10M13 5v10" : "M7 4.5v11l9-5.5z"} />
