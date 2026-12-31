@@ -149,11 +149,12 @@ S1 job post → S1 resume (paste or PDF) → S2 check PDF text (PDF only, editab
 - S4/S5 bar legend shows "Related work added (n)" when there is some; on mobile it opens the Shown tab.
 
 ## Privacy and Terms pages
-- `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms; "Built by Dev" opens https://devdesign.framer.ai in a new tab.
+- `/privacy` and `/terms` (`components/LegalPage.tsx`), with a "Last updated" date. Footer: "Privacy" still opens the popup, which links to the full page; "Terms" links to /terms; "Built by Dev" opens https://devuxui.com/ in a new tab.
 - "← Back" (`components/BackButton.tsx`) goes back inside our site, or home when the page was opened directly. Never to another site.
 - Every line must stay true to the code. Change the page (and its date) whenever what is sent, stored or counted changes.
 
 ## Case study page (`/case-study`, 29 Dec)
+- Moved (1 Jan 2027): `/case-study` redirects to https://devuxui.com/proofline/ (`redirects` in `next.config.ts`). Temporary (307) first; permanent after a week. The code and images below stay, and the files under `/case-study/…` still open.
 - A static page: `app/case-study/page.tsx` (all the text), `parts.tsx` (picture, window bar, arrow), `case-study.css`. Images and the cover loop are in `public/case-study`, used as they are. Share image: `opengraph-image.png` in the same folder. No header: the small logo on the cover, "Try it live" and "Try the live tool" go to `/`. No link to it inside the tool.
 - The CSS is scoped to `.cs`, so it never reaches the tool's screens. It doesn't use the app's tokens, and globals.css doesn't know about it.
 - Next.js keeps the last pages in the background with `display: none`. So any rule on `body` must use `body:has(.cs:not([style*="display: none"]))`, or the tool gets the case study's background after a click on the logo.
