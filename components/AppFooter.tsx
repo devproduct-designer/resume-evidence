@@ -61,7 +61,7 @@ export default function AppFooter() {
       </Link>
       {/* Dev's portfolio, in a new tab (Dev, 23 Dec). Same style and tap area as the two before it. */}
       <a
-        href="https://devdesign.framer.ai"
+        href="https://devuxui.com/"
         target="_blank"
         rel="noopener"
         aria-label="Built by Dev (opens in a new tab)"

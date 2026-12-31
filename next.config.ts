@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  // The case study now lives on the portfolio. Temporary (307) first; permanent after a week.
+  async redirects() {
+    return [{ source: "/case-study", destination: "https://devuxui.com/proofline/", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {
